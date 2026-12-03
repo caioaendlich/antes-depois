@@ -964,10 +964,11 @@ function withAutoBase(t, auto) {
 }
 function drawDisplay(g) {
   // Caio 17/11 13:33: entrada = os rostos sobem de dentro do anel, rápido, suave e fluido (o anel fica parado e a cabeça
-  // passa por ele); os dois juntos. Desaceleração cúbica, sem quique.
-  const t = animT, cl01 = v => Math.max(0, Math.min(1, v)), easeO = v => 1 - (1 - v) ** 3;
+  // passa por ele); os dois juntos. Sem quique.
+  // Caio 03/12/2026 17:24: motion graphics com aceleração e desaceleração (sai devagar, acelera, freia suave no lugar).
+  const t = animT, cl01 = v => Math.max(0, Math.min(1, v)), easeO = v => v < .5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2;
   const prog = i => cl01((t - .05) / .55),   /* Caio 17/11 14:30: antes e depois sobem juntos, sincronizados */ riseOf = i => 1 - easeO(prog(i)), showOf = i => cl01(prog(i) / (spectral || gallery ? .12 : .45));
-  const grow = easeO(cl01(t / .22)), lupa = Math.max(0, (t - .74) / .26);
+  const grow = easeO(cl01(t / .22)), lupa = easeO(cl01((t - .74) / .26));
   const S = [items.A[sel.A], items.D[sel.D]]; if (!S.every(it => it && it.cut && it.src)) return false;
   lupaRects = [];
   const style = opts.layout, gallery = style === 'galeria', spectral = style === 'espectral';
@@ -2307,8 +2308,46 @@ $('saveFile').onclick = async () => {
   catch (e) { showOut(blob); }
 };
 // Caio 08/11 01:17: baixar a animação de entrada direto do Prisma (celular e computador), sem passar pelo Video Studio.
+// Caio 03/12/2026 17:24: a gravação em tempo real saía quadro a quadro (o celular não desenha 30 quadros por segundo com as máscaras).
+// Agora cada quadro é desenhado no tempo dele e codificado em MP4 a 30 fps (WebCodecs): o vídeo sai contínuo, por mais que o desenho demore.
+async function animQuadroAQuadro(ANIM, HOLD) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+  const FPS = 30, N = Math.round((ANIM + HOLD) * FPS), w = cv.width, h = cv.height;
+  let cfg = null;
+  for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4d0033', 'avc1.4d0028', 'avc1.42e033', 'avc1.42e028']) {
+    const c = { codec, width: w, height: h, bitrate: 12e6, framerate: FPS, avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {}
+  }
+  if (!cfg) return null;
+  const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.mjs');
+  const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  let falha = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { falha = e; } }); ve.configure(cfg);
+  for (let i = 0; i < N && !falha; i++) {
+    animT = Math.min(1, i / FPS / ANIM); render();
+    const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: i % FPS === 0 }); fr.close();
+    if (i % 6 === 0) setStatus('Gerando a animação… ' + Math.round(100 * i / N) + '%', true);
+    while (ve.encodeQueueSize > 3 && !falha) await new Promise(r => setTimeout(r, 5));
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (falha) throw falha;
+  await ve.flush(); ve.close(); mux.finalize();
+  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', ext: 'mp4' };
+}
+function entregarAnim(blob, mime, ext) {
+  const d = new Date(), pad = x => String(x).padStart(2, '0');
+  const name = (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'animacao-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext;
+  const file = new File([blob], name, { type: mime }); setStatus('Animação pronta', false);
+  overlay(null, 'Animação pronta (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1024) + ' KB).', [
+    ['Salvar animação', async () => { if (await shareFiles([file]) === false) download(blob, name); }, 'primary'], ['Baixar arquivo', () => download(blob, name)], ['Fechar', closeOut]]);
+}
 $('saveAnim').onclick = async () => {
-  if (recordingAnim || !cv.captureStream || typeof MediaRecorder === 'undefined') { if (!recordingAnim) setStatus('Este navegador não grava vídeo do quadro', false); return; }
+  if (recordingAnim) return;
+  { recordingAnim = true; updateSave(); setStatus('Gerando a animação…', true); let r = null, erro = null;
+    try { r = await animQuadroAQuadro(1.7, 1.3); } catch (e) { erro = e; }
+    animT = 1; recordingAnim = false; render(); updateSave();
+    if (r) { entregarAnim(r.blob, r.mime, r.ext); return; }
+    if (erro) console.warn('animação quadro a quadro falhou, gravando em tempo real', erro); }
+  if (!cv.captureStream || typeof MediaRecorder === 'undefined') { setStatus('Este navegador não grava vídeo do quadro', false); return; }
   const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported?.(m)) || '';
   const stream = cv.captureStream(30), chunks = [];
   let rec; try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }); } catch (e) { setStatus('Não consegui iniciar a gravação: ' + e.message, false); return; }
@@ -2321,11 +2360,7 @@ $('saveAnim').onclick = async () => {
   rec.stop(); await done; stream.getTracks().forEach(tr => tr.stop());
   animT = 1; recordingAnim = false; render(); updateSave();
   const mime = (rec.mimeType || type || 'video/webm').split(';')[0], ext = mime.includes('mp4') ? 'mp4' : 'webm';
-  const blob = new Blob(chunks, { type: mime }), d = new Date(), pad = x => String(x).padStart(2, '0');
-  const name = (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'animacao-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext;
-  const file = new File([blob], name, { type: mime }); setStatus('Animação pronta', false);
-  overlay(null, 'Animação pronta (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1024) + ' KB).', [
-    ['Salvar animação', async () => { if (await shareFiles([file]) === false) download(blob, name); }, 'primary'], ['Baixar arquivo', () => download(blob, name)], ['Fechar', closeOut]]);
+  entregarAnim(new Blob(chunks, { type: mime }), mime, ext);
 };
 $('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? 'Ver ampliado 4:5' : 'Ver 9:16 inteiro'; };
 
