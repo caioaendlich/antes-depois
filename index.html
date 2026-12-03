@@ -1086,8 +1086,8 @@ function drawDisplay(g) {
       mq.fill();
       // Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que desce abaixo da linha da mandíbula não é cortado em linha;
       // some em degradê (a faixa só aparece onde há recorte: cabelo e nuca; o pescoço já vem da máscara própria)
-      if (!fastDraw) { const s0 = (Gl.y - Cl.y) / ((Gl.x - Cl.x) || 1), yL = x => Cl.y + (x - Cl.x) * s0, fl = o.faceH * .32, nl = Math.hypot(1, s0), px = -s0 / nl, py = 1 / nl, xm = (Cl.x + Gl.x) / 2, ym = yL(xm);
-        const gr = mq.createLinearGradient(xm, ym, xm + px * fl, ym + py * fl); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      if (!fastDraw) { const s0 = (Gl.y - Cl.y) / ((Gl.x - Cl.x) || 1), yL = x => Cl.y + (x - Cl.x) * s0, fl = o.faceH * .26, nl = Math.hypot(1, s0), px = -s0 / nl, py = 1 / nl, xm = (Cl.x + Gl.x) / 2, ym = yL(xm);
+        const gr = mq.createLinearGradient(xm, ym, xm + px * fl, ym + py * fl); gr.addColorStop(0, '#fff'); gr.addColorStop(.45, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
         mq.beginPath(); mq.fillStyle = gr; mq.moveTo(-big, yL(-big)); mq.lineTo(big, yL(big)); mq.lineTo(big, yL(big) + fl * 1.3); mq.lineTo(-big, yL(-big) + fl * 1.3); mq.closePath(); mq.fill(); mq.fillStyle = '#fff'; }
       mq.restore();
       // nuca: curva suave entre a linha de trás da cabeça e a borda do pescoço, sem degrau
