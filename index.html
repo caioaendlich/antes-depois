@@ -877,6 +877,22 @@ function shapeOf(it) {
 let clipCanvasCache = null; const clipCv = () => { if (!clipCanvasCache) { clipCanvasCache = document.createElement('canvas'); clipCanvasCache.width = W; clipCanvasCache.height = H; } return clipCanvasCache; };
 let maskCanvasCache = null; const maskCv = () => { if (!maskCanvasCache) { maskCanvasCache = document.createElement('canvas'); maskCanvasCache.width = W; maskCanvasCache.height = H; } return maskCanvasCache; };
 const layerCv = [], layerOf = i => { if (!layerCv[i]) { layerCv[i] = document.createElement('canvas'); layerCv[i].width = W; layerCv[i].height = H; } return layerCv[i]; };
+function drawHalo(g, x, y, r, half) {
+  // Galeria no Light Touch (Caio 03/12/2026): o mesmo círculo dos outros modos, mas de luz branca e difusa, sem aro de vidro
+  const ry = Math.max(14, r * .16);
+  g.save();
+  if (half === 'back') {
+    g.save(); g.translate(x, y); g.scale(1, ry * 1.6 / r);
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.25); glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(.55, 'rgba(255,255,255,.55)'); glow.addColorStop(.8, 'rgba(255,255,255,.18)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(0, 0, r * 1.25, 0, 2 * Math.PI); g.fill(); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, r, ry, 0, Math.PI, 2 * Math.PI); g.stroke();
+  } else {
+    if (!fastDraw) { g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = 16; }
+    const front = g.createLinearGradient(x - r, y, x + r, y); front.addColorStop(0, 'rgba(255,255,255,0)'); front.addColorStop(.3, 'rgba(255,255,255,.85)'); front.addColorStop(.7, 'rgba(255,255,255,.85)'); front.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = front; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, Math.PI); g.stroke();
+  }
+  g.restore();
+}
 function drawPortal(g, x, y, r, tone, half) {
   // Caio 08/11 02:43: é um ANEL de vidro, e dentro dele é preto (o vazio de onde o pescoço sai). Embaixo, só uma sombra
   // em disco cinza-escuro, mais escura no centro do que nas bordas.
@@ -916,7 +932,7 @@ function drawDisplay(g) {
   // Caio 17/11 13:33: entrada = os rostos sobem de dentro do anel, rápido, suave e fluido (o anel fica parado e a cabeça
   // passa por ele); os dois juntos. Desaceleração cúbica, sem quique.
   const t = animT, cl01 = v => Math.max(0, Math.min(1, v)), easeO = v => 1 - (1 - v) ** 3;
-  const prog = i => cl01((t - .05) / .55),   /* Caio 17/11 14:30: antes e depois sobem juntos, sincronizados */ riseOf = i => 1 - easeO(prog(i)), showOf = i => cl01(prog(i) / (spectral ? .12 : .45));
+  const prog = i => cl01((t - .05) / .55),   /* Caio 17/11 14:30: antes e depois sobem juntos, sincronizados */ riseOf = i => 1 - easeO(prog(i)), showOf = i => cl01(prog(i) / (spectral || gallery ? .12 : .45));
   const grow = easeO(cl01(t / .22)), lupa = Math.max(0, (t - .74) / .26);
   const S = [items.A[sel.A], items.D[sel.D]]; if (!S.every(it => it && it.cut && it.src)) return false;
   lupaRects = [];
@@ -969,7 +985,7 @@ function drawDisplay(g) {
       item._ovalTry = 1; detectOn(item.prev).then(p => { if (p && p.oval) { item.pyr = { ...(item.pyr || { pts: [...p], w: item.w, h: item.h }), oval: p.oval, fore: p.fore }; render(); } }).catch(() => {}); }
     if (geo) { const Rm = m0.transformPoint({ x: geo.R[0], y: geo.R[1] }), Cm = m0.transformPoint({ x: geo.C[0], y: geo.C[1] }), Am = m0.transformPoint({ x: geo.R[0] + geo.axis[0] * 100, y: geo.R[1] + geo.axis[1] * 100 }), sc = Math.hypot(m0.a, m0.b);
       // o anel não se mexe; a cabeça começa toda abaixo dele e sobe até o lugar
-      const topY = m0.transformPoint({ x: sh.neckX, y: sh.top }).y; m = new DOMMatrix().translate(0, (spectral ? Math.max(0, Rm.y - topY) + fh * .1 : fh * .3) * rise).multiply(m0);   /* Galeria e Detalhe não têm anel: sobe pouco e aparece em fade, sem linha reta */
+      const topY = m0.transformPoint({ x: sh.neckX, y: sh.top }).y; m = new DOMMatrix().translate(0, (spectral || gallery ? Math.max(0, Rm.y - topY) + fh * .1 : fh * .3) * rise).multiply(m0);   /* Caio 03/12 04:13: na Galeria os rostos também saem de dentro de um círculo */   /* Galeria e Detalhe não têm anel: sobe pouco e aparece em fade, sem linha reta */
       const al = Math.hypot(Am.x - Rm.x, Am.y - Rm.y) || 1;
       return { item, side, face, sh, cx, m, m0, k0, nkp: null, geo, neck: Rm.y, cut: Cm.y, ringY: Rm.y, neckX: Rm.x, ringW: geo.neckW * sc * 1.35, neckHalf: geo.neckW * sc / 2, axis: [(Am.x - Rm.x) / al, (Am.y - Rm.y) / al], faceH: fh, chinY: chinY + sink, facingRight }; }
     return { item, side, face, sh, cx, m, m0, k0, nkp, neck: fadeEnd + sink, cut: cut + sink, ringY: nkp ? (cut + fadeEnd) / 2 : cut + fh * .03, neckX: ringX - 18 * rise, ringW, axis, faceH: fh, chinY: chinY + sink, facingRight };
@@ -1057,7 +1073,7 @@ function drawDisplay(g) {
         mq.moveTo(Gl.x, Gl.y); mq.lineTo(back.x, back.y); mq.lineTo(back.x, -big); mq.lineTo(Gl.x, -big); mq.closePath(); mq.fill(); mq.restore(); }
       if (!G.skin) { mq.save(); mq.shadowColor = '#fff'; mq.shadowBlur = fastDraw ? 0 : 6; mq.shadowOffsetX = 4 * W; mq.translate(-4 * W, 0); mq.beginPath();
       mq.moveTo(Gl.x + ux * f, Gl.y + uy * f); mq.quadraticCurveTo(G2.x, G2.y + lo, G2.x + edx / el * f, G2.y + edy / el * f); mq.lineTo(G2.x - ux * f * .5, G2.y); mq.closePath(); mq.fill(); mq.restore(); }
-      if (spectral) { mq.globalCompositeOperation = 'destination-in'; mq.drawImage(ck, 0, 0); mq.globalCompositeOperation = 'source-over'; }   // Caio 17/11 13:33: na subida, nada da cabeça aparece abaixo do anel
+      if (spectral || gallery) { mq.globalCompositeOperation = 'destination-in'; mq.drawImage(ck, 0, 0); mq.globalCompositeOperation = 'source-over'; }   // Caio 17/11 13:33: na subida, nada da cabeça aparece abaixo do anel
       q.globalCompositeOperation = 'destination-in'; q.drawImage(mk, 0, 0); q.globalCompositeOperation = 'source-over'; }
     else if (spectral) { const mk = maskCv(), mq = mk.getContext('2d'), fh = o.faceH, chin = o.chinY;
       const g1 = o.ringY + rry, g0 = Math.min(Math.max(o.ringY - fh * .05, chin + fh * .04), g1 - 4);
@@ -1071,10 +1087,13 @@ function drawDisplay(g) {
       mq.fillStyle = pg; mq.fillRect(0, 0, W, chin + fh * .05);
       q.globalCompositeOperation = 'destination-in'; q.drawImage(mk, 0, 0); q.globalCompositeOperation = 'source-over'; }
     if (spectral) ringHits[i] = { side: o.side, x: o.neckX, y: o.ringY, r: ringR, fh: o.faceH };
+    // Caio 03/12/2026 04:13: na Galeria o círculo de onde o rosto sai é invisível no preto; no Light Touch é um halo branco suave
+    if (gallery && lt && grow > 0) { g.save(); g.globalAlpha = grow; drawHalo(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), 'back'); g.restore(); }
     const portal = half => { if (!spectral || grow <= 0) return; g.save(); g.globalAlpha = grow; drawPortal(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), tone, half); g.restore(); };   /* o anel abre primeiro */
     portal('back');
     g.drawImage(lay, 0, 0);
     portal('front');
+    if (gallery && lt && grow > 0) { g.save(); g.globalAlpha = grow; drawHalo(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), 'front'); g.restore(); }
   }
   for (let i = 0; i < 2; i++) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
