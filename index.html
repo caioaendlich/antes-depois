@@ -581,7 +581,12 @@ function lupaSpot(it, aspect) {
   const eye = Math.abs(e0.x - nose.x) >= Math.abs(e1.x - nose.x) ? e0 : e1, dir = Math.sign(eye.x - nose.x) || 1;
   const cw = Math.min(it.w * .6, d * 1.05), ch = cw / aspect;
   // borda de cima da lupa logo abaixo do olho; desloca para fora, para pegar o canto (pés de galinha)
-  return { x: eye.x + dir * d * .15, y: eye.y + d * .2 + ch / 2, w: cw };
+  let x = eye.x + dir * d * .15; const y = eye.y + d * .2 + ch / 2;
+  // Caio 03/12/2026 (Helena): com cabelo perto da têmpora a lupa caía no cabelo; ela fica dentro do contorno do rosto
+  const ov = it.pyr.oval; if (ov && ov.length > 4) { let lo = Infinity, hi = -Infinity; const O = ov.map(P);
+    for (let i = 1; i < O.length; i++) { const a2 = O[i - 1], b2 = O[i]; for (const yy of [y - ch / 2, y, y + ch / 2]) { if (a2.y === b2.y || (a2.y - yy) * (b2.y - yy) > 0) continue; const xx = a2.x + (yy - a2.y) * (b2.x - a2.x) / (b2.y - a2.y); lo = Math.min(lo, xx); hi = Math.max(hi, xx); } }
+    if (lo < hi) { const m = (hi - lo) * .06, L = lo + m + cw / 2, R = hi - m - cw / 2; x = L <= R ? Math.max(L, Math.min(R, x)) : (lo + hi) / 2; } }
+  return { x, y, w: cw };
 }
 // Caio 08/11 02:24: cada pessoa tem um pescoço. Segue a pele do pescoço linha a linha (bordas do esternocleidomastóideo)
 // a partir do queixo; para quando ele alarga de repente (começo do trapézio/ombro), afina demais ou vira roupa.
