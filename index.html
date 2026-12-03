@@ -823,14 +823,15 @@ function neckGeo(it, man) {
   it._geo = { k: key, v }; return v;
 }
 // Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que sai pela borda da foto deixava uma reta vertical na montagem;
-// nas montagens Espectral, Galeria e Detalhe as bordas laterais e de cima da foto somem em degradê.
+// em todas as montagens (Clássica desde a v82) as bordas laterais e de cima da foto somem em degradê.
 function cutSuave(it) {
-  if (it._cs && it._cs.c === it.cut) return it._cs.v;
+  if (it._cs && it._cs.c === it.cut && it._cs.n === it._cutVer) return it._cs.v;
   const w = it.cut.width, h = it.cut.height, c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(it.cut, 0, 0);
   const e = Math.max(4, Math.round(Math.min(w, h) * .06)); q.globalCompositeOperation = 'destination-out';
   const lado = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = q.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.35, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(rx, ry, rw, rh); };
   lado(0, 0, e, 0, 0, 0, e, h); lado(w, 0, w - e, 0, w - e, 0, e, h); lado(0, 0, 0, e, 0, 0, w, e);
-  it._cs = { c: it.cut, v: c }; return c;
+  if (it._cs && it._cs.v !== c) it._cs.v.width = 0;
+  it._cs = { c: it.cut, n: it._cutVer, v: c }; return c;
 }
 function neckOf(it) {
   if (it._neck && it._neck.c === it.cut) return it._neck.v;
@@ -1025,7 +1026,7 @@ function drawDisplay(g) {
   for (const i of order) {
     const o = L[i], lay = layerOf(i), q = lay.getContext('2d');
     q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H);
-    q.save(); q.setTransform(o.m); q.globalAlpha = showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(cutSuave(o.item), 0, 0, o.item.w, o.item.h); q.restore();
+    q.save(); q.setTransform(o.m); q.globalAlpha = showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(brushing || fastDraw ? o.item.cut : cutSuave(o.item), 0, 0, o.item.w, o.item.h);   // no pincel e no arraste, o recorte direto (rápido) q.restore();
     { const P = place(o.item), a0 = o.m.transformPoint({ x: P.ax, y: P.ay }), kk = Math.hypot(o.m.a, o.m.b); cutGeo[o.side] = cutGeom(o.item, o.side, a0.x, kk);
       if (tf[o.side].cut != null) applyCut(q, a0.x + tf[o.side].cut * kk, cutGeo[o.side].keepLeft); }
     // o pescoço some aos poucos antes do arco e nada aparece abaixo dele
@@ -1472,6 +1473,7 @@ function composeCut(it) {
   if (it.headwear && it._hwLayer) g.drawImage(it._hwLayer, 0, 0, it.cut.width, it.cut.height);
   g.globalCompositeOperation = 'destination-in'; g.drawImage(it.fin, 0, 0, it.cut.width, it.cut.height);
   g.globalCompositeOperation = 'source-over';
+  it._cutVer = (it._cutVer || 0) + 1;   // o recorte mudou (pincel, borda, cor): a versão com bordas suaves é refeita
 }
 // Caio 17/11 15:21: escolher uma cor dentro de uma área (touca, roupa, cabelo, pele) e calibrar:
 // saturação, quanto de tons parecidos entra (vermelho → rosa/laranja) ou trocar por preto, branco ou outra cor.
@@ -1870,7 +1872,7 @@ function drawSide(g, side) {
   dst.rotate((t.r + P.r0) * Math.PI / 180);
   dst.scale(k, k);
   dst.imageSmoothingQuality = 'high';
-  dst.drawImage(img, -P.ax, -P.ay, it.w, it.h);
+  dst.drawImage(brushing || fastDraw ? img : cutSuave(it), -P.ax, -P.ay, it.w, it.h);   // Caio 03/12/2026: cabelo que sai da foto não vira reta na Clássica
   dst.restore();
   if (cutOn) { applyCut(dst, COL[side] + t.dx + t.cut * k, cutGeo[side].keepLeft); g.drawImage(cutCv, 0, 0); }
   return true;
