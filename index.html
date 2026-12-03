@@ -514,7 +514,7 @@ html,body{overflow-x:clip}
 <p class="note" id="exDescription"></p>
 <div id="exSessions"></div><div class="exGrid" id="exGrid"></div>
 <div class="exBar" id="exBar">
-<div class="exRow" id="exBulk"><span id="exCount" aria-live="polite"></span><button class="btn small" id="exAll">Todos</button><button class="btn small" id="exClear">Limpar</button><button class="btn small primary" id="exUse" hidden>Usar neste projeto</button><button class="btn small" id="exDownload">Salvar na galeria</button><button class="btn small danger" id="exDelete">Deletar</button><button class="btn small" id="exMore" type="button" aria-label="Mais ações">⋯</button></div>
+<div class="exRow" id="exBulk"><span id="exCount" aria-live="polite"></span><button class="btn small" id="exAll">Todos</button><button class="btn small" id="exClear">Limpar</button><button class="btn small primary" id="exUse" hidden>Usar neste projeto</button><button class="btn small primary" id="exModes" type="button" hidden>Criar modos</button><button class="btn small" id="exDownload">Salvar na galeria</button><button class="btn small danger" id="exDelete">Deletar</button><button class="btn small" id="exMore" type="button" aria-label="Mais ações">⋯</button></div>
 <div class="exRow" id="exGoRow" hidden><span id="exSummary"></span><button class="btn primary" id="exGo" type="button">Ir para a montagem</button></div>
 <div class="exRow" id="exClassify"><button class="btn" id="exBefore">Antes</button><button class="btn" id="exAfter">Depois</button><button class="btn" id="exUnknown">Classificar</button></div>
 </div></div></section>
@@ -548,7 +548,7 @@ function photoContext(canvas) {
 const cv = $('cv'), ctx = photoContext(cv);
 
 const items = { A: [], D: [] };
-window.__prismaTeste = () => ({ items, sel, tf, opts });   // inspeção nos testes automáticos (Claude, 03/12/2026)
+window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, openExplorer, openFolder });   // inspeção nos testes automáticos (Claude, 03/12/2026)
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
@@ -3554,19 +3554,22 @@ function editSavedAngle(c, a) {
 $('folderSelect').onclick = () => openExplorer('angles', curComp);
 // Caio 08/11 00:59: criar Espectral, Galeria e Detalhe a partir dos antes e depois já montados na pasta do paciente.
 const MODE_NAMES = { espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe' }, LOOK_NAMES = { classico: 'Preto', claro: 'Light Touch claro', escuro: 'Light Touch escuro' };
-$('folderModes').onclick = () => {
-  const c = curComp; if (!c) return; const n = (c.angles || []).length;
+// Caio 03/12/2026: no modo Selecionar dá para criar os modos só das comparações marcadas (ids); sem ids, de todas.
+function escolherModos(c, ids) {
+  if (!c) return;
   const pickLook = layouts => overlay(null, 'Cor das montagens:', [
-    ...Object.entries(LOOK_NAMES).map(([k, v]) => [v, () => generateModes(c, layouts, k), k === 'classico' ? 'primary' : '']), ['Cancelar', closeOut]]);
-  overlay(null, 'Cria ângulos novos nesta pasta a partir dos ângulos salvos. Depois é só tocar em cada um para ajustar. Os ângulos originais não mudam.', [
+    ...Object.entries(LOOK_NAMES).map(([k, v]) => [v, () => generateModes(c, layouts, k, ids), k === 'classico' ? 'primary' : '']), ['Cancelar', closeOut]]);
+  overlay(null, (ids ? (ids.length === 1 ? 'Cria os modos só desta comparação' : 'Cria os modos só das ' + ids.length + ' comparações marcadas') : 'Cria ângulos novos nesta pasta a partir dos ângulos salvos') + '. Depois é só tocar em cada um para ajustar. Os ângulos originais não mudam.', [
     ['Os três modos', () => pickLook(['espectral', 'galeria', 'detalhe']), 'primary'],
     ...Object.entries(MODE_NAMES).map(([k, v]) => [v, () => pickLook([k])]), ['Cancelar', closeOut]]);
-};
-async function generateModes(c, layouts, look) {
+}
+$('folderModes').onclick = () => escolherModos(curComp);
+$('exModes').onclick = () => { const ex = explorer; if (!ex || explorerBusy || ex.kind !== 'angles' || !ex.selected.size) return; const c = ex.comp || curComp, ids = [...ex.selected]; closeExplorer(); escolherModos(c, ids); };
+async function generateModes(c, layouts, look, ids) {
   // Caio 08/11 01:16: cada modo vira um ângulo novo na pasta do paciente, para abrir e ajustar depois.
   closeOut();
-  const angles = (c.angles || []).filter(a => shotById(a.selA) && shotById(a.selD) && !/ · (Espectral|Galeria|Detalhe)/.test(a.name)), made = [];
-  if (!angles.length) { setStatus('Nenhum ângulo salvo com as duas fotos', false); return; }
+  const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Espectral|Galeria|Detalhe)/.test(a.name)), made = [];
+  if (!angles.length) { setStatus(ids ? 'Marque uma comparação original (não um modo já criado) com as duas fotos' : 'Nenhum ângulo salvo com as duas fotos', false); if (ids) openFolder(c); return; }
   // Caio 17/11 19:48: os modos saem com a cor trocada e a faixa/touca mesmo que o ângulo não tenha sido salvo de novo depois da mudança
   const live = a => { const same = e => e && e.selA === a.selA && e.selD === a.selD; if (c.angle === a.name && same(c) && c.edit) return c.edit; const d = (c.drafts || {})[a.name]; return same(d) ? d.edit : null; };
   for (const a0 of angles) {
@@ -3801,7 +3804,7 @@ async function renderExplorer() {
   $('exScope').hidden = !grouped || (nP <= nC && ex.scope !== 'patient');
   if (grouped) { const [bc, bp] = $('exScope').querySelectorAll('button'); bc.textContent = `Deste projeto (${nC})`; bp.textContent = `Todas do paciente (${nP})`;
     bc.setAttribute('aria-pressed', ex.scope === 'comp'); bp.setAttribute('aria-pressed', ex.scope === 'patient'); }
-  $('exUse').hidden = !ex.useFor; $('exDelete').hidden = !!ex.useFor || photos; $('exDownload').hidden = photos; $('exMore').hidden = !photos;
+  $('exModes').hidden = ex.kind !== 'angles' || !!ex.useFor; $('exUse').hidden = !ex.useFor; $('exDelete').hidden = !!ex.useFor || photos; $('exDownload').hidden = photos; $('exMore').hidden = !photos;
   if (ex.useFor) $('exDescription').textContent = 'Fotos que este paciente já tem. Selecione as que quer usar neste projeto; antes e depois são separados pela data de captura.';
   const filter = $('exFilter'); filter.hidden = !photos || auto;
   if (photos) {
@@ -3957,7 +3960,7 @@ function renderSessions(ex) {
 function exCounts() {
   if (!explorer) return;
   $('exCount').textContent = `${explorer.selected.size} selecionado${explorer.selected.size === 1 ? '' : 's'}`;
-  ['exDownload','exDelete','exBefore','exAfter','exUnknown','exUse','exMore'].forEach(id => $(id).disabled = explorerBusy || !explorer.selected.size);
+  ['exModes','exDownload','exDelete','exBefore','exAfter','exUnknown','exUse','exMore'].forEach(id => $(id).disabled = explorerBusy || !explorer.selected.size);
   $('exGo').disabled = explorerBusy || !explorer.comp || !(explorer.comp.A || []).length || !(explorer.comp.D || []).length;
   $('exAll').disabled = explorerBusy; $('exClear').disabled = explorerBusy; $('exClose').disabled = explorerBusy; $('exFilter').disabled = explorerBusy;
   $('exGrid').inert = explorerBusy; $('exSessions').inert = explorerBusy;
