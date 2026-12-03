@@ -816,6 +816,16 @@ function neckGeo(it, man) {
   const v = { C, G, gi, R, axis: [ax, ay], neckW, half, jaw, fhi, skin, sk, cutC: [C[0], Math.min(C[1], yCut)], cutG: [G[0], Math.min(G[1], yCut)] };
   it._geo = { k: key, v }; return v;
 }
+// Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que sai pela borda da foto deixava uma reta vertical na montagem;
+// nas montagens Espectral, Galeria e Detalhe as bordas laterais e de cima da foto somem em degradê.
+function cutSuave(it) {
+  if (it._cs && it._cs.c === it.cut) return it._cs.v;
+  const w = it.cut.width, h = it.cut.height, c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(it.cut, 0, 0);
+  const e = Math.max(4, Math.round(Math.min(w, h) * .06)); q.globalCompositeOperation = 'destination-out';
+  const lado = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = q.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.35, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(rx, ry, rw, rh); };
+  lado(0, 0, e, 0, 0, 0, e, h); lado(w, 0, w - e, 0, w - e, 0, e, h); lado(0, 0, 0, e, 0, 0, w, e);
+  it._cs = { c: it.cut, v: c }; return c;
+}
 function neckOf(it) {
   if (it._neck && it._neck.c === it.cut) return it._neck.v;
   let v = null; const face = faceOf(it), pts = it.pyr && it.pyr.pts;
@@ -1009,7 +1019,7 @@ function drawDisplay(g) {
   for (const i of order) {
     const o = L[i], lay = layerOf(i), q = lay.getContext('2d');
     q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H);
-    q.save(); q.setTransform(o.m); q.globalAlpha = showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(o.item.cut, 0, 0, o.item.w, o.item.h); q.restore();
+    q.save(); q.setTransform(o.m); q.globalAlpha = showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(cutSuave(o.item), 0, 0, o.item.w, o.item.h); q.restore();
     { const P = place(o.item), a0 = o.m.transformPoint({ x: P.ax, y: P.ay }), kk = Math.hypot(o.m.a, o.m.b); cutGeo[o.side] = cutGeom(o.item, o.side, a0.x, kk);
       if (tf[o.side].cut != null) applyCut(q, a0.x + tf[o.side].cut * kk, cutGeo[o.side].keepLeft); }
     // o pescoço some aos poucos antes do arco e nada aparece abaixo dele
