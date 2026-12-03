@@ -827,9 +827,20 @@ function neckGeo(it, man) {
 function cutSuave(it) {
   if (it._cs && it._cs.c === it.cut && it._cs.n === it._cutVer) return it._cs.v;
   const w = it.cut.width, h = it.cut.height, c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(it.cut, 0, 0);
-  const e = Math.max(4, Math.round(Math.min(w, h) * .06)); q.globalCompositeOperation = 'destination-out';
+  // pedaços soltos do recorte (fundo ou roupa escura separados da pessoa) saem: fica só o que está ligado à pessoa
+  try { const sw = Math.min(220, w), k = w / sw, sh = Math.max(2, Math.round(h / k)), t = document.createElement('canvas'); t.width = sw; t.height = sh;
+    const tq = t.getContext('2d', { willReadFrequently: true }); tq.drawImage(it.cut, 0, 0, sw, sh); const id = tq.getImageData(0, 0, sw, sh), a = id.data;
+    const lab = new Int32Array(sw * sh).fill(-1), tam = []; let n = 0;
+    for (let p0 = 0; p0 < sw * sh; p0++) { if (lab[p0] >= 0 || a[p0 * 4 + 3] < 64) continue; const pilha = [p0]; lab[p0] = n; let cnt = 0;
+      while (pilha.length) { const p1 = pilha.pop(); cnt++; const x = p1 % sw, y = (p1 / sw) | 0;
+        for (const p2 of [x > 0 ? p1 - 1 : -1, x < sw - 1 ? p1 + 1 : -1, y > 0 ? p1 - sw : -1, y < sh - 1 ? p1 + sw : -1]) if (p2 >= 0 && lab[p2] < 0 && a[p2 * 4 + 3] >= 64) { lab[p2] = n; pilha.push(p2); } }
+      tam.push(cnt); n++; }
+    if (n > 1) { const big = tam.indexOf(Math.max(...tam)), lim = tam[big] * .03; let tem = false;
+      for (let p1 = 0; p1 < sw * sh; p1++) { const L = lab[p1]; const sai = L >= 0 && L !== big && tam[L] < lim; a[p1 * 4] = a[p1 * 4 + 1] = a[p1 * 4 + 2] = 0; a[p1 * 4 + 3] = sai ? 255 : 0; if (sai) tem = true; }
+      if (tem) { tq.putImageData(id, 0, 0); q.globalCompositeOperation = 'destination-out'; q.filter = 'blur(1px)'; q.drawImage(t, 0, 0, w, h); q.filter = 'none'; q.globalCompositeOperation = 'source-over'; } } } catch (e) {}
+  const e = Math.max(4, Math.round(Math.min(w, h) * .08)), eb = Math.max(6, Math.round(h * .1)); q.globalCompositeOperation = 'destination-out';
   const lado = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = q.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.35, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(rx, ry, rw, rh); };
-  lado(0, 0, e, 0, 0, 0, e, h); lado(w, 0, w - e, 0, w - e, 0, e, h); lado(0, 0, 0, e, 0, 0, w, e);
+  lado(0, 0, e, 0, 0, 0, e, h); lado(w, 0, w - e, 0, w - e, 0, e, h); lado(0, 0, 0, e, 0, 0, w, e); lado(0, h, 0, h - eb, 0, h - eb, w, eb);   // embaixo: a Clássica não termina numa reta
   if (it._cs && it._cs.v !== c) it._cs.v.width = 0;
   it._cs = { c: it.cut, n: it._cutVer, v: c }; return c;
 }
