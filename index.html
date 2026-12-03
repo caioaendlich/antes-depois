@@ -82,7 +82,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 input[type=text]{font:inherit;font-size:14px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;width:170px}
 .pair{display:grid;gap:6px;min-width:0}.pair .row,.strip-wrap{min-width:0;max-width:100%}html,body{overflow-x:hidden;overscroll-behavior-x:none}body{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input[type=text]{-webkit-user-select:text;user-select:text}#app{max-width:min(1100px,100vw)}.pair .row{gap:3px}.pair .btn.small{padding:4px 10px;font-size:12.5px}.pair .row-head .flex{flex-wrap:nowrap}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
-.save-row{display:flex;gap:10px;flex-wrap:wrap}
+.save-row{display:flex;gap:10px;flex-wrap:wrap}.saveDuo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}.saveDuo .btn{min-width:0;font-size:15px;padding:12px 8px}.animBtn{width:100%;margin:2px 0 6px}
 .save-row .btn.primary{flex:1;min-width:180px;font-size:15px;padding:12px}
 .note{font-size:12.5px;color:var(--muted);line-height:1.45;margin:0}
 #out{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:100;overflow:auto}
@@ -380,7 +380,8 @@ html,body{overflow-x:clip}
       <p class="note" id="pickHelp" aria-live="polite" hidden></p>
     </div>
     <div id="projectActions" hidden>
-      <button class="btn primary big" id="saveAngle" disabled>Salvar ângulo</button>
+      <div class="saveDuo"><button class="btn primary big" id="saveAngle" disabled>Salvar ângulo</button><button class="btn primary big" id="saveTop" type="button" disabled>Salvar na galeria</button></div>
+      <button class="btn big animBtn" id="animTop" type="button" hidden disabled>▶ Gerar animação (vídeo)</button>
       <p class="note" id="angleSaveHelp">Salvar ângulo guarda esta montagem no projeto. Para levar a imagem ao Fotos, use Salvar na galeria.</p>
       <div class="flex" id="cutRecovery" hidden><button class="btn" id="retryCut">Tentar recorte novamente</button><button class="btn" id="useOriginal">Continuar com fundo original</button></div>
 
@@ -452,12 +453,13 @@ html,body{overflow-x:clip}
         <div class="seg" role="group" aria-label="Foto na frente"><button id="frA" aria-pressed="false">Antes</button><button id="frD" aria-pressed="true">Depois</button></div></div>
     </div>
 
+    <div class="saveDuo" id="saveDuoBottom"><button class="btn primary big" id="saveAngleBottom" type="button" disabled>Salvar ângulo</button><button class="btn primary big" id="save" disabled>Salvar na galeria</button></div>
+    <button class="btn big animBtn" id="saveAnim" hidden disabled>▶ Gerar animação (vídeo)</button>
+    <p class="note" id="animHelp">A animação (os rostos entrando) sai em vídeo pelo botão Gerar animação, que aparece nas montagens Espectral, Galeria e Detalhe.</p>
     <div class="save-row">
       <button class="btn primary" id="saveAll">Salvar todos os pares</button>
       <button class="btn" id="pickAgain" type="button">Trocar fotos</button>
-      <button class="btn primary" id="save" disabled>Salvar na galeria</button>
       <button class="btn" id="saveFile" disabled>Baixar arquivo</button>
-      <button class="btn" id="saveAnim" hidden disabled>Baixar animação</button>
     </div>
     <p class="note">As fotos não saem do aparelho: o recorte é feito aqui mesmo. Na primeira vez o app baixa cerca de 40 MB de modelos e o recorte pode levar alguns segundos por foto.</p>
   </div>
@@ -3678,6 +3680,15 @@ $('exUse').onclick = async () => {
 $('poolManage').onclick = () => { rememberDraft(); if (linked) openPick(curComp); openExplorer('photos', curComp, { view: 'auto' }); };
 $('patientPhotos').onclick = openPatientPhotos;
 $('savedAngles').onclick = () => openFolder(curComp);
+// Caio 03/12/2026 08:30: Salvar ângulo e Salvar na galeria lado a lado, em cima e embaixo da rolagem; Gerar animação nos dois lugares.
+(() => {
+  const pares = [['saveTop', 'save'], ['saveAngleBottom', 'saveAngle'], ['animTop', 'saveAnim']];
+  const sync = () => { for (const [d, o] of pares) { const D = $(d), O = $(o); D.disabled = O.disabled; D.hidden = O.hidden; }
+    $('saveAngleBottom').hidden = $('projectActions').hidden; $('animHelp').hidden = !$('saveAnim').hidden ? true : false; };
+  const mo = new MutationObserver(sync); for (const id of ['save', 'saveAngle', 'saveAnim', 'projectActions']) mo.observe($(id), { attributes: true, attributeFilter: ['disabled', 'hidden'] });
+  for (const [d, o] of pares) $(d).onclick = () => $(o).click();
+  sync();
+})();
 $('saveAngle').onclick = async () => {
   if (!curComp || !linked || $('save').disabled || savingAngle) return;
   const c = curComp, angle = c.angle || 'Frente';
