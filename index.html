@@ -1081,12 +1081,15 @@ function drawDisplay(g) {
       mq.save(); mq.shadowColor = '#fff'; mq.shadowBlur = fastDraw ? 0 : G.skin ? Math.max(6, o.faceH * .04) : 10; mq.shadowOffsetX = 4 * W; mq.translate(-4 * W, 0); mq.fillStyle = '#fff'; mq.beginPath();
       if (G.skin && G.cutC) { const ya = Cl.y, yb = Gl.y, xa = Cl.x, xb = Gl.x, sl = (yb - ya) / ((xb - xa) || 1), yAt = x => ya + (x - xa) * sl;   // tudo acima da reta dos ângulos da mandíbula
         mq.moveTo(-big, -big); mq.lineTo(big, -big); mq.lineTo(big, yAt(big)); mq.lineTo(-big, yAt(-big)); mq.closePath();
-        // Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que desce abaixo dessa reta não é cortado em linha; some em degradê
-        if (!fastDraw) { mq.fill(); mq.beginPath(); const fl = o.faceH * .32, nl = Math.hypot(1, sl), px = -sl / nl, py = 1 / nl, xm = (xa + xb) / 2, ym = yAt(xm);
-          const gr = mq.createLinearGradient(xm, ym, xm + px * fl, ym + py * fl);   // mesmas coordenadas do desenho (a sombra deslocada faz o borrão) gr.addColorStop(0, '#fff'); gr.addColorStop(.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-          mq.fillStyle = gr; mq.moveTo(-big, yAt(-big)); mq.lineTo(big, yAt(big)); mq.lineTo(big, yAt(big) + fl * 1.2); mq.lineTo(-big, yAt(-big) + fl * 1.2); mq.closePath(); mq.fill(); mq.fillStyle = '#fff'; mq.beginPath(); } }
+      }
       else { mq.moveTo(front.x, front.y); mq.lineTo(Ck.x, Ck.y + lo * .3); mq.lineTo(Cl.x, Cl.y); mq.lineTo(Gl.x, Gl.y); mq.lineTo(back.x, back.y); mq.lineTo(back.x, -big); mq.lineTo(front.x, -big); mq.closePath(); }
-      mq.fill(); mq.restore();
+      mq.fill();
+      // Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que desce abaixo da linha da mandíbula não é cortado em linha;
+      // some em degradê (a faixa só aparece onde há recorte: cabelo e nuca; o pescoço já vem da máscara própria)
+      if (!fastDraw) { const s0 = (Gl.y - Cl.y) / ((Gl.x - Cl.x) || 1), yL = x => Cl.y + (x - Cl.x) * s0, fl = o.faceH * .32, nl = Math.hypot(1, s0), px = -s0 / nl, py = 1 / nl, xm = (Cl.x + Gl.x) / 2, ym = yL(xm);
+        const gr = mq.createLinearGradient(xm, ym, xm + px * fl, ym + py * fl); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        mq.beginPath(); mq.fillStyle = gr; mq.moveTo(-big, yL(-big)); mq.lineTo(big, yL(big)); mq.lineTo(big, yL(big) + fl * 1.3); mq.lineTo(-big, yL(-big) + fl * 1.3); mq.closePath(); mq.fill(); mq.fillStyle = '#fff'; }
+      mq.restore();
       // nuca: curva suave entre a linha de trás da cabeça e a borda do pescoço, sem degrau
       const f = o.faceH * .1, edx = Gb.x - G2.x, edy = Gb.y - G2.y, el = Math.hypot(edx, edy) || 1;
       if (G.skin && !G.cutC && !fastDraw) { mq.save(); mq.shadowColor = '#fff'; mq.shadowBlur = 14; mq.shadowOffsetX = 4 * W; mq.translate(-4 * W, 0); mq.fillStyle = '#fff'; mq.beginPath();   // atrás da orelha: cabelo some suave
