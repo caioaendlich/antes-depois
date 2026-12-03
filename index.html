@@ -1037,7 +1037,7 @@ function drawDisplay(g) {
   for (const i of order) {
     const o = L[i], lay = layerOf(i), q = lay.getContext('2d');
     q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H);
-    q.save(); q.setTransform(o.m); q.globalAlpha = showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(brushing || fastDraw ? o.item.cut : cutSuave(o.item), 0, 0, o.item.w, o.item.h);   // no pincel e no arraste, o recorte direto (rápido) q.restore();
+    q.save(); q.setTransform(o.m); q.globalAlpha = showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(brushing || fastDraw ? o.item.cut : cutSuave(o.item), 0, 0, o.item.w, o.item.h); q.restore();   // no pincel e no arraste, o recorte direto (rápido). Caio 03/12/2026: o restore tinha caído dentro do comentário e as máscaras saíam encolhidas (cabeça cortada na testa)
     { const P = place(o.item), a0 = o.m.transformPoint({ x: P.ax, y: P.ay }), kk = Math.hypot(o.m.a, o.m.b); cutGeo[o.side] = cutGeom(o.item, o.side, a0.x, kk);
       if (tf[o.side].cut != null) applyCut(q, a0.x + tf[o.side].cut * kk, cutGeo[o.side].keepLeft); }
     // o pescoço some aos poucos antes do arco e nada aparece abaixo dele
