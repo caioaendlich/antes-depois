@@ -548,6 +548,7 @@ function photoContext(canvas) {
 const cv = $('cv'), ctx = photoContext(cv);
 
 const items = { A: [], D: [] };
+window.__prismaTeste = () => ({ items, sel, tf, opts });   // inspeção nos testes automáticos (Claude, 03/12/2026)
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
@@ -790,7 +791,7 @@ function neckGeo(it, man) {
       for (let Y = 0; Y < ch; Y++) {
         const r = rows[Y], bd = bounds[Y]; if (!r || !bd) continue; const f = Math.max(0, Math.floor(r[0])), l = Math.min(cw - 1, Math.ceil(r[1]));
         const pxF = turnedF, pxU = Y < yChin, yBeard = yChin + fhi * .1 / k, yRim = yChin + fhi * .06 / k, ex0 = exr[Y]; let keep = null;   // barba só dentro da faixa do pescoço; roupa escura na frente fica de fora
-        if (pxF) { keep = new Uint8Array(l - f + 1); let last = -1; const gapF = Math.max(3, Math.round(uShape ? (l - f) * (pxU ? .25 : .45) : fhi * .012 / k));   // Caio 03/12/2026: no 45° a sombra e a gola dentro do U viravam manchas pretas; buraco no meio da linha do pescoço é fechado   // brinco e fio de cabelo entre pele: ficam
+        if (pxF) { keep = new Uint8Array(l - f + 1); let last = -1; const gapF = Math.max(3, Math.round(uShape ? (l - f) * (pxU ? .25 : .45) : pxU ? fhi * .012 / k : (l - f) * .35));   // perfil: sombra e gola no meio da linha não viram mancha preta   // Caio 03/12/2026: no 45° a sombra e a gola dentro do U viravam manchas pretas; buraco no meio da linha do pescoço é fechado   // brinco e fio de cabelo entre pele: ficam
           for (let X = f; X <= l; X++) { const i = (Y * cw + X) * 4; const pastNape = Y > yN && (back > 0 ? X > xNape : X < xNape); if ((pxU && (hairPx(i) || inOv(X, Y))) || (!pxU && !pastNape && (Y < yRim ? isSkinD(X, Y) : isSkin(X, Y))) || (pastNape && hairPx(i) && !isSkin(X, Y) && rgb[i] + rgb[i + 1] + rgb[i + 2] < S0 * 1.05) || (!pastNape && ex0 && (back > 0 ? X > ex0[1] : X < ex0[0]) && hairPx(i)) || (Y < yBeard && ex0 && X >= ex0[0] && X <= ex0[1] && al[i + 3] >= 128 && rgb[i] + rgb[i + 1] + rgb[i + 2] < S0 * .35)) { if (last >= 0 && X - last <= gapF) for (let x = last + 1; x < X; x++) keep[x - f] = 1; keep[X - f] = 1; last = X; } } 
           if (uShape && !pxU) { let bA = -1, bZ = -1, a = -1; for (let x = 0; x <= keep.length; x++) { const on = x < keep.length && keep[x]; if (on && a < 0) a = x; if (!on && a >= 0) { if (x - 1 - a > bZ - bA) { bA = a; bZ = x - 1; } a = -1; } }
             for (let x = 0; x < keep.length; x++) keep[x] = x >= bA && x <= bZ ? 1 : 0; }   // Caio 03/12/2026: no 45° fica só o pescoço contínuo; pontinhos de pele na gola saem
@@ -1069,7 +1070,11 @@ function drawDisplay(g) {
       const Cl = { x: Ck.x, y: Ck.y + lo }, Gl = { x: Gk.x, y: Gk.y + lo }, front = { x: Ck.x - Math.sign(ux || 1) * big, y: Ck.y - big * .6 }, back = { x: Gl.x + ux * big, y: Gl.y + uy * big };
       mq.save(); mq.shadowColor = '#fff'; mq.shadowBlur = fastDraw ? 0 : G.skin ? Math.max(6, o.faceH * .04) : 10; mq.shadowOffsetX = 4 * W; mq.translate(-4 * W, 0); mq.fillStyle = '#fff'; mq.beginPath();
       if (G.skin && G.cutC) { const ya = Cl.y, yb = Gl.y, xa = Cl.x, xb = Gl.x, sl = (yb - ya) / ((xb - xa) || 1), yAt = x => ya + (x - xa) * sl;   // tudo acima da reta dos ângulos da mandíbula
-        mq.moveTo(-big, -big); mq.lineTo(big, -big); mq.lineTo(big, yAt(big)); mq.lineTo(-big, yAt(-big)); mq.closePath(); }
+        mq.moveTo(-big, -big); mq.lineTo(big, -big); mq.lineTo(big, yAt(big)); mq.lineTo(-big, yAt(-big)); mq.closePath();
+        // Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que desce abaixo dessa reta não é cortado em linha; some em degradê
+        if (!fastDraw) { mq.fill(); mq.beginPath(); const fl = o.faceH * .32, nl = Math.hypot(1, sl), px = -sl / nl, py = 1 / nl, xm = (xa + xb) / 2, ym = yAt(xm);
+          const gr = mq.createLinearGradient(xm, ym, xm + px * fl, ym + py * fl);   // mesmas coordenadas do desenho (a sombra deslocada faz o borrão) gr.addColorStop(0, '#fff'); gr.addColorStop(.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          mq.fillStyle = gr; mq.moveTo(-big, yAt(-big)); mq.lineTo(big, yAt(big)); mq.lineTo(big, yAt(big) + fl * 1.2); mq.lineTo(-big, yAt(-big) + fl * 1.2); mq.closePath(); mq.fill(); mq.fillStyle = '#fff'; mq.beginPath(); } }
       else { mq.moveTo(front.x, front.y); mq.lineTo(Ck.x, Ck.y + lo * .3); mq.lineTo(Cl.x, Cl.y); mq.lineTo(Gl.x, Gl.y); mq.lineTo(back.x, back.y); mq.lineTo(back.x, -big); mq.lineTo(front.x, -big); mq.closePath(); }
       mq.fill(); mq.restore();
       // nuca: curva suave entre a linha de trás da cabeça e a borda do pescoço, sem degrau
