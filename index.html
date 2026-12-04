@@ -557,8 +557,10 @@ const DEFAULT_OPTS = { fade: 0.80, hand: true, handTxt: '@caioendlich.md', label
 const LT = { claro: { bg: ['#f6efe7', '#e4d5c4'], fade: '238,228,216', ink: '#6e563e', title: 'rgba(150,118,90,.9)', soft: 'rgba(110,86,62,.72)' },
   escuro: { bg: ['#2c251f', '#0b0908'], fade: '8,7,6', ink: 'rgba(242,232,220,.92)', title: 'rgba(222,203,180,.86)', soft: 'rgba(239,228,214,.6)' } };
 let entryRaf = 0;
+// Caio 04/12/2026 20:15: a Galeria pede animação mais longa e com mais amplitude de aceleração.
+const animDur = () => opts.layout === 'galeria' ? 2.6 : 1.7;
 function playEntry() { if (recordingAnim) return; cancelAnimationFrame(entryRaf); let t0 = null;   // Caio 17/11 13:33: ao escolher o modo, os rostos sobem do anel
-  const step = now => { t0 ??= now; animT = Math.min(1, (now - t0) / 1700); render(); if (animT < 1 && !recordingAnim) entryRaf = requestAnimationFrame(step); else if (!recordingAnim) { animT = 1; render(); } }; entryRaf = requestAnimationFrame(step); }
+  const step = now => { t0 ??= now; animT = Math.min(1, (now - t0) / (animDur() * 1000)); render(); if (animT < 1 && !recordingAnim) entryRaf = requestAnimationFrame(step); else if (!recordingAnim) { animT = 1; render(); } }; entryRaf = requestAnimationFrame(step); }
 function setLayout(k) { opts.layout = k; [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
   const n = $('lyNote'); if (n) n.hidden = k === 'classico'; if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
 // Modos do Video Studio no Prisma (Caio, 08/11/2026 00:55): Espectral, Galeria e Detalhe, em preto ou Light Touch.
@@ -967,7 +969,8 @@ function drawDisplay(g) {
   // passa por ele); os dois juntos. Sem quique.
   // Caio 03/12/2026 17:24: motion graphics com aceleração e desaceleração (sai devagar, acelera, freia suave no lugar).
   const t = animT, cl01 = v => Math.max(0, Math.min(1, v)), easeO = v => v < .5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2;
-  const prog = i => cl01((t - .05) / .55),   /* Caio 17/11 14:30: antes e depois sobem juntos, sincronizados */ riseOf = i => 1 - easeO(prog(i)), showOf = i => cl01(prog(i) / (spectral || gallery ? .12 : .45));
+  const ease5 = v => v < .5 ? 16 * v ** 5 : 1 - (-2 * v + 2) ** 5 / 2;   /* Galeria: quíntica, sai bem devagar, acelera mais e freia longo */
+  const prog = i => gallery ? cl01((t - .04) / .76) : cl01((t - .05) / .55),   /* Caio 17/11 14:30: antes e depois sobem juntos, sincronizados */ riseOf = i => 1 - (gallery ? ease5 : easeO)(prog(i)), showOf = i => cl01(prog(i) / (spectral || gallery ? .12 : .45));
   const grow = easeO(cl01(t / .22)), lupa = easeO(cl01((t - .74) / .26));
   const S = [items.A[sel.A], items.D[sel.D]]; if (!S.every(it => it && it.cut && it.src)) return false;
   lupaRects = [];
@@ -2343,7 +2346,7 @@ function entregarAnim(blob, mime, ext) {
 $('saveAnim').onclick = async () => {
   if (recordingAnim) return;
   { recordingAnim = true; updateSave(); setStatus('Gerando a animação…', true); let r = null, erro = null;
-    try { r = await animQuadroAQuadro(1.7, 1.3); } catch (e) { erro = e; }
+    try { r = await animQuadroAQuadro(animDur(), 1.3); } catch (e) { erro = e; }
     animT = 1; recordingAnim = false; render(); updateSave();
     if (r) { entregarAnim(r.blob, r.mime, r.ext); return; }
     if (erro) console.warn('animação quadro a quadro falhou, gravando em tempo real', erro); }
@@ -2354,7 +2357,7 @@ $('saveAnim').onclick = async () => {
   recordingAnim = true; updateSave(); setStatus('Gravando a animação…', true);
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const done = new Promise(r => rec.onstop = r);
-  const ANIM = 1.7, HOLD = 1.3; let t0 = null;
+  const ANIM = animDur(), HOLD = 1.3; let t0 = null;
   rec.start(100);
   await new Promise(resolve => { const step = now => { t0 ??= now; const el = (now - t0) / 1000; animT = Math.min(1, el / ANIM); render(); if (el < ANIM + HOLD) requestAnimationFrame(step); else resolve(); }; requestAnimationFrame(step); });
   rec.stop(); await done; stream.getTracks().forEach(tr => tr.stop());
