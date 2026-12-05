@@ -3774,6 +3774,13 @@ $('filePool').onchange = async e => {
     const missing = assignments.filter(x => x.side === 'U').length;
     const pulo = added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram (${added.skipped[0]}${added.space ? '; ' + added.space : ''})` : '';
     setStatus(`${added.length} de ${files.length} fotos importadas` + (added.stopped ? ' · importação parada por você' : '') + pulo + (missing ? ` · ${missing} para classificar` : added.length ? ' · separadas pela data de captura' : ''), false);
+    if (added.skipped && added.skipped.length) {
+      $('importProgress').close();
+      const lista = added.skipped.map(x => '• ' + x).join('\n');
+      $('outNote').style.whiteSpace = 'pre-line';
+      await new Promise(res => overlay(null, (added.skipped.length === 1 ? 'Este arquivo não entrou e foi deixado de fora' : 'Estes ' + added.skipped.length + ' arquivos não entraram e foram deixados de fora') + ' (corrompido ou travou ao abrir). As outras ' + added.length + ' fotos foram importadas.\n\n' + lista, [['Ok', () => res(), 'primary']]));
+      closeOut(); $('outNote').style.whiteSpace = '';
+    }
     if (missing) {
       $('importProgress').close();
       await openExplorer('photos', c, {view:'auto',scope:'comp',onlyIds:added.map(s=>s.id)});
