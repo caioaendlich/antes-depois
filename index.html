@@ -476,6 +476,7 @@ html,body{overflow-x:clip}
   <div class="importSpinner" aria-hidden="true">◇</div><h2 id="importTitle">Importando fotos, aguarde</h2><p id="importCount" role="status">Preparando suas fotos…</p>
   <p id="importExplanation">As fotos serão guardadas no projeto, com o fundo original.</p>
   <button class="btn" id="cancelImportWait" type="button" hidden>Voltar</button>
+  <button class="btn" id="stopImport" type="button" hidden>Parar e ficar com as que já entraram</button>
 </dialog>
 <style>@keyframes importSpin{to{transform:rotate(360deg)}}.importSpinner{font-size:44px;color:#d8c3a0;animation:importSpin 1.4s linear infinite}#importProgress::backdrop{background:rgba(0,0,0,.8)}</style>
 <div id="cam" hidden>
@@ -2897,38 +2898,75 @@ function touchProj(noDirty) {
   const L = antesList(); Pj.rec.nA = L.length; Pj.rec.nP = L.filter(depOf).length; Pj.rec.cover = L[0] ? L[0].thumb : null; Pj.rec.u = Date.now();
   return DB.put('projects', Pj.rec);
 }
+// Caio 05/12/2026 18:38: 100 fotos ficaram meia hora sem importar no iPhone.
+// Agora: (1) os originais vão primeiro para o banco do aparelho, rápido, antes que o iPhone invalide as fotos do seletor
+// (ele faz isso quando o app vai para segundo plano ou a tela apaga); (2) cada etapa tem tempo limite: foto que trava é pulada
+// e anotada, sem parar as outras; (3) o botão Parar encerra e fica com o que já entrou; (4) o resumo e o registro mostram o motivo.
+let importStop = false;
+const withTimeout = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + ' passou de ' + Math.round(ms / 1000) + ' s')), ms); })]).finally(() => clearTimeout(t)); };
+function importLog(entry) { try { const L = JSON.parse(localStorage.getItem('prisma.importLog') || '[]'); L.unshift({ t: new Date().toISOString(), ...entry }); localStorage.setItem('prisma.importLog', JSON.stringify(L.slice(0, 20))); } catch (_) {} }
+async function storageNote() { try { const e = await navigator.storage?.estimate?.(); if (!e || !e.quota) return ''; const free = (e.quota - e.usage) / 1048576; return Math.round(e.usage / 1048576) + ' MB usados, ' + Math.round(free) + ' MB livres para o Prisma'; } catch (_) { return ''; } }
 async function importToProject(files, kind, startA) {
-  const pool = kind === 'D' && !startA, added = [];
-  const ordered = await ImportTools.readMetadata(files,(done,total)=>{
-    $('importCount').textContent='Lendo datas: ' + done + ' de ' + total;
+  const pool = kind === 'D' && !startA, added = [], skipped = [], N = files.length, t0 = Date.now();
+  importStop = false; const stopBtn = $('stopImport'); if (stopBtn) stopBtn.hidden = false;
+  const skip = (name, err) => { skipped.push((name || 'foto') + ': ' + ((err && err.message) || err)); console.warn('importação', name, err); };
+  // 1) originais para o banco do aparelho (a foto deixa de depender do seletor do iPhone)
+  const saved = [];
+  for (let i = 0; i < N && !importStop; i++) {
+    const f = files[i], id = newId('s');
+    $('importCount').textContent = 'Guardando originais ' + (i + 1) + ' de ' + N;
+    setStatus('Guardando originais ' + (i + 1) + ' de ' + N, true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    try {
+      const bytes = await withTimeout(f.arrayBuffer(), 45000, 'Leitura da foto');
+      await withTimeout(DB.put('blobs', { id, blob: new File([bytes], f.name || (id + '.jpg'), { type: f.type || 'image/jpeg', lastModified: f.lastModified || Date.now() }) }), 45000, 'Gravação no aparelho');
+      const back = await withTimeout(DB.get('blobs', id), 20000, 'Releitura');
+      if (!back || !(back.blob instanceof Blob)) throw new Error('a foto não ficou gravada');
+      saved.push({ id, blob: back.blob, name: f.name, type: f.type });
+    } catch (e) { skip(f.name, e); DB.del('blobs', id).catch(() => {}); }
+  }
+  // 2) datas de captura lidas da cópia guardada
+  const byBlob = new Map(saved.map(x => [x.blob, x]));
+  const ordered = importStop ? [] : await ImportTools.readMetadata(saved.map(x => x.blob), (done, total) => {
+    $('importCount').textContent = 'Lendo datas: ' + done + ' de ' + total;
   });
   ordered.sort(PhotoDates.compare);
+  // 3) prévia e registro de cada foto
   let a = startA, n = 0;
   for (const entry of ordered) {
-    const f = entry.file;
-    setStatus('Importando ' + (++n) + ' de ' + files.length, true);
-    $('importCount').textContent = 'Guardando foto ' + n + ' de ' + files.length;
+    const sv = byBlob.get(entry.file); if (!sv) continue;
+    if (importStop) break;
+    n++;
+    setStatus('Importando ' + n + ' de ' + saved.length, true);
+    $('importCount').textContent = 'Preparando foto ' + n + ' de ' + saved.length + (skipped.length ? ' · ' + skipped.length + ' pulada(s)' : '');
     await new Promise(resolve => setTimeout(resolve, 0));
     if (kind === 'D' && !a && !pool) break;
-    let img, url = URL.createObjectURL(f);
-    try { img = await loadImg(url); } catch (e) { URL.revokeObjectURL(url); continue; }
-    const w = img.naturalWidth, h = img.naturalHeight;
-    let pv;
-    try { pv = await ImportTools.previews(img,w,h,mkCanvas,freeCanvas); }
-    catch(error) { URL.revokeObjectURL(url); img.src=''; throw error; }
-    URL.revokeObjectURL(url); img.src=''; // Release decoded full-size image before the next file.
-    const p = null; // pontos do rosto ficam para depois (em segundo plano): as fotos aparecem na hora
-    freeCanvas(pv.canvas);
-    const {file:unusedFile,name:unusedName,...capture} = entry;
-    const blob = await durableBlob(f); // Same original bytes (profile and EXIF kept), detached from the picker File iOS later invalidates.
-    const rec = { id: newId('s'), pid: Pj.rec.id, kind, blob, w, h, ...capture, originalName: f.name, prev: pv.prev, thumb: pv.thumb, t: Date.now() + n, yaw: null };
-    if (kind === 'A') rec.pose = poseOf(rec.yaw);
-    else if (pool) { rec.pose = poseOf(rec.yaw); rec.of = null; }
-    else { rec.pose = a.pose; rec.of = a.id; const old = depOf(a); if (old) { old.of = null; await DB.put('shots', old); } }
-    Pj.shots.push(rec); await DB.put('shots', rec); added.push(rec);
-    if (kind === 'D' && !pool) { const L = antesList(); a = L.find((x, j) => j > L.indexOf(a) && !depOf(x)) || null; }
+    const url = URL.createObjectURL(sv.blob); let img = null, pv = null;
+    try {
+      img = await withTimeout(loadImg(url), 60000, 'Abrir a foto');
+      const w = img.naturalWidth, h = img.naturalHeight;
+      pv = await withTimeout(ImportTools.previews(img, w, h, mkCanvas, freeCanvas), 60000, 'Prévia');
+      freeCanvas(pv.canvas);
+      const { file: unusedFile, name: unusedName, ...capture } = entry;
+      const rec = { id: sv.id, pid: Pj.rec.id, kind, blob: sv.blob, w, h, ...capture, originalName: sv.name, prev: pv.prev, thumb: pv.thumb, t: Date.now() + n, yaw: null };
+      if (kind === 'A') rec.pose = poseOf(rec.yaw);
+      else if (pool) { rec.pose = poseOf(rec.yaw); rec.of = null; }
+      else { rec.pose = a.pose; rec.of = a.id; const old = depOf(a); if (old) { old.of = null; await DB.put('shots', old); } }
+      await withTimeout(DB.put('shots', rec), 60000, 'Gravação no aparelho');
+      Pj.shots.push(rec); added.push(rec);
+      if (kind === 'D' && !pool) { const L = antesList(); a = L.find((x, j) => j > L.indexOf(a) && !depOf(x)) || null; }
+    } catch (e) { skip(sv.name, e); DB.del('blobs', sv.id).catch(() => {}); }
+    finally { URL.revokeObjectURL(url); if (img) img.src = ''; }
   }
-  await touchProj(); setStatus('Pronto', false);
+  // originais guardados que não viraram foto (Parar ou fim antecipado) saem do aparelho
+  const used = new Set(added.map(r => r.id)); for (const sv of saved) if (!used.has(sv.id)) DB.del('blobs', sv.id).catch(() => {});
+  if (stopBtn) stopBtn.hidden = true;
+  const stopped = importStop; importStop = false;
+  await touchProj();
+  const space = skipped.length ? await storageNote() : '';
+  importLog({ pedidas: N, importadas: added.length, puladas: skipped, parou: stopped, segundos: Math.round((Date.now() - t0) / 1000), espaco: space, ua: navigator.userAgent });
+  added.skipped = skipped; added.stopped = stopped; added.space = space;
+  setStatus('Pronto', false);
   detectLater(added);
   return added;
 }
@@ -3703,6 +3741,7 @@ $('workflow').querySelectorAll('button').forEach(b => { b.onclick = () => select
 let awaitingPhotoFiles = false;
 function cancelImportWait() { if(awaitingPhotoFiles) { awaitingPhotoFiles=false; $('importProgress').close(); } }
 $('cancelImportWait').onclick=cancelImportWait;
+$('stopImport').onclick=()=>{ importStop=true; $('stopImport').disabled=true; $('importCount').textContent='Parando… guardando o que já entrou'; setTimeout(()=>{ $('stopImport').disabled=false; },1500); };
 $('filePool').addEventListener('cancel',cancelImportWait);
 $('importProgress').addEventListener('cancel', e => { if(awaitingPhotoFiles) cancelImportWait(); else e.preventDefault(); });
 $('importPool').onclick = $('importMore').onclick = () => {
@@ -3712,15 +3751,16 @@ $('importPool').onclick = $('importMore').onclick = () => {
 };
 $('filePool').onchange = async e => {
   if (!e.target.files?.length || !curComp) { cancelImportWait(); return; }
+  const files = [...e.target.files]; e.target.value = '';
   awaitingPhotoFiles=false;
   $('cancelImportWait').hidden=true;
   $('importTitle').textContent='Importando fotos, aguarde';
-  $('importCount').textContent='Recebidas ' + e.target.files.length + ' fotos. Preparando importação…';
+  $('importCount').textContent='Recebidas ' + files.length + ' fotos. Preparando importação…';
   const c = curComp;
   if (!$('importProgress').open) $('importProgress').showModal();
   $('importPool').disabled = $('importMore').disabled = true; $('app').inert = $('top').inert = true;
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-  const files = [...e.target.files]; e.target.value = ''; importing = true; keepAwake(true);
+  importing = true; keepAwake(true);
   try {
     rememberDraft();
     const hadPhotos = projectPhotos(c).length > 0;
@@ -3732,7 +3772,8 @@ $('filePool').onchange = async e => {
     }
     await touchProj(); await saveComp(); openPick(c);
     const missing = assignments.filter(x => x.side === 'U').length;
-    setStatus(`${added.length} de ${files.length} fotos importadas` + (missing ? ` · ${missing} para classificar` : ' · separadas pela data de captura'), false);
+    const pulo = added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram (${added.skipped[0]}${added.space ? '; ' + added.space : ''})` : '';
+    setStatus(`${added.length} de ${files.length} fotos importadas` + (added.stopped ? ' · importação parada por você' : '') + pulo + (missing ? ` · ${missing} para classificar` : added.length ? ' · separadas pela data de captura' : ''), false);
     if (missing) {
       $('importProgress').close();
       await openExplorer('photos', c, {view:'auto',scope:'comp',onlyIds:added.map(s=>s.id)});
