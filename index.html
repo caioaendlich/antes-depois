@@ -1080,7 +1080,14 @@ function drawDisplay(g) {
     const ax = o.axis || [0, 1], gx = o.neckX, span = Math.max(1, f1 - f0) / Math.max(.3, ax[1]);
     const fade = q.createLinearGradient(gx - ax[0] * 3000, f0 - ax[1] * 3000, gx + ax[0] * (span + 3000), f0 + ax[1] * (span + 3000)), cl = v => Math.max(0, Math.min(1, v));
     const tot = span + 6000; fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(cl(3000 / tot), 'rgba(0,0,0,1)'); fade.addColorStop(cl((3000 + span) / tot), 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-    if (!spectral) { q.globalCompositeOperation = 'destination-in'; q.fillStyle = fade; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-over'; }
+    // Caio 06/12/2026 11:48: no Detalhe (e na Galeria) o fim do pescoço não é mais uma linha reta: o degradê é um arco,
+    // mais baixo no meio (pescoço) e subindo dos lados, como uma vinheta embaixo da cabeça
+    if (!spectral) { const F = o.face, it = o.item, c = F && !fastDraw ? o.m.transformPoint({ x: (F.top[0] + F.chin[0]) / 2 * it.w, y: (F.top[1] + F.chin[1]) / 2 * it.h }) : null, r0 = c ? f0 - c.y : 0, r1 = c ? Math.max(f1 - c.y, r0 + o.faceH * .22) : 0;
+      if (c && r0 > 20 && r1 > r0 + 8) { const mc = layerOf(6), mg = mc.getContext('2d'); mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, W, H); mg.fillStyle = '#fff'; mg.fillRect(0, 0, W, Math.max(0, Math.ceil(c.y) + 2));   /* sobrepõe 2 px: sem emenda (risca) na altura dos olhos */
+        mg.translate(c.x, c.y); mg.scale(1.25, 1); const rg = mg.createRadialGradient(0, 0, r0, 0, 0, r1); for (let k = 0; k <= 8; k++) { const u = k / 8; rg.addColorStop(u, `rgba(255,255,255,${(1 - u * u * (3 - 2 * u)).toFixed(3)})`); }
+        mg.beginPath(); mg.rect(-W * 2, -2, W * 4, H * 2); mg.fillStyle = rg; mg.fill(); mg.setTransform(1, 0, 0, 1, 0, 0);
+        q.globalCompositeOperation = 'destination-in'; q.drawImage(mc, 0, 0); q.globalCompositeOperation = 'source-over'; }
+      else { q.globalCompositeOperation = 'destination-in'; q.fillStyle = fade; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-over'; } }
     if (o.nkp) { const mk = maskCv(), mq = mk.getContext('2d'), n = o.nkp, T = pt => o.m.transformPoint({ x: pt[0], y: pt[1] }), big = 4 * Math.max(o.item.w, o.item.h);
       mq.setTransform(1, 0, 0, 1, 0, 0); mq.clearRect(0, 0, W, H); mq.save(); mq.shadowColor = '#fff'; mq.shadowBlur = fastDraw ? 0 : 10; mq.shadowOffsetX = 4 * W; mq.fillStyle = '#fff'; mq.translate(-4 * W, 0);
       const poly = [[-big, -big], [big, -big], [big, n.top], ...n.right, ...[...n.left].reverse(), [-big, n.top]].map(T);
@@ -1122,7 +1129,11 @@ function drawDisplay(g) {
       cq.shadowColor = '#fff'; cq.shadowBlur = fastDraw ? 0 : fd; cq.shadowOffsetX = 4 * W; cq.translate(-4 * W, 0); cq.fillStyle = '#fff'; cq.beginPath();
       // Caio 06/12/2026 04:29: na Galeria (sem anel visível) o corte nunca sobe para o queixo; fica pelo menos um pouco abaixo dele
       const clipY = gallery && o.chin0 != null ? Math.max(R.y - rry * 1.05, o.chin0 + o.faceH * .12) : R.y - rry * 1.05;
-      cq.rect(0, -H, W, H + clipY); cq.ellipse(R.x, clipY, rr * .86, rry * .9, 0, 0, Math.PI); cq.fill(); cq.restore();   // Caio 09/11 02:02: mais preto entre o pescoço e o aro (anel um pouco mais baixo)
+      if (gallery && o.faceH) { // Galeria (sem anel): o limite de baixo é um arco suave, mais baixo no pescoço e subindo dos lados; nada de linha reta na gola
+        // o arco quem faz é o degradê em vinheta logo acima; aqui só um limite folgado e macio bem abaixo dele
+        const fh2 = o.faceH; cq.shadowBlur = fastDraw ? 0 : fh2 * .08; cq.rect(-40, -H, W + 80, H + clipY + fh2 * .3); }
+      else { cq.rect(0, -H, W, H + clipY); cq.ellipse(R.x, clipY, rr * .86, rry * .9, 0, 0, Math.PI); }
+      cq.fill(); cq.restore();   // Caio 09/11 02:02: mais preto entre o pescoço e o aro (anel um pouco mais baixo)
       mq.globalCompositeOperation = 'destination-in'; mq.drawImage(ck, 0, 0);
       // cabeça inteira: tudo acima da linha queixo → ângulo da mandíbula (seguindo para trás) e, na frente do queixo, na altura dele.
       // Rosto, bochecha do outro lado, orelha e cabelo ficam; ombro e alça ficam de fora.
@@ -1158,6 +1169,13 @@ function drawDisplay(g) {
         sq.globalCompositeOperation = 'destination-in'; sq.fillStyle = rg; sq.fillRect(0, 0, W, H);
         if (turn && dir) { const x0 = C.x - dir * fh * .02, lg = sq.createLinearGradient(x0, 0, x0 + dir * fh * .16, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, '#fff');
           sq.fillStyle = lg; sq.fillRect(0, 0, W, H); }
+        // embaixo do queixo, no meio, fica só a pele do pescoço; o degradê do cabelo não traz gola nem camisa (rosto de frente)
+        { const hw = Math.max((o.neckHalf || 0), fh * .16), yc = C.y + fh * .02, cw2 = hw * 1.35, col = layerOf(7), cg = col.getContext('2d');
+          // coluna sob o queixo, com bordas macias nos lados e em cima (sem quina reta)
+          cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, W, H); const lh = cg.createLinearGradient(C.x - cw2, 0, C.x + cw2, 0);
+          lh.addColorStop(0, 'rgba(0,0,0,0)'); lh.addColorStop(.25, 'rgba(0,0,0,1)'); lh.addColorStop(.75, 'rgba(0,0,0,1)'); lh.addColorStop(1, 'rgba(0,0,0,0)'); cg.fillStyle = lh; cg.fillRect(C.x - cw2, yc, cw2 * 2, H);
+          const lv = cg.createLinearGradient(0, yc, 0, yc + fh * .16); lv.addColorStop(0, 'rgba(0,0,0,0)'); lv.addColorStop(1, 'rgba(0,0,0,1)'); cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = lv; cg.fillRect(0, yc, W, H); cg.globalCompositeOperation = 'source-over';
+          sq.globalCompositeOperation = 'destination-out'; sq.drawImage(col, 0, 0); }
         sq.globalCompositeOperation = 'source-over';
         mq.drawImage(sc2, 0, 0);
         // rosto virado: na frente da garganta (abaixo do queixo) não fica nada; gola, camisa e ombro da frente saem
