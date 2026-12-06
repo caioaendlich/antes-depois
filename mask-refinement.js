@@ -23,7 +23,7 @@ function cleanMask(m, N) {
   lab.fill(0); let id = 0;
   for (let i = 0; i < n; i++) if (!K[i] && !lab[i]) {
     const r = grow(i, j => !K[j], ++id);
-    if (!r.border && r.a <= Math.max(4, Math.round(n * 0.000015))) for (let k = 0; k < r.a; k++) K[q[k]] = 2;
+    if (!r.border && r.a <= Math.max(4, Math.round(n * 0.006)))   /* Caio 06/12/2026: ilhas sem recorte dentro da pessoa (pessoa "malhada") são preenchidas */ for (let k = 0; k < r.a; k++) K[q[k]] = 2;
   }
   // Keep only a narrow soft fringe near the connected subject, not distant hair fragments.
   const R = Math.max(2, Math.round(N / 256)), D1 = new Uint8Array(n), D2 = new Uint8Array(n), pre = new Int32Array(N + 1);
