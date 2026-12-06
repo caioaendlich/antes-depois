@@ -164,13 +164,13 @@ input.wide{width:100%}
 .etools .seg button[aria-pressed="true"]{background:rgba(255,255,255,.18);color:#fff}
 .etools .ebtn{font:inherit;font-size:12.5px;font-weight:600;color:#eee;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px 10px}
 .etools input[type=range]{flex-basis:100%;max-width:240px;background:transparent}
-#colorPanel,#hwPanel,#cutPanel{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;align-items:center;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 10px;font-size:12px;color:#ddd}
-#colorPanel[hidden],#hwPanel[hidden],#cutPanel[hidden]{display:none}
-#colorPanel label,#hwPanel label,#cutPanel label{display:flex;align-items:center;gap:6px;flex-basis:100%;justify-content:center}
-#colorPanel label input[type=range],#hwPanel label input[type=range],#cutPanel label input[type=range]{flex:1;max-width:190px}
+#colorPanel,#hwPanel,#cutPanel,#rtPanel{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;align-items:center;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 10px;font-size:12px;color:#ddd}
+#colorPanel[hidden],#hwPanel[hidden],#cutPanel[hidden],#rtPanel[hidden]{display:none}
+#colorPanel label,#hwPanel label,#cutPanel label,#rtPanel label{display:flex;align-items:center;gap:6px;flex-basis:100%;justify-content:center}
+#colorPanel label input[type=range],#hwPanel label input[type=range],#cutPanel label input[type=range],#rtPanel label input[type=range]{flex:1;max-width:190px}
 #colorPanel .sw,#hwPanel .sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);padding:0}
 #colorPanel .sw[aria-pressed="true"],#hwPanel .sw[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
-#colorPanel .sw.keep,#hwPanel .sw.keep,#cutPanel .sw.keep{width:auto;border-radius:10px;padding:0 9px;background:rgba(255,255,255,.08);color:#eee;font:inherit;font-size:11.5px}
+#colorPanel .sw.keep,#hwPanel .sw.keep,#cutPanel .sw.keep,#rtPanel .sw.keep{width:auto;border-radius:10px;padding:0 9px;background:rgba(255,255,255,.08);color:#eee;font:inherit;font-size:11.5px}
 #hwPanel .seg{flex-basis:100%;display:flex;justify-content:center;background:none;border:0}
 #colorPanel input[type=color]{width:30px;height:28px;border:0;background:none;padding:0}
 #app.picking .etools{display:none!important}
@@ -217,14 +217,14 @@ input.wide{width:100%}
 #projectActions{display:grid;gap:8px;margin:10px 0}#app.picking .controls>#projectActions{display:grid!important}#projectActions .flex{flex-wrap:wrap}
 .folderHead{display:flex;gap:10px;align-items:center;justify-content:space-between}.folderHead #folderModes{margin-left:auto}.folderHead h2{font-size:18px}.angleGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.angleTile{min-width:0;position:relative}.angleTile>.angleOpen{display:flex;flex-direction:column;width:100%;padding:8px;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;overflow:hidden}.angleOpen img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#111}.angleAdd{min-height:180px;justify-content:center;align-items:center}.angleAdd span{font-size:42px;font-weight:300}.cardRow{display:flex;align-items:stretch;gap:6px}.cardRow>.pcard,.cardRow>.ccard{flex:1;min-width:0}.cardMenu{flex:none;align-self:center;min-width:40px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);font:600 21px var(--ui)}.angleTile>.cardMenu{position:absolute;right:10px;top:10px;z-index:1}.pcard,.ccard,.angleOpen{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 #exFilter{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
-#poolInfo{margin:0}#saveAngle{width:100%}.explorer{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:0 12px;overscroll-behavior:contain}
-.exContent{max-width:900px;margin:auto}.exHead,.exActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.exHead h2{flex:1;margin:0;font-size:20px}.exActions{padding:10px 0}.exActions.sticky{position:sticky;top:-16px;background:var(--bg);z-index:2}.exGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-top:10px}.exCard{display:flex;position:relative;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;padding:8px;gap:6px;background:var(--panel)}.exCard:has(input:checked){border:2px solid var(--accent);padding:7px}.exCard input{width:24px;height:24px;accent-color:var(--accent)}.exCard img{width:100%;height:135px;object-fit:contain}.exCard b,.exCard small{display:block;overflow-wrap:anywhere}.exCard small{color:var(--muted);margin-top:4px}.danger{color:#ffb6ab!important}#exCount{flex:1;min-width:120px}
+#poolInfo{margin:0}#saveAngle{width:100%}.explorer{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:hidden;padding:0 12px;overscroll-behavior:contain}
+.exContent{max-width:900px;margin:auto;height:100%;display:flex;flex-direction:column}.exScroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:12px}.exHead,.exActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.exHead h2{flex:1;margin:0;font-size:20px}.exActions{padding:10px 0}.exActions.sticky{position:sticky;top:-16px;background:var(--bg);z-index:2}.exGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-top:10px}.exCard{display:flex;position:relative;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;padding:8px;gap:6px;background:var(--panel)}.exCard:has(input:checked){border:2px solid var(--accent);padding:7px}.exCard input{width:24px;height:24px;accent-color:var(--accent)}.exCard img{width:100%;height:135px;object-fit:contain}.exCard b,.exCard small{display:block;overflow-wrap:anywhere}.exCard small{color:var(--muted);margin-top:4px}.danger{color:#ffb6ab!important}#exCount{flex:1;min-width:120px}
 @media(max-width:899px){.stage{position:relative;top:auto}#workflow{position:relative}#top h1{font-size:13px}#statusChip{max-width:45%;font-size:11px}.exGrid:not(.tiles){grid-template-columns:repeat(2,minmax(0,1fr))}}
 #usePatient{position:absolute;z-index:6;left:50%;top:calc(50% + 70px);transform:translateX(-50%);white-space:nowrap}
 #importPool{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:94px;height:94px;padding:10px;font-size:14px;background:var(--panel);border:1px solid var(--accent)}
 #plusA,#plusD{display:none!important}.sessionCard{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}.sessionThumbs{display:flex;overflow:auto;gap:4px;margin:10px 0}.sessionThumbs img{height:80px;width:60px;object-fit:cover}.sessionCard .flex{margin-top:8px}
 /* Fotos do paciente e do projeto (Caio 19/11/2026): grade compacta, seleção arrastando o dedo, barra de ações fixa embaixo, autoclassificação por data. */
-.exTop{position:sticky;top:0;z-index:4;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 0 8px;display:grid;gap:8px}
+.exTop{position:relative;flex:none;top:0;z-index:4;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 0 8px;display:grid;gap:8px}
 .exTop .exHead h2{font-size:18px}
 .exSeg{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .exSeg[hidden]{display:none}
@@ -243,7 +243,7 @@ input.wide{width:100%}
 .exTile.on{outline:3px solid var(--accent);outline-offset:-3px}.exTile.on img{opacity:.78}
 .exTile.on .tick{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .exTile.out img{opacity:.6}
-.exBar{position:sticky;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);margin:10px -12px 0;padding:8px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:6px}
+.exBar{position:relative;flex:none;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);margin:10px -12px 0;padding:8px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:6px}
 .exBar[hidden]{display:none}
 .exRow{display:flex;gap:6px;align-items:center}.exRow[hidden]{display:none}
 #exBulk #exCount{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -294,7 +294,7 @@ html,body{overflow-x:clip}
 <section id="proj" class="scr" hidden>
   <input type="text" class="pname" id="pName" aria-label="Nome do paciente" maxlength="60" autocomplete="off">
   <button class="btn primary big" id="pNew" type="button">+ Novo projeto por data</button>
-  <div class="tools"><button class="btn small" id="manageProjects">Selecionar projetos</button><button class="btn small" id="managePhotos">Explorar fotos</button></div>
+  <div class="tools"><button class="btn small primary" id="pAdd" type="button">＋ Adicionar fotos</button><button class="btn small" id="managePhotos">Fotos do paciente</button><button class="btn small" id="manageProjects">Selecionar projetos</button></div>
   <div class="clist" id="pComps"></div>
   <div class="pmore">
     <span class="lbl">Paciente</span>
@@ -309,7 +309,7 @@ html,body{overflow-x:clip}
 <section id="projectFolder" class="scr" hidden>
   <div class="folderHead"><h2 id="folderTitle"></h2><button class="btn small" id="folderModes">Criar modos</button><button class="btn small" id="folderSelect">Selecionar</button></div>
   <div class="angleGrid" id="folderAngles"></div>
-  <div class="tools" id="folderAlbum"><button class="btn small" id="folderPhotos">Álbum do projeto</button><span class="note" id="folderPoolCount"></span></div>
+  <div class="tools" id="folderAlbum"><button class="btn small primary" id="folderAdd" type="button">＋ Adicionar fotos</button><button class="btn small" id="folderPhotos">Fotos do projeto</button><button class="btn small" id="folderPatient" type="button">Fotos do paciente</button><span class="note" id="folderPoolCount"></span></div>
 </section>
 
 
@@ -334,7 +334,7 @@ html,body{overflow-x:clip}
       </div>
     </div>
     <div class="etools" id="etools" hidden>
-        <div class="seg sm" role="group" aria-label="Ferramenta"><button data-t="move" aria-pressed="true">Mover</button><button data-t="del" aria-pressed="false">Apagar</button><button data-t="add" aria-pressed="false">Restaurar</button><button data-t="color" aria-pressed="false">Cor</button><button data-t="hw" aria-pressed="false">Touca</button><button data-t="cut" aria-pressed="false">Corte</button></div>
+        <div class="seg sm" role="group" aria-label="Ferramenta"><button data-t="move" aria-pressed="true">Mover</button><button data-t="del" aria-pressed="false">Apagar</button><button data-t="add" aria-pressed="false">Restaurar</button><button data-t="color" aria-pressed="false">Cor</button><button data-t="hw" aria-pressed="false">Touca</button><button data-t="cut" aria-pressed="false">Corte</button><button data-t="rt" aria-pressed="false">Retoque</button></div>
         <div class="seg sm" role="group" aria-label="Foto"><button data-s="A" aria-pressed="true">Antes</button><button data-s="D" aria-pressed="false">Depois</button></div>
         <button class="ebtn" id="eUndo" type="button" hidden>Desfazer</button>
         <button class="ebtn" id="eRedo" type="button" hidden>Refazer</button>
@@ -350,6 +350,13 @@ html,body{overflow-x:clip}
           <button class="sw" data-c="#1f2a44" style="background:#1f2a44" aria-label="Azul-marinho" type="button"></button>
           <input type="color" id="cPick" value="#3a3a3a" aria-label="Outra cor">
           <button class="sw keep" id="cReset" type="button">Tirar ajuste</button>
+        </div>
+        <div id="rtPanel" hidden>
+          <span id="rtInfo">Toque em cada pontinho de sangramento para apagar</span>
+          <button class="sw keep" id="rtAuto" type="button">✦ Autolimpeza</button>
+          <label>Tamanho <input type="range" id="rtSize" min="6" max="60" value="18" aria-label="Tamanho do retoque"></label>
+          <button class="sw keep" id="rtUndo" type="button">Desfazer ponto</button>
+          <button class="sw keep" id="rtClear" type="button">Tirar retoques</button>
         </div>
         <div id="cutPanel" hidden>
           <span id="cutInfo">Arraste a barra na foto para escolher onde a cabeça é cortada</span>
@@ -385,7 +392,7 @@ html,body{overflow-x:clip}
       <p class="note" id="angleSaveHelp">Salvar ângulo guarda esta montagem no projeto. Para levar a imagem ao Fotos, use Salvar na galeria.</p>
       <div class="flex" id="cutRecovery" hidden><button class="btn" id="retryCut">Tentar recorte novamente</button><button class="btn" id="useOriginal">Continuar com fundo original</button></div>
 
-      <div class="flex"><button class="btn" id="poolManage">Organizar fotos</button><button class="btn" id="patientPhotos" type="button" hidden>Fotos do paciente</button><button class="btn" id="savedAngles">Ângulos salvos</button><button class="btn" id="importMore" type="button" hidden>Importar mais fotos</button></div>
+      <div class="flex"><button class="btn" id="poolManage">Organizar fotos</button><button class="btn" id="patientPhotos" type="button" hidden>Fotos do paciente</button><button class="btn" id="savedAngles">Montagens do projeto</button><button class="btn" id="importMore" type="button" hidden>＋ Adicionar fotos</button></div>
       <p class="note" id="poolInfo" aria-live="polite"></p>
       <p class="note">As fotos importadas ficam guardadas no paciente. Em Fotos do paciente dá para usar em qualquer projeto, sem importar de novo.</p>
     </div>
@@ -432,8 +439,13 @@ html,body{overflow-x:clip}
       <div class="row-head"><span class="check" style="gap:10px">Montagem</span>
         <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button></div></div>
       <p class="note" id="lyNote" hidden>Espectral: as duas cabeças saindo do anel e duas lupas embaixo. Galeria: antes em cima, depois embaixo. Detalhe: as duas cabeças em cima e duas lupas em faixas.</p>
+      <div id="lupaBox" hidden>
+        <label class="sl">Zoom das lupas <input type="range" id="lupaZoom" min="50" max="400" value="100"><output id="lupaZoomV">1,0×</output></label>
+        <label class="check"><input type="checkbox" id="lupaSolo"> Zoom separado em cada lupa</label>
+        <p class="note">Na lupa: um dedo arrasta, dois dedos dão zoom e giram. A lupa gira junto com a cabeça. Dois toques voltam ao padrão.</p>
+      </div>
       <div class="row-head"><span class="check" style="gap:10px">Cor</span>
-        <div class="seg" role="group" aria-label="Cor da montagem"><button id="lkC" aria-pressed="true">Preto</button><button id="lkL" aria-pressed="false">Light Touch claro</button><button id="lkE" aria-pressed="false">Light Touch escuro</button></div></div>
+        <div class="seg" role="group" aria-label="Cor da montagem"><button id="lkC" aria-pressed="true">Prisma</button><button id="lkB" aria-pressed="false">LT branco</button><button id="lkG" aria-pressed="false">LT cinza</button><button id="lkP" aria-pressed="false">LT preto</button></div></div>
       <div class="flex lt-only" hidden><label class="check">Título</label><input type="text" id="ltTitle" value="Light Touch" aria-label="Título Light Touch" maxlength="30"></div>
       <div class="flex lt-only" hidden><label class="check">Frase</label><input type="text" id="ltLine" value="a beleza é reflexo da saúde" aria-label="Frase Light Touch" maxlength="60"></div>
       <div class="flex lt-only" hidden><label class="check">Fonte</label><select id="ltFont" aria-label="Fonte do Light Touch"><option>Instrument Serif</option><option>Cormorant Garamond</option><option>Playfair Display</option><option>Figtree</option></select></div>
@@ -508,12 +520,12 @@ html,body{overflow-x:clip}
 
 <section id="explorer" class="explorer" role="dialog" aria-modal="true" aria-labelledby="exTitle" hidden>
 <div class="exContent">
-<div class="exTop" id="exTop"><div class="exHead"><h2 id="exTitle"></h2><button class="btn" id="exClose">‹ Voltar</button></div>
-<div class="exSeg" id="exTabs" hidden><button type="button" data-v="auto">Grupos por data</button><button type="button" data-v="grid">Reclassificar fotos</button></div>
+<div class="exTop" id="exTop"><div class="exHead"><button class="btn" id="exClose">‹ Voltar</button><h2 id="exTitle"></h2><button class="btn small primary" id="exAdd" type="button" hidden>＋ Adicionar</button><button class="btn small" id="exSelMode" type="button" hidden>Selecionar</button></div>
+<div class="exSeg" id="exTabs" hidden><button type="button" data-v="auto">Por data</button><button type="button" data-v="grid">Uma a uma</button></div>
 <div class="exSeg" id="exScope" hidden><button type="button" data-s="comp"></button><button type="button" data-s="patient"></button></div>
 <select id="exFilter" aria-label="Filtrar fotos por data ou grupo"></select></div>
-<p class="note" id="exDescription"></p>
-<div id="exSessions"></div><div class="exGrid" id="exGrid"></div>
+<div class="exScroll" id="exScroll"><p class="note" id="exDescription"></p>
+<div id="exSessions"></div><div class="exGrid" id="exGrid"></div></div>
 <div class="exBar" id="exBar">
 <div class="exRow" id="exBulk"><span id="exCount" aria-live="polite"></span><button class="btn small" id="exAll">Todos</button><button class="btn small" id="exClear">Limpar</button><button class="btn small primary" id="exUse" hidden>Usar neste projeto</button><button class="btn small primary" id="exModes" type="button" hidden>Criar modos</button><button class="btn small" id="exDownload">Salvar na galeria</button><button class="btn small danger" id="exDelete">Deletar</button><button class="btn small" id="exMore" type="button" aria-label="Mais ações">⋯</button></div>
 <div class="exRow" id="exGoRow" hidden><span id="exSummary"></span><button class="btn primary" id="exGo" type="button">Ir para a montagem</button></div>
@@ -553,21 +565,27 @@ window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, o
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
-const DEFAULT_OPTS = { fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', look: 'classico', layout: 'classico', lupa: null, neckCut: null, ltTitle: 'Light Touch', ltLine: 'a beleza é reflexo da saúde', ltFont: 'Instrument Serif' };
+const DEFAULT_OPTS = { fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', look: 'classico', layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null, ltTitle: 'Light Touch', ltLine: 'a beleza é reflexo da saúde', ltFont: 'Instrument Serif' };
 // Light Touch no Prisma (Caio, 08/11/2026 00:33): o mesmo visual do Light Touch do Video Studio, em claro e escuro.
-const LT = { claro: { bg: ['#f6efe7', '#e4d5c4'], fade: '238,228,216', ink: '#6e563e', title: 'rgba(150,118,90,.9)', soft: 'rgba(110,86,62,.72)' },
-  escuro: { bg: ['#2c251f', '#0b0908'], fade: '8,7,6', ink: 'rgba(242,232,220,.92)', title: 'rgba(222,203,180,.86)', soft: 'rgba(239,228,214,.6)' } };
+// Caio 06/12/2026 04:29: o claro e o escuro saíram. Ficam três Light Touch para ele escolher: branco, cinza (o fundo do Prisma,
+// degradê do cinza ao preto) e preto, cada um em todos os modos (Clássica, Espectral, Galeria e Detalhe).
+const LT = { branco: { bg: ['#ffffff', '#eeece8'], fade: '238,236,232', ink: '#36322d', title: 'rgba(120,113,104,.42)', soft: 'rgba(54,50,45,.68)' },
+  cinza: { bg: ['#a3a3a3', '#5d5d5d', '#262626', '#0a0a0a'], at: [0, .42, .72, 1], fade: '10,10,10', ink: 'rgba(255,255,255,.93)', title: 'rgba(255,255,255,.24)', soft: 'rgba(255,255,255,.64)' },
+  preto: { bg: ['#121212', '#000000'], fade: '0,0,0', ink: 'rgba(246,243,238,.93)', title: 'rgba(255,255,255,.17)', soft: 'rgba(240,236,230,.6)' } };
+const LOOK_OLD = { claro: 'branco', escuro: 'preto' };   // montagens salvas antes de 06/12/2026
+function ltGrad(g, lt, y0, y1) { const gr = g.createLinearGradient(0, y0, 0, y1); lt.bg.forEach((c, i) => gr.addColorStop(lt.at ? lt.at[i] : i / (lt.bg.length - 1), c)); return gr; }
 let entryRaf = 0;
 // Caio 04/12/2026 20:15: a Galeria pede animação mais longa e com mais amplitude de aceleração.
-const animDur = () => opts.layout === 'galeria' ? 2.6 : 1.7;
+const animDur = () => opts.layout === 'galeria' ? 2.8 : 2.3;   // Caio 06/12/2026: animação composta (cabeça, quadrado, linha e lupa em camadas sobrepostas)
 function playEntry() { if (recordingAnim) return; cancelAnimationFrame(entryRaf); let t0 = null;   // Caio 17/11 13:33: ao escolher o modo, os rostos sobem do anel
   const step = now => { t0 ??= now; animT = Math.min(1, (now - t0) / (animDur() * 1000)); render(); if (animT < 1 && !recordingAnim) entryRaf = requestAnimationFrame(step); else if (!recordingAnim) { animT = 1; render(); } }; entryRaf = requestAnimationFrame(step); }
 function setLayout(k) { opts.layout = k; [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
-  const n = $('lyNote'); if (n) n.hidden = k === 'classico'; if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
+  const n = $('lyNote'); if (n) n.hidden = k === 'classico'; const lb = $('lupaBox'); if (lb) lb.hidden = !(k === 'espectral' || k === 'detalhe'); if (typeof syncLupaUI === 'function') syncLupaUI(); if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
 // Modos do Video Studio no Prisma (Caio, 08/11/2026 00:55): Espectral, Galeria e Detalhe, em preto ou Light Touch.
-const DISPLAY_TONE = { classico: { bg: '#101013', ink: '#f4f1eb', frame: '#827e78', ring: '#eeedf0', line: '#dcdbe0' },
-  claro: { bg: '#f2e9d9', ink: '#4a3c2f', frame: '#a8988a', ring: '#b8977b', line: '#9c8572' },
-  escuro: { bg: '#1d1814', ink: '#efe4d6', frame: '#7d6f62', ring: '#e6d6c2', line: '#cdbca8' } };
+const DISPLAY_TONE = { classico: { bg: '#101013', ink: '#f4f1eb', frame: '#827e78', ring: '#eeedf0', line: '#dcdbe0', glass: '255,255,255', hole: '#000' },
+  branco: { bg: '#f6f5f2', ink: '#34302b', frame: '#bab6af', ring: '#8d8881', line: '#6e6963', glass: '70,64,57', hole: '#dedad4' },
+  cinza: { bg: '#3a3a3a', ink: '#f4f3f1', frame: '#8c8c8c', ring: '#eeedf0', line: '#e4e4e4', glass: '255,255,255', hole: '#000' },
+  preto: { bg: '#070707', ink: '#f2efea', frame: '#76726c', ring: '#eeedf0', line: '#dcdbe0', glass: '255,255,255', hole: '#000' } };
 function faceOf(it) {   // nariz, queixo e topo estimados pelos pontos do rosto (olhos, ponta do nariz, lábio)
   const p = it.pyr && it.pyr.pts; if (!p || p.length < 4) return null;
   const ex = (p[0].x + p[1].x) / 2, ey = (p[0].y + p[1].y) / 2, d = p[3].y - ey;
@@ -841,8 +859,9 @@ function cutSuave(it) {
     if (n > 1) { const big = tam.indexOf(Math.max(...tam)), lim = tam[big] * .03; let tem = false;
       for (let p1 = 0; p1 < sw * sh; p1++) { const L = lab[p1]; const sai = L >= 0 && L !== big && tam[L] < lim; a[p1 * 4] = a[p1 * 4 + 1] = a[p1 * 4 + 2] = 0; a[p1 * 4 + 3] = sai ? 255 : 0; if (sai) tem = true; }
       if (tem) { tq.putImageData(id, 0, 0); q.globalCompositeOperation = 'destination-out'; q.filter = 'blur(1px)'; q.drawImage(t, 0, 0, w, h); q.filter = 'none'; q.globalCompositeOperation = 'source-over'; } } } catch (e) {}
-  const e = Math.max(4, Math.round(Math.min(w, h) * .08)), eb = Math.max(6, Math.round(h * .1)); q.globalCompositeOperation = 'destination-out';
-  const lado = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = q.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.35, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(rx, ry, rw, rh); };
+  // Caio 06/12/2026 04:29: o cabelo que encosta na borda da foto ainda terminava em reta; degradê mais largo e em curva suave (smoothstep)
+  const e = Math.max(6, Math.round(Math.min(w, h) * .13)), eb = Math.max(8, Math.round(h * .12)); q.globalCompositeOperation = 'destination-out';
+  const lado = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = q.createLinearGradient(x0, y0, x1, y1); for (let k = 0; k <= 8; k++) { const u = k / 8, v = 1 - u * u * (3 - 2 * u); g.addColorStop(u, `rgba(0,0,0,${v.toFixed(3)})`); } q.fillStyle = g; q.fillRect(rx, ry, rw, rh); };
   lado(0, 0, e, 0, 0, 0, e, h); lado(w, 0, w - e, 0, w - e, 0, e, h); lado(0, 0, 0, e, 0, 0, w, e); lado(0, h, 0, h - eb, 0, h - eb, w, eb);   // embaixo: a Clássica não termina numa reta
   if (it._cs && it._cs.v !== c) it._cs.v.width = 0;
   it._cs = { c: it.cut, n: it._cutVer, v: c }; return c;
@@ -914,18 +933,19 @@ function shapeOf(it) {
 let clipCanvasCache = null; const clipCv = () => { if (!clipCanvasCache) { clipCanvasCache = document.createElement('canvas'); clipCanvasCache.width = W; clipCanvasCache.height = H; } return clipCanvasCache; };
 let maskCanvasCache = null; const maskCv = () => { if (!maskCanvasCache) { maskCanvasCache = document.createElement('canvas'); maskCanvasCache.width = W; maskCanvasCache.height = H; } return maskCanvasCache; };
 const layerCv = [], layerOf = i => { if (!layerCv[i]) { layerCv[i] = document.createElement('canvas'); layerCv[i].width = W; layerCv[i].height = H; } return layerCv[i]; };
-function drawHalo(g, x, y, r, half) {
+function drawHalo(g, x, y, r, half, gl = '255,255,255') {
+  if (gl !== '255,255,255') g.globalAlpha *= .4;   // LT branco: sombra leve, não um disco escuro
   // Galeria no Light Touch (Caio 03/12/2026): o mesmo círculo dos outros modos, mas de luz branca e difusa, sem aro de vidro
   const ry = Math.max(14, r * .16);
   g.save();
   if (half === 'back') {
     g.save(); g.translate(x, y); g.scale(1, ry * 1.6 / r);
-    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.25); glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(.55, 'rgba(255,255,255,.55)'); glow.addColorStop(.8, 'rgba(255,255,255,.18)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.25); glow.addColorStop(0, `rgba(${gl},.95)`); glow.addColorStop(.55, `rgba(${gl},.55)`); glow.addColorStop(.8, `rgba(${gl},.18)`); glow.addColorStop(1, `rgba(${gl},0)`);
     g.fillStyle = glow; g.beginPath(); g.arc(0, 0, r * 1.25, 0, 2 * Math.PI); g.fill(); g.restore();
-    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, r, ry, 0, Math.PI, 2 * Math.PI); g.stroke();
+    g.strokeStyle = `rgba(${gl},.7)`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, r, ry, 0, Math.PI, 2 * Math.PI); g.stroke();
   } else {
-    if (!fastDraw) { g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = 16; }
-    const front = g.createLinearGradient(x - r, y, x + r, y); front.addColorStop(0, 'rgba(255,255,255,0)'); front.addColorStop(.3, 'rgba(255,255,255,.85)'); front.addColorStop(.7, 'rgba(255,255,255,.85)'); front.addColorStop(1, 'rgba(255,255,255,0)');
+    if (!fastDraw) { g.shadowColor = `rgba(${gl},.9)`; g.shadowBlur = 16; }
+    const front = g.createLinearGradient(x - r, y, x + r, y); front.addColorStop(0, `rgba(${gl},0)`); front.addColorStop(.3, `rgba(${gl},.85)`); front.addColorStop(.7, `rgba(${gl},.85)`); front.addColorStop(1, `rgba(${gl},0)`);
     g.strokeStyle = front; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, Math.PI); g.stroke();
   }
   g.restore();
@@ -933,7 +953,7 @@ function drawHalo(g, x, y, r, half) {
 function drawPortal(g, x, y, r, tone, half) {
   // Caio 08/11 02:43: é um ANEL de vidro, e dentro dele é preto (o vazio de onde o pescoço sai). Embaixo, só uma sombra
   // em disco cinza-escuro, mais escura no centro do que nas bordas.
-  const ry = Math.max(14, r * .16);
+  const ry = Math.max(14, r * .16), gl = tone.glass || '255,255,255';
   if (fastDraw) { g.save(); g.strokeStyle = tone.ring; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, r, ry, 0, half === 'back' ? Math.PI : 0, half === 'back' ? 2 * Math.PI : Math.PI); g.stroke(); g.restore(); return; }
   g.save();
   if (half === 'back') {
@@ -942,18 +962,18 @@ function drawPortal(g, x, y, r, tone, half) {
     const sd = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.1); sd.addColorStop(0, 'rgba(8,8,9,.92)'); sd.addColorStop(.55, 'rgba(28,28,30,.65)'); sd.addColorStop(.85, 'rgba(55,55,58,.3)'); sd.addColorStop(1, 'rgba(60,60,62,0)');
     g.fillStyle = sd; g.beginPath(); g.arc(0, 0, r * 1.1, 0, 2 * Math.PI); g.fill(); g.restore();
     // dentro do anel: preto
-    g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, r * .97, ry * .9, 0, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = tone.hole || '#000'; g.beginPath(); g.ellipse(x, y, r * .97, ry * .9, 0, 0, 2 * Math.PI); g.fill();
     // metade de trás do aro de vidro (mais apagada)
-    const back = g.createLinearGradient(x - r, y, x + r, y); back.addColorStop(0, 'rgba(255,255,255,.25)'); back.addColorStop(.5, 'rgba(255,255,255,.55)'); back.addColorStop(1, 'rgba(255,255,255,.25)');
+    const back = g.createLinearGradient(x - r, y, x + r, y); back.addColorStop(0, `rgba(${gl},.25)`); back.addColorStop(.5, `rgba(${gl},.55)`); back.addColorStop(1, `rgba(${gl},.25)`);
     g.strokeStyle = back; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y, r, ry, 0, Math.PI, 2 * Math.PI); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y + 3, r * .985, ry * .95, 0, Math.PI, 2 * Math.PI); g.stroke();
+    g.strokeStyle = `rgba(${gl},.18)`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y + 3, r * .985, ry * .95, 0, Math.PI, 2 * Math.PI); g.stroke();
   } else {
     // metade da frente do aro: vidro com brilho, duas linhas finas (espessura do vidro) e reflexo
-    g.shadowColor = 'rgba(255,255,255,.55)'; g.shadowBlur = 10;
-    const front = g.createLinearGradient(x - r, y, x + r, y); front.addColorStop(0, 'rgba(255,255,255,.55)'); front.addColorStop(.3, 'rgba(255,255,255,.95)'); front.addColorStop(.7, 'rgba(225,232,240,.8)'); front.addColorStop(1, 'rgba(255,255,255,.5)');
+    g.shadowColor = `rgba(${gl},.55)`; g.shadowBlur = 10;
+    const front = g.createLinearGradient(x - r, y, x + r, y); front.addColorStop(0, `rgba(${gl},.55)`); front.addColorStop(.3, `rgba(${gl},.95)`); front.addColorStop(.7, gl === '255,255,255' ? 'rgba(225,232,240,.8)' : `rgba(${gl},.8)`); front.addColorStop(1, `rgba(${gl},.5)`);
     g.strokeStyle = front; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, Math.PI); g.stroke();
-    g.shadowBlur = 0; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y + 4, r * .985, ry * .95, 0, .05, Math.PI - .05); g.stroke();
-    const glint = g.createLinearGradient(x - r * .6, y, x - r * .1, y); glint.addColorStop(0, 'rgba(255,255,255,0)'); glint.addColorStop(.5, 'rgba(255,255,255,1)'); glint.addColorStop(1, 'rgba(255,255,255,0)');
+    g.shadowBlur = 0; g.strokeStyle = `rgba(${gl},.35)`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y + 4, r * .985, ry * .95, 0, .05, Math.PI - .05); g.stroke();
+    const glint = g.createLinearGradient(x - r * .6, y, x - r * .1, y); glint.addColorStop(0, `rgba(${gl},0)`); glint.addColorStop(.5, `rgba(${gl},1)`); glint.addColorStop(1, `rgba(${gl},0)`);
     g.strokeStyle = glint; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r, ry, 0, Math.PI * .55, Math.PI * .85); g.stroke();
   }
   g.restore();
@@ -972,15 +992,21 @@ function drawDisplay(g) {
   const t = animT, cl01 = v => Math.max(0, Math.min(1, v)), easeO = v => v < .5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2;
   const ease5 = v => v < .5 ? 16 * v ** 5 : 1 - (-2 * v + 2) ** 5 / 2;   /* Galeria: quíntica, sai bem devagar, acelera mais e freia longo */
   const prog = i => gallery ? cl01((t - .04) / .76) : cl01((t - .05) / .55),   /* Caio 17/11 14:30: antes e depois sobem juntos, sincronizados */ riseOf = i => 1 - (gallery ? ease5 : easeO)(prog(i)), showOf = i => cl01(prog(i) / (spectral || gallery ? .12 : .45));
-  const grow = easeO(cl01(t / .22)), lupa = easeO(cl01((t - .74) / .26));
   const S = [items.A[sel.A], items.D[sel.D]]; if (!S.every(it => it && it.cut && it.src)) return false;
   lupaRects = [];
   const style = opts.layout, gallery = style === 'galeria', spectral = style === 'espectral';
+  const grow = easeO(cl01(t / .22));
+  // Caio 06/12/2026 04:29 (Shotcraft): cada elemento entra em várias dimensões ao mesmo tempo, com tempos sobrepostos
+  const backO = (v, k = 1.70158) => 1 + (k + 1) * (v - 1) ** 3 + k * (v - 1) ** 2, cubO = v => 1 - (1 - v) ** 3, quartO = v => 1 - (1 - v) ** 4;
+  const headScale = gallery ? .9 + .1 * cubO(cl01((t - .1) / .66)) : .9 + .1 * cubO(cl01((t - .08) / .58));
+  const headRot = i => (i ? -1 : 1) * 3.2 * (1 - backO(cl01((t - .06) / (gallery ? .78 : .66)), 2.2));
+  const sqIn = cl01((t - .6) / .12), lnIn = easeO(cl01((t - .67) / .17)), bxIn = cl01((t - .79) / .21), lupa = Math.max(sqIn > 0 ? 1e-3 : 0, cl01((t - .6) / .4));
+  const labIn = cubO(cl01((t - (gallery ? .42 : .5)) / .3));
   const tone = DISPLAY_TONE[opts.look] || DISPLAY_TONE.classico, lt = LT[opts.look], bg = tone.bg, ink = tone.ink;
   const serif = lt && opts.ltFont !== 'Figtree', ltf = `"${opts.ltFont || 'Instrument Serif'}", Georgia, serif`;
   const label = (text, x, y, size) => { g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (serif) { g.font = `italic 400 ${Math.round(size * 1.5)}px ${ltf}`; g.fillText(text.toLowerCase(), x, y); } else { g.font = `500 ${size}px Figtree, system-ui, sans-serif`; spaced(g, text, x, y, size * .3); } };
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = lt ? ltGrad(g, lt, 0, H) : bg; g.fillRect(0, 0, W, H);
   if (lt && opts.ltTitle.trim() && !gallery) {
     let size = W * .2; g.font = `400 ${size}px ${ltf}`; const tw = g.measureText(opts.ltTitle.trim()).width; if (tw > W * .92) { size *= W * .92 / tw; g.font = `400 ${size}px ${ltf}`; }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lt.title; g.fillText(opts.ltTitle.trim(), W / 2, spectral ? 430 : 300);
@@ -1026,16 +1052,18 @@ function drawDisplay(g) {
       // o anel não se mexe; a cabeça começa toda abaixo dele e sobe até o lugar
       const topY = m0.transformPoint({ x: sh.neckX, y: sh.top }).y; m = new DOMMatrix().translate(0, (spectral || gallery ? Math.max(0, Rm.y - topY) + fh * .1 : fh * .3) * rise).multiply(m0);   /* Caio 03/12 04:13: na Galeria os rostos também saem de dentro de um círculo */   /* Galeria e Detalhe não têm anel: sobe pouco e aparece em fade, sem linha reta */
       const al = Math.hypot(Am.x - Rm.x, Am.y - Rm.y) || 1;
-      return { item, side, face, sh, cx, m, m0, k0, nkp: null, geo, neck: Rm.y, cut: Cm.y, ringY: Rm.y, neckX: Rm.x, ringW: geo.neckW * sc * 1.35, neckHalf: geo.neckW * sc / 2, axis: [(Am.x - Rm.x) / al, (Am.y - Rm.y) / al], faceH: fh, chinY: chinY + sink, facingRight }; }
+      return { item, side, face, sh, cx, m, m0, k0, nkp: null, geo, neck: Rm.y, cut: Cm.y, ringY: Rm.y, neckX: Rm.x, ringW: geo.neckW * sc * 1.35, neckHalf: geo.neckW * sc / 2, axis: [(Am.x - Rm.x) / al, (Am.y - Rm.y) / al], faceH: fh, chinY: chinY + sink, chin0: chinY, facingRight }; }
     return { item, side, face, sh, cx, m, m0, k0, nkp, neck: fadeEnd + sink, cut: cut + sink, ringY: nkp ? (cut + fadeEnd) / 2 : cut + fh * .03, neckX: ringX - 18 * rise, ringW, axis, faceH: fh, chinY: chinY + sink, facingRight };
   });
+  if (t < 1) L.forEach((o, i) => { const f = o.face, it = o.item, c = f ? o.m.transformPoint({ x: (f.top[0] + f.chin[0]) / 2 * it.w, y: (f.top[1] + f.chin[1]) / 2 * it.h }) : o.m.transformPoint({ x: o.sh.neckX, y: o.sh.neckY });
+    o.m = new DOMMatrix().translate(c.x, c.y).rotate(headRot(i)).scale(headScale).translate(-c.x, -c.y).multiply(o.m); });
   const ringR = Math.max(90, Math.min(200, Math.max(...L.map(o => o.ringW ? o.ringW * .5 * 1.55 : o.faceH * .34))));   // anel proporcional ao rosto, não ao cabelo
   // quem fica na frente: galeria pelo lado para onde os rostos olham; lado a lado pela escolha "Na frente"
   let order = [0, 1];
   // Caio 14/11 11:37: de frente, quem fica na frente é a escolha "Na frente" (padrão: depois), também na Galeria.
   // Só com os dois rostos virados para o mesmo lado a Galeria decide pelo lado para onde olham.
   const turnedOf = it => { const q = it.pyr && it.pyr.pts; if (!q || q.length < 4) return 0; const ex = (q[0].x + q[1].x) / 2 * it.w, ey = (q[0].y + q[1].y) / 2 * it.h, d = Math.hypot(q[3].x * it.w - ex, q[3].y * it.h - ey) || 1; return (q[2].x * it.w - ex) / d; };
-  const tA = turnedOf(L[0].item), tD = turnedOf(L[1].item), bothTurned = Math.abs(tA) > .15 && Math.abs(tD) > .15 && Math.sign(tA) === Math.sign(tD);
+  const tA = turnedOf(L[0].item), tD = turnedOf(L[1].item); L[0].turn = tA; L[1].turn = tD; const bothTurned = Math.abs(tA) > .15 && Math.abs(tD) > .15 && Math.sign(tA) === Math.sign(tD);
   if (gallery && bothTurned) { if (tA > 0) order = [1, 0]; }
   else if (gallery) { if (opts.front === 'A') order = [1, 0]; }
   else if (opts.front === 'A') order = [1, 0];
@@ -1092,7 +1120,9 @@ function drawDisplay(g) {
       // Caio 09/11 02:00: a borda do corte acompanha a curva do anel; o degradê curto corre ao longo do próprio arco
       const ck = clipCv(), cq = ck.getContext('2d'); cq.setTransform(1, 0, 0, 1, 0, 0); cq.clearRect(0, 0, W, H); cq.save();
       cq.shadowColor = '#fff'; cq.shadowBlur = fastDraw ? 0 : fd; cq.shadowOffsetX = 4 * W; cq.translate(-4 * W, 0); cq.fillStyle = '#fff'; cq.beginPath();
-      cq.rect(0, -H, W, H + R.y - rry * 1.05); cq.ellipse(R.x, R.y - rry * 1.05, rr * .86, rry * .9, 0, 0, Math.PI); cq.fill(); cq.restore();   // Caio 09/11 02:02: mais preto entre o pescoço e o aro (anel um pouco mais baixo)
+      // Caio 06/12/2026 04:29: na Galeria (sem anel visível) o corte nunca sobe para o queixo; fica pelo menos um pouco abaixo dele
+      const clipY = gallery && o.chin0 != null ? Math.max(R.y - rry * 1.05, o.chin0 + o.faceH * .12) : R.y - rry * 1.05;
+      cq.rect(0, -H, W, H + clipY); cq.ellipse(R.x, clipY, rr * .86, rry * .9, 0, 0, Math.PI); cq.fill(); cq.restore();   // Caio 09/11 02:02: mais preto entre o pescoço e o aro (anel um pouco mais baixo)
       mq.globalCompositeOperation = 'destination-in'; mq.drawImage(ck, 0, 0);
       // cabeça inteira: tudo acima da linha queixo → ângulo da mandíbula (seguindo para trás) e, na frente do queixo, na altura dele.
       // Rosto, bochecha do outro lado, orelha e cabelo ficam; ombro e alça ficam de fora.
@@ -1109,10 +1139,32 @@ function drawDisplay(g) {
       mq.fill();
       // Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que desce abaixo da linha da mandíbula não é cortado em linha;
       // some em degradê (a faixa só aparece onde há recorte: cabelo e nuca; o pescoço já vem da máscara própria)
-      if (!fastDraw) { const s0 = (Gl.y - Cl.y) / ((Gl.x - Cl.x) || 1), yL = x => Cl.y + (x - Cl.x) * s0, fl = o.faceH * .26, nl = Math.hypot(1, s0), px = -s0 / nl, py = 1 / nl, xm = (Cl.x + Gl.x) / 2, ym = yL(xm);
-        const gr = mq.createLinearGradient(xm, ym, xm + px * fl, ym + py * fl); gr.addColorStop(0, '#fff'); gr.addColorStop(.45, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        mq.beginPath(); mq.fillStyle = gr; mq.moveTo(-big, yL(-big)); mq.lineTo(big, yL(big)); mq.lineTo(big, yL(big) + fl * 1.3); mq.lineTo(-big, yL(-big) + fl * 1.3); mq.closePath(); mq.fill(); mq.fillStyle = '#fff'; }
       mq.restore();
+      // Caio 06/12/2026 04:29 (Galeria a 45°): a faixa reta abaixo da mandíbula trazia gola e ombro na frente do queixo e deixava
+      // o cabelo terminar em linha. Agora o cabelo abaixo da mandíbula some num degradê curvo (radial, centrado na cabeça e puxado
+      // para o lado da orelha) e, com o rosto virado, só do lado de trás do queixo; na frente do queixo fica só o pescoço.
+      if (!fastDraw && o.face) { const s0 = (Gl.y - Cl.y) / ((Gl.x - Cl.x) || 1), yL = x => Cl.y + (x - Cl.x) * s0, fh = o.faceH, F = o.face;
+        const Tp = T([F.top[0] * o.item.w, F.top[1] * o.item.h]), Tc = T([F.chin[0] * o.item.w, F.chin[1] * o.item.h]), pts = o.item.pyr.pts;
+        const dir = Math.sign((pts[0].x + pts[1].x) / 2 - pts[2].x) || 0, turn = Math.abs(o.turn || 0) > .15;
+        const hx = (Tp.x + Tc.x) / 2 + dir * fh * .14, hy = (Tp.y + Tc.y) / 2, sc2 = layerOf(5), sq = sc2.getContext('2d');
+        sq.setTransform(1, 0, 0, 1, 0, 0); sq.clearRect(0, 0, W, H); sq.save();
+        // começa um pouco acima da linha (a borda da cabeça é desfocada; sem isso ficava uma risca escura no cabelo)
+        const up = fh * .07; sq.beginPath(); sq.moveTo(-big, yL(-big) - up); sq.lineTo(big, yL(big) - up); sq.lineTo(big, big); sq.lineTo(-big, big); sq.closePath(); sq.clip();
+        // 1 na linha da mandíbula (sem degrau) e sumindo para baixo; o radial arredonda o fim do cabelo
+        const nl = Math.hypot(1, s0), px = -s0 / nl, py = 1 / nl, xm = (Cl.x + Gl.x) / 2, ym = yL(xm), fl = fh * .46, lin = sq.createLinearGradient(xm, ym + up * .2, xm + px * fl, ym + py * fl + up * .2);
+        for (let k = 0; k <= 8; k++) { const u = k / 8; lin.addColorStop(u, `rgba(255,255,255,${(1 - u * u * (3 - 2 * u)).toFixed(3)})`); }
+        sq.fillStyle = lin; sq.fillRect(0, 0, W, H); sq.restore();
+        const rg = sq.createRadialGradient(hx, hy, fh * .5, hx, hy, fh * 1.02); [[0, 1], [.25, .9], [.5, .55], [.75, .2], [1, 0]].forEach(([a, v]) => rg.addColorStop(a, `rgba(255,255,255,${v})`));
+        sq.globalCompositeOperation = 'destination-in'; sq.fillStyle = rg; sq.fillRect(0, 0, W, H);
+        if (turn && dir) { const x0 = C.x - dir * fh * .02, lg = sq.createLinearGradient(x0, 0, x0 + dir * fh * .16, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, '#fff');
+          sq.fillStyle = lg; sq.fillRect(0, 0, W, H); }
+        sq.globalCompositeOperation = 'source-over';
+        mq.drawImage(sc2, 0, 0);
+        // rosto virado: na frente da garganta (abaixo do queixo) não fica nada; gola, camisa e ombro da frente saem
+        if (turn && dir) { mq.save(); mq.globalCompositeOperation = 'destination-out'; mq.shadowColor = '#000'; mq.shadowBlur = fh * .03; mq.shadowOffsetX = 4 * W; mq.translate(-4 * W, 0); mq.fillStyle = '#000'; mq.beginPath();
+          // ponta do queixo da malha do rosto (a estimativa pelo lábio fica abaixo do queixo real)
+          const y0 = C.y + fh * .06, xf = y => C.x - dir * fh * .03 + dir * Math.min((y - y0) * .5, fh * .1), yE = y0 + fh * 2, yN = C.y;
+          mq.moveTo(C.x - dir * fh * .12, yN);   /* o queixo inteiro fica; só sai o que está na frente e abaixo dele */ mq.lineTo(xf(y0), y0);   /* na frente da ponta do queixo a gola sai desde a altura do queixo */ for (let y = y0; y <= y0 + fh * .25; y += fh * .025) mq.lineTo(xf(y), y); mq.lineTo(xf(yE), yE); mq.lineTo(xf(yE) - dir * (W + 60), yE); mq.lineTo(C.x - dir * (W + 60), yN); mq.closePath();   /* nunca passa de uma largura de tela: a forma em si fica fora do quadro (só a sombra apaga) */ mq.fill(); mq.restore(); } }
       // nuca: curva suave entre a linha de trás da cabeça e a borda do pescoço, sem degrau
       const f = o.faceH * .1, edx = Gb.x - G2.x, edy = Gb.y - G2.y, el = Math.hypot(edx, edy) || 1;
       if (G.skin && !G.cutC && !fastDraw) { mq.save(); mq.shadowColor = '#fff'; mq.shadowBlur = 14; mq.shadowOffsetX = 4 * W; mq.translate(-4 * W, 0); mq.fillStyle = '#fff'; mq.beginPath();   // atrás da orelha: cabelo some suave
@@ -1132,18 +1184,23 @@ function drawDisplay(g) {
       const pg = mq.createLinearGradient(0, chin + fh * .01, 0, chin + fh * .05); pg.addColorStop(0, '#fff'); pg.addColorStop(1, 'rgba(255,255,255,0)');
       mq.fillStyle = pg; mq.fillRect(0, 0, W, chin + fh * .05);
       q.globalCompositeOperation = 'destination-in'; q.drawImage(mk, 0, 0); q.globalCompositeOperation = 'source-over'; }
+    // LT branco: no fundo branco, sobra de fundo escuro semitransparente em volta do cabelo vira mancha cinza; a transparência
+    // parcial é apertada (alfa ao quadrado), o que é opaco continua igual
+    if (opts.look === 'branco' && !fastDraw) { q.globalCompositeOperation = 'destination-in'; q.drawImage(lay, 0, 0); q.globalCompositeOperation = 'source-over'; }
+    // Caio 06/12/2026: cabelo que passa da borda da tela também some em degradê, sem reta
+    if (!fastDraw) { q.globalCompositeOperation = 'destination-out'; for (const [x0, x1] of [[0, 70], [W, W - 70]]) { const eg = q.createLinearGradient(x0, 0, x1, 0); eg.addColorStop(0, 'rgba(0,0,0,1)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = eg; q.fillRect(Math.min(x0, x1), 0, 70, H); } q.globalCompositeOperation = 'source-over'; }
     if (spectral) ringHits[i] = { side: o.side, x: o.neckX, y: o.ringY, r: ringR, fh: o.faceH };
     // Caio 03/12/2026 04:13: na Galeria o círculo de onde o rosto sai é invisível no preto; no Light Touch é um halo branco suave
-    if (gallery && lt && grow > 0) { g.save(); g.globalAlpha = grow; drawHalo(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), 'back'); g.restore(); }
+    if (gallery && lt && grow > 0) { g.save(); g.globalAlpha = grow; drawHalo(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), 'back', tone.glass); g.restore(); }
     const portal = half => { if (!spectral || grow <= 0) return; g.save(); g.globalAlpha = grow; drawPortal(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), tone, half); g.restore(); };   /* o anel abre primeiro */
     portal('back');
     g.drawImage(lay, 0, 0);
     portal('front');
-    if (gallery && lt && grow > 0) { g.save(); g.globalAlpha = grow; drawHalo(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), 'front'); g.restore(); }
+    if (gallery && lt && grow > 0) { g.save(); g.globalAlpha = grow; drawHalo(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), 'front', tone.glass); g.restore(); }
   }
   for (let i = 0; i < 2; i++) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
-    if (opts.labels) label(title, gallery ? (i ? 220 : 860) : cx, gallery ? (i ? 1210 : 490) : 205, 26);
+    if (opts.labels && labIn > 0) { g.save(); g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : 205) + 18 * (1 - labIn), 26); g.restore(); }
     if (gallery || lupa <= 0) continue;
     const x = spectral ? 32 + i * 535 : 55, y = spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = spectral ? 340 : 324;
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
@@ -1151,19 +1208,35 @@ function drawDisplay(g) {
     const z = lupaSpot(item, w / h), off = opts.lupa?.[o.side];   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
     if (off) { z.x = Math.max(z.w / 2, Math.min(item.w - z.w / 2, z.x + off.x * item.w)); z.y = Math.max(0, Math.min(item.h, z.y + off.y * item.h)); }
     const center = [z.x / item.w, z.y / item.h], focus = o.m.transformPoint({ x: z.x, y: z.y });
-    const cw = z.w, ch = z.w * h / w; lupaRects[i] = { side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h };
-    const end = { x: x + w / 2, y }; g.save(); g.globalAlpha = lupa; g.strokeStyle = tone.line; g.lineWidth = 2; g.strokeRect(focus.x - 14, focus.y - 14, 28, 28);
-    g.beginPath(); g.moveTo(focus.x, focus.y + 14); g.lineTo(focus.x + (end.x - focus.x) * lupa, focus.y + 14 + (end.y - focus.y - 14) * lupa); g.stroke();
-    g.fillStyle = bg; g.fillRect(x, y, w, h);
-    for (const L of [item.rc || item.src, item.headwear && item._hwLayer]) if (L) g.drawImage(L, Math.max(0, Math.min(item.w - cw, z.x - cw / 2)) * L.width / item.w, Math.max(0, Math.min(item.h - ch, z.y - ch / 2)) * item.src.height / item.h, cw * item.src.width / item.w, Math.min(ch, item.h) * item.src.height / item.h, x, y, w, h); g.strokeStyle = tone.frame; g.strokeRect(x, y, w, h);
-    if (opts.labels) label(title, x + w / 2, y + h + 24, 20); g.restore();
+    // Caio 06/12/2026 04:29: zoom de cada lupa (igual nas duas por padrão) e a imagem gira junto com a cabeça, mais o giro feito na lupa
+    const zm = lupaZoomOf(o.side), cw = z.w / zm, ch = cw * h / w, rot = Math.atan2(o.m.b, o.m.a) + (opts.lupaR?.[o.side] || 0) * Math.PI / 180;
+    lupaRects[i] = { side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h, rot };
+    const end = { x: x + w / 2, y }; g.save(); g.strokeStyle = tone.line; g.lineCap = 'round';
+    // 1) quadrado no rosto: cresce com um quique leve e gira de 45° para 0°
+    if (sqIn > 0) { const k = backO(sqIn, 2.6), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); g.strokeRect(-sz / 2, -sz / 2, sz, sz); g.restore(); }
+    // 2) linha: desenha do quadrado até a lupa, com um ponto de luz na ponta e afinando no fim
+    if (lnIn > 0) { const sx = focus.x, sy = focus.y + 14, ex2 = sx + (end.x - sx) * lnIn, ey2 = sy + (end.y - sy) * lnIn; g.lineWidth = 2; g.globalAlpha = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex2, ey2); g.stroke();
+      if (lnIn < 1) { g.fillStyle = tone.line; g.globalAlpha = .9 * (1 - lnIn * .5); g.beginPath(); g.arc(ex2, ey2, 4.5, 0, 7); g.fill(); g.globalAlpha = 1; } }
+    // 3) caixa da lupa: abre na largura a partir da ponta da linha, depois na altura; a imagem entra com zoom que assenta
+    if (bxIn > 0) { const wv = quartO(cl01(bxIn / .55)), hv = quartO(cl01((bxIn - .18) / .82)), bw = Math.max(2, w * wv), bh = Math.max(2, h * hv), bx2 = end.x - bw / 2, by2 = y, cz = 1 + .22 * (1 - cubO(bxIn));
+      g.save(); g.beginPath(); g.rect(bx2, by2, bw, bh); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h);
+      { const zx = Math.max(cw / 2, Math.min(item.w - cw / 2, z.x)), zy = z.y, sk = w / cw * cz; g.save(); g.globalAlpha = cl01(bxIn * 1.6);
+        g.translate(x + w / 2, y + h / 2); g.rotate(rot + (1 - cubO(bxIn)) * .06 * (i ? -1 : 1)); g.scale(sk, sk); g.translate(-zx, -zy); g.imageSmoothingQuality = 'high';
+        for (const L of [rtOf(item, item.rc || item.src, true), item.headwear && item._hwLayer]) if (L) g.drawImage(L, 0, 0, item.w, item.h); g.restore(); }
+      g.restore(); g.strokeStyle = tone.frame; g.lineWidth = 2; g.strokeRect(bx2, by2, bw, bh);
+      if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; label(title, x + w / 2, y + h + 24 + 10 * (1 - la), 20); } }
+    g.restore();
   }
   if (opts.title && opts.titleTxt.trim()) { g.fillStyle = ink; g.font = '300 33px Figtree, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; spaced(g, opts.titleTxt.trim().toUpperCase(), W / 2, 102, 10); }
   if (lt && opts.ltLine.trim()) { g.fillStyle = lt.soft; g.textAlign = 'center'; g.font = serif ? `italic 400 38px ${ltf}` : '400 28px Figtree, system-ui, sans-serif'; g.fillText(opts.ltLine.trim(), W / 2, 1795); }
   if (opts.hand && opts.handTxt.trim()) { g.fillStyle = lt ? lt.soft : ink; g.font = '500 26px Figtree, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(opts.handTxt.trim(), W / 2, 1848); }
   g.restore(); return true;
 }
-function setLook(k) { opts.look = k; [['lkC','classico'],['lkL','claro'],['lkE','escuro']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
+function lupaZoomOf(side) { const z = opts.lupaZ || {}; return Math.max(.5, Math.min(4, (opts.lupaSolo ? z[side] : z.A) || 1)); }
+function syncLupaUI() { const el = typeof document !== 'undefined' && document.getElementById('lupaZoom'); if (!el) return; const side = opts.lupaSolo && typeof active !== 'undefined' ? active : 'A', v = lupaZoomOf(side);
+  el.value = Math.round(v * 100); document.getElementById('lupaZoomV').textContent = v.toFixed(1).replace('.', ',') + '×' + (opts.lupaSolo ? (side === 'A' ? ' · antes' : ' · depois') : ''); document.getElementById('lupaSolo').checked = !!opts.lupaSolo; }
+function setLupaZoom(side, v) { v = Math.max(.5, Math.min(4, v)); const z = { ...(opts.lupaZ || {}) }; if (opts.lupaSolo) z[side] = v; else z.A = z.D = v; opts.lupaZ = z; syncLupaUI(); }
+function setLook(k) { k = LOOK_OLD[k] || k; opts.look = k; [['lkC','classico'],['lkB','branco'],['lkG','cinza'],['lkP','preto']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
   if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('.lt-only').forEach(n => n.hidden = k === 'classico'); loadLtFont(); }
 function loadLtFont() { const go = () => { if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }; const f = opts.ltFont || 'Instrument Serif';
   if (typeof document !== 'undefined' && document.fonts?.load) Promise.all([document.fonts.load(`80px "${f}"`), document.fonts.load(`italic 40px "${f}"`)]).then(go, go); else go(); }
@@ -1171,7 +1244,8 @@ const opts = {...DEFAULT_OPTS};
 function restoreFinish(edit) {
   Object.assign(opts, DEFAULT_OPTS, edit?.opts || {});
   // Caio 25/11: projeto marcado como Light Touch abre já com o título Light Touch (cor clara), a menos que a montagem tenha cor salva
-  if (typeof curComp !== 'undefined' && curComp?.lt && !edit?.opts?.look) opts.look = 'claro';
+  if (typeof curComp !== 'undefined' && curComp?.lt && !edit?.opts?.look) opts.look = 'branco';
+  opts.look = LOOK_OLD[opts.look] || opts.look;
   if (typeof document !== 'undefined' && document.getElementById('ltProj')) document.getElementById('ltProj').checked = !!(typeof curComp !== 'undefined' && curComp?.lt);
   $('fade').value = Math.round(opts.fade * 100); $('fadeV').textContent = $('fade').value + '%';
   for (const [id,key] of [['hand','hand'],['labels','labels'],['titleOn','title']]) $(id).checked = opts[key];
@@ -1181,7 +1255,7 @@ function restoreFinish(edit) {
 function snapshotEdit() {
   const photo = side => {
     const it = items[side][sel[side]];
-    return it ? {id:it.shot?.id, edge:it.edge, plus:it.edited && it.plus?.width ? it.plus.toDataURL('image/png') : it.savedPaint?.plus || null, minus:it.edited && it.minus?.width ? it.minus.toDataURL('image/png') : it.savedPaint?.minus || null, rc:it.recolor || null, hw:it.headwear || null} : null;
+    return it ? {id:it.shot?.id, edge:it.edge, plus:it.edited && it.plus?.width ? it.plus.toDataURL('image/png') : it.savedPaint?.plus || null, minus:it.edited && it.minus?.width ? it.minus.toDataURL('image/png') : it.savedPaint?.minus || null, rc:it.recolor || null, hw:it.headwear || null, rt:it.retouch && it.retouch.length ? it.retouch : null} : null;
   };
   return {opts:{...opts}, backgroundRemoved:curComp?.edit?.backgroundRemoved !== false, A:photo('A'), D:photo('D')};
 }
@@ -1477,7 +1551,7 @@ function composeCut(it) {
   const g = it.cut.getContext('2d'); g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, it.cut.width, it.cut.height); g.imageSmoothingQuality = 'high';
   if (it.recolor && (!it.rc || it._rcDirty)) applyRecolor(it);
-  g.drawImage(it.rc || it.dsrc || it.src, 0, 0);
+  g.drawImage(rtOf(it, it.rc || it.dsrc || it.src), 0, 0);
   // Caio 27/11 17:01: a cor corrigida da borda (dsrc) só vale na borda do recorte automático. Onde ele pintou Restaurar,
   // volta a foto original; senão o contorno antigo do recorte aparece como um risco no cabelo e no rosto.
   if (it.edited && it.plus && it.dsrc && !it.rc) {
@@ -1500,6 +1574,72 @@ function hslRgb(h, s, l) { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 -
   if (h < 60) [r, g] = [c, x]; else if (h < 120) [r, g] = [x, c]; else if (h < 180) [g, b] = [c, x]; else if (h < 240) [g, b] = [x, c]; else if (h < 300) [r, b] = [x, c]; else [r, b] = [c, x];
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
 function colorBase(it) { return it.dsrc || it.src; }
+// Caio 06/12/2026 04:29: retoque dos pontinhos de sangramento no rosto, um a um (toque) ou todos de uma vez (Autolimpeza).
+// Cada ponto é preenchido pela pele em volta (difusão a partir da borda) com a textura de um pedaço de pele vizinho,
+// e some em degradê na borda. Os pontos ficam salvos na edição (posição e tamanho), a foto original não muda.
+function inpaintSpot(g, W, H, cx, cy, r) {
+  r = Math.max(1.5, r); const Rw = Math.ceil(r * 3.6), x0 = Math.max(0, Math.floor(cx - Rw)), y0 = Math.max(0, Math.floor(cy - Rw)), x1 = Math.min(W, Math.ceil(cx + Rw)), y1 = Math.min(H, Math.ceil(cy + Rw));
+  const w = x1 - x0, h = y1 - y0; if (w < 3 || h < 3) return; const img = g.getImageData(x0, y0, w, h), P = img.data, lx = cx - x0, ly = cy - y0, rf = r * 1.3;
+  const F = new Float32Array(w * h * 3), hole = new Uint8Array(w * h); let mr = 0, mg = 0, mb = 0, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, d = Math.hypot(x - lx, y - ly); F[i * 3] = P[i * 4]; F[i * 3 + 1] = P[i * 4 + 1]; F[i * 3 + 2] = P[i * 4 + 2];
+    if (d < rf) hole[i] = 1; else if (d < rf + 2.5) { mr += P[i * 4]; mg += P[i * 4 + 1]; mb += P[i * 4 + 2]; n++; } }
+  if (!n) return; mr /= n; mg /= n; mb /= n;
+  for (let i = 0; i < w * h; i++) if (hole[i]) { F[i * 3] = mr; F[i * 3 + 1] = mg; F[i * 3 + 2] = mb; }
+  const it2 = Math.min(160, Math.max(30, Math.round(rf * 3)));   // difusão (média dos vizinhos) só dentro do buraco
+  for (let k = 0; k < it2; k++) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!hole[i]) continue;
+    for (let c = 0; c < 3; c++) F[i * 3 + c] = (F[(i - 1) * 3 + c] + F[(i + 1) * 3 + c] + F[(i - w) * 3 + c] + F[(i + w) * 3 + c]) * .25; }
+  // textura: pedaço de pele vizinho cuja cor média é a mais parecida com a borda do ponto
+  let best = null; for (let a = 0; a < 8; a++) { const dx = Math.cos(a * Math.PI / 4) * r * 2.3, dy = Math.sin(a * Math.PI / 4) * r * 2.3, ox = lx + dx, oy = ly + dy;
+    if (ox - rf < 0 || oy - rf < 0 || ox + rf >= w || oy + rf >= h) continue; let sr = 0, sg = 0, sb = 0, m = 0;
+    for (let y = Math.floor(oy - rf); y <= oy + rf; y++) for (let x = Math.floor(ox - rf); x <= ox + rf; x++) { if (Math.hypot(x - ox, y - oy) > rf) continue; const i = (y * w + x) * 4; sr += P[i]; sg += P[i + 1]; sb += P[i + 2]; m++; }
+    if (!m) continue; sr /= m; sg /= m; sb /= m; const e = Math.hypot(sr - mr, sg - mg, sb - mb); if (!best || e < best.e) best = { e, dx: Math.round(dx), dy: Math.round(dy), mean: [sr, sg, sb] }; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!hole[i]) continue; const d = Math.hypot(x - lx, y - ly), t = Math.min(1, Math.max(0, (rf - d) / (rf - r * .75)));
+    const a = t * t * (3 - 2 * t); let tx = [0, 0, 0];
+    if (best) { const X = x + best.dx, Y = y + best.dy; if (X >= 0 && Y >= 0 && X < w && Y < h) { const j = (Y * w + X) * 4; tx = [(P[j] - best.mean[0]) * .8, (P[j + 1] - best.mean[1]) * .8, (P[j + 2] - best.mean[2]) * .8]; } }
+    for (let c = 0; c < 3; c++) { const v = F[i * 3 + c] + tx[c]; P[i * 4 + c] = Math.max(0, Math.min(255, P[i * 4 + c] + (v - P[i * 4 + c]) * a)); } }
+  g.putImageData(img, x0, y0);
+}
+function rtOf(it, base, cache) {
+  if (!it.retouch || !it.retouch.length || !base) return base;
+  const key = JSON.stringify(it.retouch) + '|' + (it._cutVer || 0) + '|' + base.width;
+  if (cache && it._rt && it._rt.key === key && it._rt.base === base) return it._rt.c;
+  const W = base.width, H = base.height, c = (it._rt && it._rt.c && it._rt.c.width === W && it._rt.c.height === H) ? it._rt.c : mkCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
+  g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0); for (const s of it.retouch) inpaintSpot(g, W, H, s.x * W, s.y * H, s.r * W);
+  it._rt = { key, base, c }; return c;
+}
+function addRetouch(it, spots, replaceAuto) {
+  it.retouch = (it.retouch || []).filter(s => !(replaceAuto && s.auto)).concat(spots); it._rt = null;
+  if (it.fin) composeCut(it); render(); syncRtPanel(); if (typeof savePair === 'function') savePair();
+}
+function syncRtPanel() { const it = items[active]?.[sel[active]], n = it && it.retouch ? it.retouch.length : 0;
+  $('rtInfo').textContent = n ? n + (n === 1 ? ' ponto retocado' : ' pontos retocados') + ' · toque em outro ou use Autolimpeza' : 'Toque em cada pontinho de sangramento para apagar'; }
+// Autolimpeza: pontinhos vermelhos e mais escuros que a pele em volta, pequenos, dentro do rosto (fora de olhos, lábios e narinas)
+function autoSpots(it) {
+  const p = it.pyr; if (!p || !p.pts || !p.oval || !it.src) return [];
+  const O = p.oval.map(q => [q.x * it.w, q.y * it.h]), xs = O.map(q => q[0]), ys = O.map(q => q[1]), fore = p.fore ? [p.fore.x * it.w, p.fore.y * it.h] : null;
+  let bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys, fore ? fore[1] : Infinity), by1 = Math.max(...ys); const fw = bx1 - bx0; bx0 -= fw * .04; bx1 += fw * .04; by0 -= fw * .06;
+  bx0 = Math.max(0, bx0); by0 = Math.max(0, by0); bx1 = Math.min(it.w, bx1); by1 = Math.min(it.h, by1);
+  const k = Math.min(1, 640 / (bx1 - bx0)), w = Math.max(8, Math.round((bx1 - bx0) * k)), h = Math.max(8, Math.round((by1 - by0) * k));
+  const c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(it.src, bx0 * it.src.width / it.w, by0 * it.src.height / it.h, (bx1 - bx0) * it.src.width / it.w, (by1 - by0) * it.src.height / it.h, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data; freeCanvas(c);
+  const N = w * h, red = new Float32Array(N), lum = new Float32Array(N), one = new Float32Array(N).fill(1);
+  for (let i = 0; i < N; i++) { red[i] = d[i * 4] - d[i * 4 + 1]; lum[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; }
+  const rb = Math.max(5, Math.round(w / 55)), sR = boxSum(red, 1, w, h, rb), sL = boxSum(lum, 1, w, h, rb), sN = boxSum(one, 1, w, h, rb);
+  const L = O.map(q => [(q[0] - bx0) * k, (q[1] - by0) * k]), inPoly = (x, y) => { let ins = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [xi, yi] = L[i], [xj, yj] = L[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
+  const P2 = q => [(q.x * it.w - bx0) * k, (q.y * it.h - by0) * k], e0 = P2(p.pts[0]), e1 = P2(p.pts[1]), ns = P2(p.pts[2]), lp = P2(p.pts[3]), fh = Math.hypot(lp[0] - (e0[0] + e1[0]) / 2, lp[1] - (e0[1] + e1[1]) / 2) * 2.2;
+  const skip = (x, y) => Math.hypot(x - e0[0], (y - e0[1]) * 1.6) < fh * .14 || Math.hypot(x - e1[0], (y - e1[1]) * 1.6) < fh * .14 || Math.hypot((x - lp[0]) * .9, (y - lp[1]) * 2) < fh * .2 || Math.hypot(x - ns[0], y - ns[1] - fh * .02) < fh * .09;
+  const cand = new Uint8Array(N), str = new Float32Array(N);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, nn = sN[i], mR = sR[i] / nn, mL = sL[i] / nn, dr = red[i] - mR, dl = mL - lum[i];
+    if (mR < 4) continue; if ((dr > 15 && dl > -4) || (dr > 9 && dl > 10)) { if (!inPoly(x, y) || skip(x, y)) continue; cand[i] = 1; str[i] = dr + dl * .5; } }
+  const seen = new Uint8Array(N), out = [], maxA = Math.pow(fh * .035, 2) * Math.PI, minA = 2;
+  for (let i0 = 0; i0 < N; i0++) { if (!cand[i0] || seen[i0]) continue; const st = [i0], comp = []; seen[i0] = 1;
+    while (st.length) { const i = st.pop(); comp.push(i); const x = i % w, y = (i / w) | 0; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && cand[j] && !seen[j]) { seen[j] = 1; st.push(j); } }
+    if (comp.length < minA || comp.length > maxA) continue; let sx = 0, sy = 0, mx0 = Infinity, mx1 = -Infinity, my0 = Infinity, my1 = -Infinity, sS = 0;
+    for (const i of comp) { const x = i % w, y = (i / w) | 0; sx += x; sy += y; sS += str[i]; mx0 = Math.min(mx0, x); mx1 = Math.max(mx1, x); my0 = Math.min(my0, y); my1 = Math.max(my1, y); }
+    const bw2 = mx1 - mx0 + 1, bh2 = my1 - my0 + 1; if (Math.max(bw2, bh2) / Math.min(bw2, bh2) > 3) continue;   // ruga e fio de cabelo são compridos
+    const rr = (Math.max(bw2, bh2) / 2 + 1.2) * 1.25 / k; out.push({ x: (bx0 + sx / comp.length / k) / it.w, y: (by0 + sy / comp.length / k) / it.h, r: rr / it.w, auto: 1, s: sS / comp.length }); }
+  return out.sort((a, b) => b.s - a.s).slice(0, 80).map(({ s, ...o }) => o);
+}
 function regionMask(it) {
   const R = it.recolor, base = it.src || colorBase(it), W = base.width, H = base.height, k = Math.min(1, 900 / Math.max(W, H)),   /* lê a foto original: a correção de borda do recorte cria riscos dentro da touca */ w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
   const c = mkCanvas(w, h), cg = c.getContext('2d', { willReadFrequently: true }); cg.drawImage(base, 0, 0, w, h); const d = cg.getImageData(0, 0, w, h).data; freeCanvas(c);
@@ -1593,6 +1733,11 @@ $('cSat').oninput = e => { const it = items[active][sel[active]]; if (it && it.r
 document.querySelectorAll('#colorPanel [data-c]').forEach(b => b.onclick = () => { const it = items[active][sel[active]]; if (!it || !it.recolor) { $('cInfo').textContent = 'Primeiro toque na cor da foto'; return; } it.recolor.to = b.dataset.c; recolorNow(it); });
 $('cPick').oninput = e => { const it = items[active][sel[active]]; if (!it || !it.recolor) { $('cInfo').textContent = 'Primeiro toque na cor da foto'; return; } it.recolor.to = e.target.value; recolorNow(it); };
 $('cReset').onclick = () => { const it = items[active][sel[active]]; if (!it) return; it.recolor = null; it._rcMask = null; freeCanvas(it.rc); it.rc = null; if (it.fin) composeCut(it); render(); syncColorPanel(); if (typeof savePair === 'function') savePair(); };
+$('rtAuto').onclick = () => { const it = items[active][sel[active]]; if (!it || !it.cut) { $('rtInfo').textContent = 'Espere o recorte terminar'; return; }
+  $('rtInfo').textContent = 'Procurando pontinhos…'; setTimeout(() => { let sp = []; try { sp = autoSpots(it); } catch (e) { console.warn('autolimpeza', e); }
+    addRetouch(it, sp, true); $('rtInfo').textContent = sp.length ? 'Autolimpeza: ' + sp.length + (sp.length === 1 ? ' ponto apagado' : ' pontos apagados') + ' · toque em algum que ficou' : 'Não achei pontinhos de sangramento neste rosto · toque neles para apagar'; }, 30); };
+$('rtUndo').onclick = () => { const it = items[active][sel[active]]; if (!it || !it.retouch || !it.retouch.length) return; it.retouch = it.retouch.slice(0, -1); it._rt = null; addRetouch(it, []); };
+$('rtClear').onclick = () => { const it = items[active][sel[active]]; if (!it) return; it.retouch = []; it._rt = null; addRetouch(it, []); };
 // Caio 17/11 15:21 e 18:11: faixa ou touca de tecido sobre o cabelo, para o antes e o depois ficarem iguais. Tudo no aparelho:
 // o formato sai dos pontos do rosto (linha do cabelo, orelhas) e do contorno da cabeça; a luz sai da pele da própria foto;
 // o tecido é uma malha que se repete sem emenda (hw/*.jpg, geradas no ChatGPT). Fica numa camada por cima da foto.
@@ -1909,9 +2054,8 @@ function render() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (!picking && (tool === 'move' || tool === 'cut') && opts.layout && opts.layout !== 'classico' && drawDisplay(g)) { $('hint').hidden = true; $('etools').hidden = false; drawCutGuide(g); drawLoupe(); syncHistory(); return; }
   const lt = LT[opts.look], ltf = `"${opts.ltFont || 'Instrument Serif'}", Georgia, serif`;
-  const bg = g.createLinearGradient(0, 0, 0, H);
-  if (lt) { bg.addColorStop(0, lt.bg[0]); bg.addColorStop(1, lt.bg[1]); }
-  else { bg.addColorStop(0, '#a3a3a3'); bg.addColorStop(0.42, '#5d5d5d'); bg.addColorStop(0.72, '#262626'); bg.addColorStop(1, '#0a0a0a'); }
+  const bg = lt ? ltGrad(g, lt, 0, H) : g.createLinearGradient(0, 0, 0, H);
+  if (!lt) { bg.addColorStop(0, '#a3a3a3'); bg.addColorStop(0.42, '#5d5d5d'); bg.addColorStop(0.72, '#262626'); bg.addColorStop(1, '#0a0a0a'); }
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   if (lt && !picking && opts.ltTitle.trim()) {
     // título grande atrás das fotos, como o Light Touch v6 do Video Studio
@@ -2030,7 +2174,7 @@ function setActive(side) {
   active = side;
   $('segA').setAttribute('aria-pressed', side === 'A'); $('segD').setAttribute('aria-pressed', side === 'D');
   document.querySelectorAll('#etools [data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === side));
-  syncSliders();
+  syncSliders(); syncLupaUI();
 }
 function syncSliders() {
   const t = tf[active];
@@ -2082,10 +2226,13 @@ function autoFront() {
 }
 $('frA').onclick = () => setFront('A'); $('frD').onclick = () => setFront('D');
 $('lyC').onclick = () => setLayout('classico'); $('lyA').onclick = () => { setLayout('espectral'); playEntry(); }; $('lyB').onclick = () => { setLayout('galeria'); playEntry(); }; $('lyD').onclick = () => { setLayout('detalhe'); playEntry(); };
-$('lkC').onclick = () => setLook('classico'); $('lkL').onclick = () => setLook('claro'); $('lkE').onclick = () => setLook('escuro');
-$('ltProj').onchange = e => { if (!curComp) { e.target.checked = false; setStatus('Abra um projeto por data para marcar como Light Touch', false); return; } curComp.lt = e.target.checked; if (curComp.lt) { if (!opts.ltTitle.trim()) { opts.ltTitle = 'Light Touch'; $('ltTitle').value = opts.ltTitle; } if (opts.look === 'classico') setLook('claro'); } render(); saveComp().catch(() => {}); };
+$('lkC').onclick = () => setLook('classico'); $('lkB').onclick = () => setLook('branco'); $('lkG').onclick = () => setLook('cinza'); $('lkP').onclick = () => setLook('preto');
+$('ltProj').onchange = e => { if (!curComp) { e.target.checked = false; setStatus('Abra um projeto por data para marcar como Light Touch', false); return; } curComp.lt = e.target.checked; if (curComp.lt) { if (!opts.ltTitle.trim()) { opts.ltTitle = 'Light Touch'; $('ltTitle').value = opts.ltTitle; } if (opts.look === 'classico') setLook('branco'); } render(); saveComp().catch(() => {}); };
 $('ltTitle').oninput = e => { opts.ltTitle = e.target.value; render(); }; $('ltLine').oninput = e => { opts.ltLine = e.target.value; render(); };
 $('ltFont').onchange = e => { opts.ltFont = e.target.value; loadLtFont(); };
+$('lupaZoom').oninput = e => { setLupaZoom(opts.lupaSolo ? active : 'A', e.target.value / 100); fastDraw = true; if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); }); };
+$('lupaZoom').onchange = () => { fastDraw = false; render(); if (typeof savePair === 'function') savePair(); };
+$('lupaSolo').onchange = e => { const z0 = lupaZoomOf('A'); opts.lupaSolo = e.target.checked; if (opts.lupaSolo) opts.lupaZ = { A: z0, D: z0 }; syncLupaUI(); render(); };
 
 // gestos na prévia: 1 dedo move, 2 dedos zoom e giro
 const ptrs = new Map(); let g0 = null;
@@ -2096,11 +2243,12 @@ function setTool(t) {
   tool = t;
   [['toolMove', 'move'], ['toolAdd', 'add'], ['toolDel', 'del']].forEach(([id, v]) => $(id).setAttribute('aria-pressed', v === t));
   document.querySelectorAll('#etools [data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
-  $('eUndo').hidden = $('eRedo').hidden = $('eBrush').hidden = t === 'move' || t === 'color' || t === 'hw' || t === 'cut';
+  $('eUndo').hidden = $('eRedo').hidden = $('eBrush').hidden = t === 'move' || t === 'color' || t === 'hw' || t === 'cut' || t === 'rt';
+  $('rtPanel').hidden = t !== 'rt'; if (t === 'rt') syncRtPanel();
   $('cutPanel').hidden = t !== 'cut'; if (t === 'cut') syncCutPanel();
   $('colorPanel').hidden = t !== 'color'; if (t === 'color') syncColorPanel();
   $('hwPanel').hidden = t !== 'hw'; if (t === 'hw') syncHwPanel();
-  $('hint').textContent = t === 'move' ? 'Arraste para mover · pinça para zoom e giro' : t === 'color' ? 'Toque na cor que quer mudar · lado ' + (active === 'A' ? 'Antes' : 'Depois') : t === 'hw' ? 'Faixa ou touca de tecido · lado ' + (active === 'A' ? 'Antes' : 'Depois') : t === 'cut' ? 'Arraste a barra para cortar a cabeça · lado ' + (active === 'A' ? 'Antes' : 'Depois') : (t === 'add' ? 'Pinte para restaurar' : 'Pinte para apagar') + ' · lado ' + (active === 'A' ? 'Antes' : 'Depois');
+  $('hint').textContent = t === 'move' ? 'Arraste para mover · pinça para zoom e giro' : t === 'rt' ? 'Toque nos pontinhos para apagar · lado ' + (active === 'A' ? 'Antes' : 'Depois') : t === 'color' ? 'Toque na cor que quer mudar · lado ' + (active === 'A' ? 'Antes' : 'Depois') : t === 'hw' ? 'Faixa ou touca de tecido · lado ' + (active === 'A' ? 'Antes' : 'Depois') : t === 'cut' ? 'Arraste a barra para cortar a cabeça · lado ' + (active === 'A' ? 'Antes' : 'Depois') : (t === 'add' ? 'Pinte para restaurar' : 'Pinte para apagar') + ' · lado ' + (active === 'A' ? 'Antes' : 'Depois');
 }
 document.querySelectorAll('#etools [data-t]').forEach(b => b.onclick = () => { const first = b.dataset.t === 'cut' && tool !== 'cut'; setTool(b.dataset.t); if (first) setActive(cutAutoSide()); render(); if (tool === 'cut') syncCutPanel(); });
 // o corte abre na foto cuja nuca fica atrás do nariz da outra: rostos para a esquerda, o antes (à esquerda); para a direita, o depois
@@ -2180,6 +2328,7 @@ cv.addEventListener('pointerdown', e => {
   const it = items[active][sel[active]];
   if (tool === 'color') { if (ptrs.size === 1 && it && (it.dsrc || it.src)) pickColor(it, toImage(active, p)); return; }
   if (tool === 'hw') return;
+  if (tool === 'rt') { if (ptrs.size === 1 && it && it.cut) { const q = toImage(active, p), r = +$('rtSize').value / q.k; addRetouch(it, [{ x: q.x / it.w, y: q.y / it.h, r: r / it.w }]); } g0 = null; return; }
   if (tool === 'cut') { if (ptrs.size === 1 && cutGeo[active]) { cutDrag = true; setCutAt(p.x); quickRender(); } g0 = null; return; }
   if (tool !== 'move' && ptrs.size === 1 && it && it.plus && it.meta) {
     stroke={it,before:paintAlpha(it)};loupePoint={x:e.clientX,y:e.clientY};
@@ -2188,6 +2337,8 @@ cv.addEventListener('pointerdown', e => {
   }
   finishStroke(); brushing = false; ring = null;
   const disp = opts.layout && opts.layout !== 'classico';
+  if (lupaDrag && ptrs.size === 2) { const [a, b] = [...ptrs.values()], sd = lupaDrag.r.side;
+    lupaDrag.pinch = { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), z: lupaZoomOf(sd), r: opts.lupaR?.[sd] || 0 }; g0 = null; return; }
   if (disp && tool === 'move' && ptrs.size === 1) {
     const rh = opts.layout === 'espectral' && ringHits.find(h => h && Math.abs(p.y - h.y) < 70 && Math.abs(p.x - h.x) < h.r + 30);
     if (rh) {
@@ -2200,7 +2351,7 @@ cv.addEventListener('pointerdown', e => {
     const r = lupaRects.find(r => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
     if (r) {
       const now = Date.now();
-      if (now - lupaTap < 320) { const l = { ...(opts.lupa || {}) }; delete l[r.side]; opts.lupa = l; lupaTap = 0; render(); return; }   // dois toques: volta ao padrão
+      if (now - lupaTap < 320) { const l = { ...(opts.lupa || {}) }; delete l[r.side]; opts.lupa = l; const lr = { ...(opts.lupaR || {}) }; delete lr[r.side]; opts.lupaR = lr; setLupaZoom(r.side, 1); lupaTap = 0; render(); return; }   // dois toques: volta ao padrão
       lupaTap = now; lupaDrag = { r, p, o: { ...(opts.lupa?.[r.side] || { x: 0, y: 0 }) } }; g0 = null; return;
     }
   }
@@ -2227,9 +2378,16 @@ cv.addEventListener('pointermove', e => {
     const p = toCanvas(e), d = neckDrag; opts.neckCut = { ...(opts.neckCut || {}), [d.side]: Math.max(.06, Math.min(.8, d.base + (p.y - d.p.y) / Math.max(40, d.fh))) };
     fastDraw = true; if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); }); return;
   }
-  if (lupaDrag && ptrs.size === 1) {
+  if (lupaDrag && lupaDrag.pinch && ptrs.size >= 2) {
+    ptrs.set(e.pointerId, toCanvas(e)); const [a, b] = [...ptrs.values()], d = lupaDrag, P0 = d.pinch, sd = d.r.side;
+    setLupaZoom(sd, P0.z * Math.hypot(b.x - a.x, b.y - a.y) / P0.d);
+    opts.lupaR = { ...(opts.lupaR || {}), [sd]: P0.r + EditorActions.turnDelta(P0.ang, Math.atan2(b.y - a.y, b.x - a.x)) * 180 / Math.PI };
+    fastDraw = true; if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); }); return;
+  }
+  if (lupaDrag && ptrs.size === 1 && !lupaDrag.pinch) {
     const p = toCanvas(e), d = lupaDrag, k = d.r.k;
-    opts.lupa = { ...(opts.lupa || {}), [d.r.side]: { x: d.o.x - (p.x - d.p.x) * k / d.r.iw, y: d.o.y - (p.y - d.p.y) * k / d.r.ih } };
+    const c = Math.cos(-(d.r.rot || 0)), sn = Math.sin(-(d.r.rot || 0)), mx = (p.x - d.p.x) * c - (p.y - d.p.y) * sn, my = (p.x - d.p.x) * sn + (p.y - d.p.y) * c;
+    opts.lupa = { ...(opts.lupa || {}), [d.r.side]: { x: d.o.x - mx * k / d.r.iw, y: d.o.y - my * k / d.r.ih } };
     fastDraw = true; if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); }); return;
   }
   if (!g0) return;
@@ -2246,7 +2404,7 @@ cv.addEventListener('pointermove', e => {
   }
   syncSliders(); if (opts.layout && opts.layout !== 'classico') { fastDraw = true; if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); }); } else render();
 });
-function endPtr(e) { ptrs.delete(e.pointerId); if (cutDrag && !ptrs.size) { cutDrag = null; if (!fastDraw) render(); if (typeof savePair === 'function') savePair(); } if (neckDrag && !ptrs.size) { neckDrag = null; if (typeof savePair === 'function') savePair(); } if (fastDraw && !ptrs.size) { fastDraw = false; if (rafDraw) { cancelAnimationFrame(rafDraw); rafDraw = 0; } render(); } if (lupaDrag && !ptrs.size) { lupaDrag = null; if (typeof savePair === 'function') savePair(); } if (brushing) { finishStroke(); brushing = false; ring = null; render(); } g0 = ptrs.size && tool === 'move' ? snap() : (ptrs.size >= 2 ? snap() : null); }
+function endPtr(e) { ptrs.delete(e.pointerId); if (cutDrag && !ptrs.size) { cutDrag = null; if (!fastDraw) render(); if (typeof savePair === 'function') savePair(); } if (neckDrag && !ptrs.size) { neckDrag = null; if (typeof savePair === 'function') savePair(); } if (fastDraw && !ptrs.size) { fastDraw = false; if (rafDraw) { cancelAnimationFrame(rafDraw); rafDraw = 0; } render(); } if (lupaDrag && !ptrs.size) { lupaDrag = null; if (typeof savePair === 'function') savePair(); } if (brushing) { finishStroke(); brushing = false; ring = null; render(); } g0 = ptrs.size && tool === 'move' ? snap() : (ptrs.size >= 2 ? snap() : null); if (lupaDrag) g0 = null; }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault(); const t = tf[active]; t.s = Math.min(3, Math.max(0.3, t.s * (e.deltaY < 0 ? 1.03 : 0.97))); syncSliders(); render(); }, { passive: false });
 
@@ -2316,10 +2474,10 @@ $('saveFile').onclick = async () => {
 // Agora cada quadro é desenhado no tempo dele e codificado em MP4 a 30 fps (WebCodecs): o vídeo sai contínuo, por mais que o desenho demore.
 async function animQuadroAQuadro(ANIM, HOLD) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
-  const FPS = 30, N = Math.round((ANIM + HOLD) * FPS), w = cv.width, h = cv.height;
+  const FPS = 60, N = Math.round((ANIM + HOLD) * FPS), w = cv.width, h = cv.height;   // Caio 06/12/2026: 60 quadros por segundo
   let cfg = null;
   for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4d0033', 'avc1.4d0028', 'avc1.42e033', 'avc1.42e028']) {
-    const c = { codec, width: w, height: h, bitrate: 12e6, framerate: FPS, avc: { format: 'avc' } };
+    const c = { codec, width: w, height: h, bitrate: 24e6, framerate: FPS, avc: { format: 'avc' } };
     try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {}
   }
   if (!cfg) return null;
@@ -2327,7 +2485,7 @@ async function animQuadroAQuadro(ANIM, HOLD) {
   const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
   let falha = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { falha = e; } }); ve.configure(cfg);
   for (let i = 0; i < N && !falha; i++) {
-    animT = Math.min(1, i / FPS / ANIM); render();
+    const tt = Math.min(1, i / FPS / ANIM); if (tt < 1 || animT < 1) { animT = tt; render(); }   /* parado no fim: o mesmo quadro, sem redesenhar */
     const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: i % FPS === 0 }); fr.close();
     if (i % 6 === 0) setStatus('Gerando a animação… ' + Math.round(100 * i / N) + '%', true);
     while (ve.encodeQueueSize > 3 && !falha) await new Promise(r => setTimeout(r, 5));
@@ -2347,18 +2505,18 @@ function entregarAnim(blob, mime, ext) {
 $('saveAnim').onclick = async () => {
   if (recordingAnim) return;
   { recordingAnim = true; updateSave(); setStatus('Gerando a animação…', true); let r = null, erro = null;
-    try { r = await animQuadroAQuadro(animDur(), 1.3); } catch (e) { erro = e; }
+    try { r = await animQuadroAQuadro(animDur(), 3.3); } catch (e) { erro = e; }
     animT = 1; recordingAnim = false; render(); updateSave();
     if (r) { entregarAnim(r.blob, r.mime, r.ext); return; }
     if (erro) console.warn('animação quadro a quadro falhou, gravando em tempo real', erro); }
   if (!cv.captureStream || typeof MediaRecorder === 'undefined') { setStatus('Este navegador não grava vídeo do quadro', false); return; }
   const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported?.(m)) || '';
-  const stream = cv.captureStream(30), chunks = [];
-  let rec; try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }); } catch (e) { setStatus('Não consegui iniciar a gravação: ' + e.message, false); return; }
+  const stream = cv.captureStream(60), chunks = [];
+  let rec; try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 24e6 }); } catch (e) { setStatus('Não consegui iniciar a gravação: ' + e.message, false); return; }
   recordingAnim = true; updateSave(); setStatus('Gravando a animação…', true);
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const done = new Promise(r => rec.onstop = r);
-  const ANIM = animDur(), HOLD = 1.3; let t0 = null;
+  const ANIM = animDur(), HOLD = 3.3; let t0 = null;
   rec.start(100);
   await new Promise(resolve => { const step = now => { t0 ??= now; const el = (now - t0) / 1000; animT = Math.min(1, el / ANIM); render(); if (el < ANIM + HOLD) requestAnimationFrame(step); else resolve(); }; requestAnimationFrame(step); });
   rec.stop(); await done; stream.getTracks().forEach(tr => tr.stop());
@@ -2526,7 +2684,7 @@ function loadFM() {
     sc.onload = async () => {
       try {
         fm = new FaceMesh({ locateFile: f => 'fm/' + f });
-        fm.setOptions({ maxNumFaces: 1, refineLandmarks: false, minDetectionConfidence: 0.35, minTrackingConfidence: 0.2, selfieMode: false });
+        fm.setOptions({ maxNumFaces: 1, refineLandmarks: false, minDetectionConfidence: 0.4, minTrackingConfidence: 0.5, selfieMode: false });
         fm.onResults(r => { const lm = r.multiFaceLandmarks && r.multiFaceLandmarks[0]; const W = r.image && r.image.width || 1, H = r.image && r.image.height || 1; const p = lm ? pyrFromLm(lm, W, H) : null; if (p) { p.oval = JAW_LM.map(i => ({ x: lm[i].x, y: lm[i].y })); p.fore = { x: lm[10].x, y: lm[10].y }; if (fmStill) p.lm = lm.map(q => [q.x, q.y, q.z]); } if (fmCb) { const cb = fmCb; fmCb = null; cb(p); } });
         await fm.initialize(); res(fm);
       } catch (e) { rej(e); }
@@ -2539,7 +2697,7 @@ function loadFM() {
 }
 const NOSE = [1, 4, 5, 19, 195];
 const JAW_LM = [454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234];   // contorno de baixo do rosto, de orelha a orelha (152 = queixo)
-let tmpl = null, tmplDirty = false, tmplSaveT = 0;
+let tmpl = null, tmplDirty = false, tmplSaveT = 0, tmplBad = 0;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const nrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -2576,14 +2734,22 @@ function pyrFromLm(lm, W, H) {
     // o exocanto mais longe da câmera é o que some: os outros três posicionam o tetraedro rígido
     const far = V[0][2] > V[1][2] ? 0 : 1, vis = [0, 1, 2, 3].filter(i => i !== far);
     const T = simil(vis.map(i => tmpl.T[i]), vis.map(i => V[i])), pr = T(tmpl.T[far]);
-    const k = Math.min(1, (Math.abs(yaw) - 22) / 14);
-    V[far] = V[far].map((v, i) => v * (1 - k) + pr[i] * k);
-    if (k > 0.5) hid = far;
+    // confere se o olho reconstruído faz sentido (na altura do outro olho, perto do nariz); senão fica o ponto da malha
+    const near = 1 - far, el = Math.hypot(V[3][0] - V[near][0], V[3][1] - V[near][1]) || 1, dn = Math.hypot(V[near][0] - V[2][0], V[near][1] - V[2][1]) || 1;
+    const sane = Math.abs(pr[1] - V[near][1]) < el * .3 && Math.hypot(pr[0] - V[2][0], pr[1] - V[2][1]) < dn * 1.5 && pr[1] < V[3][1];
+    if (sane) { tmplBad = 0; const k = Math.min(1, (Math.abs(yaw) - 22) / 14);
+      V[far] = V[far].map((v, i) => v * (1 - k) + pr[i] * k);
+      if (k > 0.5) hid = far; }
+    else if (++tmplBad > 12) { tmpl = null; tmplBad = 0; }   // molde estragado (outra pessoa, quadro ruim): mede de novo de frente
   }
   const out = V.map(v => ({ x: v[0] / W, y: v[1] / H, z: v[2] / W })); out.yaw = yaw; out.hid = hid;
   return out;
 }
-function fmDetect(image, still = false) { fmStill = still; return new Promise(res => { fmCb = res; fm.send({ image }).catch(() => { fmCb = null; res(null); }); }); }
+// Caio 06/12/2026 04:29 (pirâmide na testa no 45°): a malha roda em modo vídeo e reaproveita a região do rosto do quadro
+// anterior. Foto parada (o antes, fotos importadas) passava na mesma malha que o vídeo da câmera e herdava a região de outra
+// imagem: os pontos caíam em lugar errado. Agora cada foto parada começa do zero, e o vídeo também recomeça depois dela.
+let fmLastStill = null;
+function fmDetect(image, still = false) { if (fm && (still || fmLastStill)) { try { fm.reset(); } catch (e) {} } fmLastStill = still; fmStill = still; return new Promise(res => { fmCb = res; fm.send({ image }).catch(() => { fmCb = null; res(null); }); }); }
 async function detectOn(el) {
   await loadFM();
   while (fmBusy) await new Promise(r => setTimeout(r, 30));
@@ -2627,17 +2793,18 @@ function trkStep() {
       for (let v = -R; v <= R; v += 2) { const ra = (cy + v) * w + cx, rb = (cy + dy + v) * w + cx + dx; for (let u = -R; u <= R; u += 2) { const q = (A[ra + u] - mA) - (B[rb + u] - mB); e += q * q; } if (e > best) break; }
       if (e < best) { best = e; bx = dx; by = dy; }
     }
-    if (best / ((R + 1) * (R + 1)) > 900) bad++;
+    if (best / ((R + 1) * (R + 1)) > 600) bad++;
     return [cx + bx + (x0 - cx), cy + by + (y0 - cy)];
   });
   trk.prev = f; trk.n++;
-  if (bad >= 2 || trk.n > 240) { trk = null; return null; }
+  if (bad >= 1 || trk.n > 24) { trk = null; return null; }   // pele lisa faz o rastreio escorregar (ia para a testa): no máximo ~1 s e sem ponto perdido
   // semelhança 2D dos três pontos de referência para os atuais, aplicada ao tetraedro de referência
   const P = trk.ref, Q = trk.cur, n = 3;
   const pc = [0, 0], qc = [0, 0]; P.forEach(p => { pc[0] += p[0] / n; pc[1] += p[1] / n; }); Q.forEach(q => { qc[0] += q[0] / n; qc[1] += q[1] / n; });
   let a = 0, b = 0, dd = 0;
   for (let i = 0; i < n; i++) { const px = P[i][0] - pc[0], py = P[i][1] - pc[1], qx = Q[i][0] - qc[0], qy = Q[i][1] - qc[1]; a += px * qx + py * qy; b += px * qy - py * qx; dd += px * px + py * py; }
   a /= dd || 1; b /= dd || 1;
+  { const sc = Math.hypot(a, b), ang = Math.abs(Math.atan2(b, a)); if (sc < .8 || sc > 1.25 || ang > .35) { trk = null; return null; } }
   const out = trk.base.map(p => { const x = p.x * w - pc[0], y = p.y * h - pc[1]; return { x: (qc[0] + a * x - b * y) / w, y: (qc[1] + b * x + a * y) / h, z: p.z }; });
   out.yaw = trk.base.yaw; out.hid = trk.hid; out.tracked = true;
   return out;
@@ -2651,8 +2818,8 @@ async function camTargetPyr() {
   if (camMode === 'free') { const it = items.A[sel.A]; if (camTarget !== 'D' || !it) return; holder = it; img = it.prev; }
   else if (camMode === 'D') { const a = camA()[curA]; if (!a) return; holder = a; img = a.prev; }
   else return;
-  if (!holder.pyr || holder.pyrVersion !== 2) {
-    try { const el = typeof img === 'string' ? await loadImg(img) : img; const p = await detectOn(el); holder.pyr = p ? { pts: [...p], oval: p.oval, fore: p.fore, w: holder.w, h: holder.h, hid: p.hid } : null; holder.pyrVersion = p ? 2 : 0; if (holder.pid) DB.put('shots', holder).catch(() => {}); }
+  if (!holder.pyr || holder.pyrVersion !== 3) {
+    try { const el = typeof img === 'string' ? await loadImg(img) : img; const p = await detectOn(el); holder.pyr = p ? { pts: [...p], oval: p.oval, fore: p.fore, w: holder.w, h: holder.h, hid: p.hid, yaw: p.yaw } : null; holder.pyrVersion = p ? 3 : 0; if (holder.pid) DB.put('shots', holder).catch(() => {}); }
     catch (e) { holder.pyr = null; }
   }
   if (tok === tgtTok) { target = holder.pyr; camDraw(); }
@@ -2687,10 +2854,41 @@ function camDraw() {
   if (T) drawPyr(g, T, 'rgba(255,255,255,.85)', true, target.hid);
   if (live) {
     const L = live.map(p => toScreen(p, r)), ok = T ? fitScore(L, T) : null;
-    drawPyr(g, L, ok != null && ok >= 92 ? 'rgba(120,220,140,.95)' : 'rgba(216,195,160,.95)', false, live.hid, live.tracked ? 0.75 : 1);
-    const pz = poseOf(live.yaw);
-    $('camFit').textContent = target ? 'Alinhamento ' + ok + '%' + (ok >= 92 ? ' · pode fotografar' : '') : (live.tracked ? 'Seguindo pelos pontos' : 'Rosto encontrado' + (pz !== '—' ? ' · ' + pz : ''));
+    if (T) { const hints = camGuide(g, L, T, live.hid, live.tracked ? .75 : 1);
+      $('camFit').textContent = ok >= 92 ? 'Alinhamento ' + ok + '% · pode fotografar' : 'Alinhamento ' + ok + '%' + (hints.length ? ' · ' + hints.join(' · ') : ''); }
+    else { drawPyr(g, L, 'rgba(216,195,160,.95)', false, live.hid, live.tracked ? 0.75 : 1);
+      const pz = poseOf(live.yaw); $('camFit').textContent = live.tracked ? 'Seguindo pelos pontos' : 'Rosto encontrado' + (pz !== '—' ? ' · ' + pz : ''); }
   } else $('camFit').textContent = fm ? 'Procurando o rosto… comece de frente' : 'Carregando a pirâmide…';
+}
+// Caio 06/12/2026 04:29: com o fantasma do antes, cada ponto da pirâmide mostra o quanto falta (vermelho longe, amarelo perto,
+// verde no lugar), com uma linha até onde ele tem que ir, e o texto diz o que fazer com o celular (ou pedir ao paciente).
+function guideColor(d) { const t = Math.max(0, Math.min(1, (d - .035) / .17)), h = 125 * (1 - t); return `hsla(${h.toFixed(0)},85%,${(55 - 5 * (1 - Math.abs(t - .5) * 2)).toFixed(0)}%,.97)`; }
+function camGuide(g, L, T, hid, alpha) {
+  const D = Math.hypot(T[0][0] - T[1][0], T[0][1] - T[1][1]) || Math.hypot(T[0][0] - T[3][0], T[0][1] - T[3][1]) || 1;
+  const dist = L.map((p, i) => Math.hypot(p[0] - T[i][0], p[1] - T[i][1]) / D), col = dist.map(guideColor);
+  g.save(); g.globalAlpha = alpha; g.lineCap = 'round';
+  for (const [a, b] of PYR_E) { const gr = g.createLinearGradient(L[a][0], L[a][1], L[b][0], L[b][1]); gr.addColorStop(0, col[a]); gr.addColorStop(1, col[b]);
+    g.strokeStyle = gr; g.lineWidth = 2.5; g.setLineDash(a === hid || b === hid ? [5, 5] : []); g.beginPath(); g.moveTo(L[a][0], L[a][1]); g.lineTo(L[b][0], L[b][1]); g.stroke(); }
+  g.setLineDash([]);
+  L.forEach((p, i) => { const q = T[i]; if (dist[i] > .035) { g.strokeStyle = col[i]; g.lineWidth = 1.5; g.globalAlpha = alpha * .8; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
+      const an = Math.atan2(q[1] - p[1], q[0] - p[0]), hl = 8; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q[0] - hl * Math.cos(an - .45), q[1] - hl * Math.sin(an - .45)); g.moveTo(q[0], q[1]); g.lineTo(q[0] - hl * Math.cos(an + .45), q[1] - hl * Math.sin(an + .45)); g.stroke(); }
+    g.globalAlpha = alpha * (i === hid ? .45 : 1); g.fillStyle = col[i]; g.beginPath(); g.arc(p[0], p[1], dist[i] < .035 ? 7 : 6, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.stroke(); });
+  g.restore();
+  // o que fazer: tamanho (distância), posição, giro do celular, virada e inclinação do rosto
+  const cen = P => [P.reduce((a, p) => a + p[0], 0) / 4, P.reduce((a, p) => a + p[1], 0) / 4], cL = cen(L), cT = cen(T);
+  const size = P => (Math.hypot(P[0][0] - P[3][0], P[0][1] - P[3][1]) + Math.hypot(P[1][0] - P[3][0], P[1][1] - P[3][1])) / 2;
+  const sc = size(L) / (size(T) || 1), roll = Math.atan2(L[1][1] - L[0][1], L[1][0] - L[0][0]) - Math.atan2(T[1][1] - T[0][1], T[1][0] - T[0][0]);
+  const yawR = P => { const ex = P[1][0] - P[0][0]; return ex ? (P[2][0] - (P[0][0] + P[1][0]) / 2) / Math.abs(ex) : 0; }, pitR = P => { const ey = (P[0][1] + P[1][1]) / 2, d = P[3][1] - ey; return d ? (P[2][1] - ey) / d : 0; };
+  const rollN = Math.atan2(Math.sin(roll), Math.cos(roll)); const dyaw = yawR(L) - yawR(T), dpit = pitR(L) - pitR(T), dx = (cT[0] - cL[0]) / D, dy = (cT[1] - cL[1]) / D, mir = camFacing === 'user';
+  const out = [];
+  if (Math.abs(sc - 1) > .06) out.push([Math.abs(sc - 1) * 4, sc > 1 ? 'afaste o celular' : 'aproxime o celular']);
+  if (Math.abs(dyaw) > .08) out.push([Math.abs(dyaw) * 3, 'peça para virar o rosto para ' + (dyaw > 0 ? 'a esquerda' : 'a direita') + ' da tela']);
+  if (Math.abs(dpit) > .07) out.push([Math.abs(dpit) * 3, dpit > 0 ? 'peça para levantar um pouco o queixo' : 'peça para abaixar um pouco o queixo']);
+  if (Math.abs(rollN) > .05) out.push([Math.abs(rollN) * 5, 'gire o celular no sentido ' + ((rollN > 0) !== mir ? 'horário' : 'anti-horário')]);
+  if (Math.abs(dx) > .12) out.push([Math.abs(dx), 'leve o celular para ' + ((dx > 0) !== mir ? 'a esquerda' : 'a direita')]);
+  if (Math.abs(dy) > .12) out.push([Math.abs(dy), dy > 0 ? 'suba o celular' : 'desça o celular']);
+  return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
 }
 function fitScore(a, b) {
   const d = Math.hypot(b[0][0] - b[1][0], b[0][1] - b[1][1]) || 1;
@@ -3094,7 +3292,7 @@ function itemFromShot(s, side, noQueue) {
   if (s.mask) { it.raw = s.mask; it.meta = analyse(it.cleanedRaw || it.raw, it.w, it.h); it.status = 'pronto'; } else if (!noQueue) queue.push({ side, it });
   const edit = curComp?.edit, saved = edit?.[side];
   if (edit?.backgroundRemoved === false) { it.raw = new Uint8Array(RES * RES).fill(255); it.meta = analyse(it.raw,it.w,it.h); it.status = 'pronto'; }
-  if (saved?.id === s.id) { it.edge = saved.edge ?? it.edge; it.savedPaint = saved; if (saved.rc) it.recolor = { ...saved.rc }; if (saved.hw) it.headwear = { ...saved.hw }; }
+  if (saved?.id === s.id) { it.edge = saved.edge ?? it.edge; it.savedPaint = saved; if (saved.rc) it.recolor = { ...saved.rc }; if (saved.hw) it.headwear = { ...saved.hw }; if (saved.rt) it.retouch = saved.rt.map(o => ({ ...o })); }
   return it;
 }
 function queueIt(it, side) { if (it && !it.raw && it.status !== 'erro' && !queue.some(q => q.it === it)) queue.push({ side, it }); }
@@ -3595,8 +3793,8 @@ function renderFolder() {
   const c = curComp, angles = c.angles || [], box = $('folderAngles');
   $('folderTitle').textContent = 'Projeto ' + dateLabel(c);
   $('folderSelect').hidden = !angles.length; $('folderModes').hidden = !angles.length;
-  $('folderAlbum').hidden = !projectPhotos(c).length;
-  $('folderPoolCount').textContent = projectPhotos(c).length + ' fotos compartilhadas';
+  $('folderAlbum').hidden = false; $('folderPhotos').hidden = !projectPhotos(c).length; $('folderPatient').hidden = !Pj.shots.length;
+  $('folderPoolCount').textContent = projectPhotos(c).length ? projectPhotos(c).length + ' fotos no projeto' : 'Projeto sem fotos ainda';
   box.replaceChildren();
   angles.forEach(a => {
     const tile = document.createElement('div'); tile.className = 'angleTile';
@@ -3629,28 +3827,30 @@ function editSavedAngle(c, a) {
 }
 $('folderSelect').onclick = () => openExplorer('angles', curComp);
 // Caio 08/11 00:59: criar Espectral, Galeria e Detalhe a partir dos antes e depois já montados na pasta do paciente.
-const MODE_NAMES = { espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe' }, LOOK_NAMES = { classico: 'Preto', claro: 'Light Touch claro', escuro: 'Light Touch escuro' };
+const MODE_NAMES = { classico: 'Clássica', espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe' }, LOOK_NAMES = { classico: 'Prisma', branco: 'Light Touch branco', cinza: 'Light Touch cinza', preto: 'Light Touch preto' };
 // Caio 03/12/2026: no modo Selecionar dá para criar os modos só das comparações marcadas (ids); sem ids, de todas.
 function escolherModos(c, ids) {
   if (!c) return;
   const pickLook = layouts => overlay(null, 'Cor das montagens:', [
-    ...Object.entries(LOOK_NAMES).map(([k, v]) => [v, () => generateModes(c, layouts, k, ids), k === 'classico' ? 'primary' : '']), ['Cancelar', closeOut]]);
+    ['Os três Light Touch (para comparar)', () => generateModes(c, layouts, ['branco', 'cinza', 'preto'], ids), 'primary'],
+    ...Object.entries(LOOK_NAMES).map(([k, v]) => [v, () => generateModes(c, layouts, k, ids)]), ['Cancelar', closeOut]]);
   overlay(null, (ids ? (ids.length === 1 ? 'Cria os modos só desta comparação' : 'Cria os modos só das ' + ids.length + ' comparações marcadas') : 'Cria ângulos novos nesta pasta a partir dos ângulos salvos') + '. Depois é só tocar em cada um para ajustar. Os ângulos originais não mudam.', [
-    ['Os três modos', () => pickLook(['espectral', 'galeria', 'detalhe']), 'primary'],
+    ['Os quatro modos', () => pickLook(['classico', 'espectral', 'galeria', 'detalhe']), 'primary'],
+    ['Os três modos novos', () => pickLook(['espectral', 'galeria', 'detalhe'])],
     ...Object.entries(MODE_NAMES).map(([k, v]) => [v, () => pickLook([k])]), ['Cancelar', closeOut]]);
 }
 $('folderModes').onclick = () => escolherModos(curComp);
 $('exModes').onclick = () => { const ex = explorer; if (!ex || explorerBusy || ex.kind !== 'angles' || !ex.selected.size) return; const c = ex.comp || curComp, ids = [...ex.selected]; closeExplorer(); escolherModos(c, ids); };
-async function generateModes(c, layouts, look, ids) {
+async function generateModes(c, layouts, lookArg, ids) {
   // Caio 08/11 01:16: cada modo vira um ângulo novo na pasta do paciente, para abrir e ajustar depois.
   closeOut();
-  const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Espectral|Galeria|Detalhe)/.test(a.name)), made = [];
+  const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Clássica|Espectral|Galeria|Detalhe)/.test(a.name)), made = [];
   if (!angles.length) { setStatus(ids ? 'Marque uma comparação original (não um modo já criado) com as duas fotos' : 'Nenhum ângulo salvo com as duas fotos', false); if (ids) openFolder(c); return; }
   // Caio 17/11 19:48: os modos saem com a cor trocada e a faixa/touca mesmo que o ângulo não tenha sido salvo de novo depois da mudança
   const live = a => { const same = e => e && e.selA === a.selA && e.selD === a.selD; if (c.angle === a.name && same(c) && c.edit) return c.edit; const d = (c.drafts || {})[a.name]; return same(d) ? d.edit : null; };
   for (const a0 of angles) {
     const a = { ...a0, edit: cloneValue(a0.edit) || {} }, L = live(a0);
-    if (L) for (const sd of ['A', 'D']) if (L[sd] && a.edit[sd] && L[sd].id === a.edit[sd].id) { a.edit[sd].rc = L[sd].rc || a.edit[sd].rc || null; a.edit[sd].hw = L[sd].hw || a.edit[sd].hw || null; } else if (L[sd] && !a.edit[sd]) a.edit[sd] = cloneValue(L[sd]);
+    if (L) for (const sd of ['A', 'D']) if (L[sd] && a.edit[sd] && L[sd].id === a.edit[sd].id) { a.edit[sd].rc = L[sd].rc || a.edit[sd].rc || null; a.edit[sd].hw = L[sd].hw || a.edit[sd].hw || null; a.edit[sd].rt = L[sd].rt || a.edit[sd].rt || null; } else if (L[sd] && !a.edit[sd]) a.edit[sd] = cloneValue(L[sd]);
     editSavedAngle(c, a);
     const A = items.A[sel.A], D = items.D[sel.D]; if (!A || !D) continue;
     queueIt(A, 'A'); queueIt(D, 'D'); pump();
@@ -3668,7 +3868,7 @@ async function generateModes(c, layouts, look, ids) {
       if (it.headwear) { if (!it._hwLayer && !it._hwBusy) applyHeadwear(it); for (let k = 0; k < 120 && (it._hwBusy || !it._hwLayer) && !it._hwFail; k++) await new Promise(r => setTimeout(r, 150)); if (it.fin) composeCut(it); } }
     render();
     const keep = { layout: opts.layout, look: opts.look };
-    for (const ly of layouts) {
+    for (const look of [].concat(lookArg)) for (const ly of layouts) {
       opts.layout = ly; opts.look = look; setStatus('Criando ' + a.name + ' · ' + MODE_NAMES[ly], true);
       const name = a.name + ' · ' + MODE_NAMES[ly] + (look === 'classico' ? '' : ' · ' + LOOK_NAMES[look]);
       const output = makeFile();
@@ -3744,33 +3944,55 @@ $('cancelImportWait').onclick=cancelImportWait;
 $('stopImport').onclick=()=>{ importStop=true; $('stopImport').disabled=true; $('importCount').textContent='Parando… guardando o que já entrou'; setTimeout(()=>{ $('stopImport').disabled=false; },1500); };
 $('filePool').addEventListener('cancel',cancelImportWait);
 $('importProgress').addEventListener('cancel', e => { if(awaitingPhotoFiles) cancelImportWait(); else e.preventDefault(); });
+// Caio 06/12/2026 04:29: Adicionar fotos em todas as telas. Na tela do paciente (e nas fotos do paciente) as fotos entram no
+// álbum do paciente; no projeto, nas fotos do projeto e na montagem, entram no projeto (e ficam também no paciente).
+let importTarget = null;   // null = projeto aberto (curComp); 'patient' = só no álbum do paciente
+function addPhotos(target) { if (!Pj) return; importTarget = target; awaitingPhotoFiles = true; $('filePool').click(); }
+$('pAdd').onclick = () => addPhotos('patient');
+$('folderAdd').onclick = () => addPhotos(curComp);
+$('folderPatient').onclick = () => { if (curComp) openExplorer('photos', curComp, { scope: 'patient', view: 'auto' }); };
+$('exAdd').onclick = () => { const ex = explorer; if (!ex) return; addPhotos(ex.comp && ex.scope !== 'patient' ? ex.comp : 'patient'); };
+$('exSelMode').onclick = () => { const ex = explorer; if (!ex || explorerBusy) return;
+  if (ex.view === 'auto' && ex.comp) { ex.view = 'grid'; ex.notice = ''; ex.selected.clear(); renderExplorer(); $('exScroll').scrollTop = 0; return; }
+  const all = ex.visible && ex.visible.length && ex.visible.every(r => ex.selected.has(r.id)); if (all) ex.selected.clear(); else ex.visible.forEach(r => ex.selected.add(r.id));
+  if (ex.kind === 'photos') paintTiles(ex); else renderExplorer(); };
 $('importPool').onclick = $('importMore').onclick = () => {
-  awaitingPhotoFiles=true;
+  importTarget = null; awaitingPhotoFiles=true;
   // Keep the picker in the original user gesture (no await or timer before click).
   $('filePool').click();
 };
 $('filePool').onchange = async e => {
-  if (!e.target.files?.length || !curComp) { cancelImportWait(); return; }
+  const tgt = importTarget; importTarget = null;
+  const c = tgt === 'patient' ? null : (tgt || curComp);
+  if (!e.target.files?.length || !Pj || (!c && tgt !== 'patient')) { cancelImportWait(); return; }
   const files = [...e.target.files]; e.target.value = '';
   awaitingPhotoFiles=false;
   $('cancelImportWait').hidden=true;
   $('importTitle').textContent='Importando fotos, aguarde';
   $('importCount').textContent='Recebidas ' + files.length + ' fotos. Preparando importação…';
-  const c = curComp;
   if (!$('importProgress').open) $('importProgress').showModal();
   $('importPool').disabled = $('importMore').disabled = true; $('app').inert = $('top').inert = true;
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   importing = true; keepAwake(true);
   try {
-    rememberDraft();
-    const hadPhotos = projectPhotos(c).length > 0;
+    if (screen === 'edit') rememberDraft();
+    const hadPhotos = c ? projectPhotos(c).length > 0 : true;
     const added = await importToProject(files, 'A', null);
+    if (!c) {   // só no álbum do paciente
+      for (const s of added) { s.kind = 'U'; s.of = null; await DB.put('shots', s); }
+      await touchProj();
+      setStatus(`${added.length} de ${files.length} fotos no álbum do paciente` + (added.stopped ? ' · importação parada por você' : '') + (added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram` : ''), false);
+      if (explorer) { explorer.notice = added.length + ' fotos novas no álbum do paciente. Para usar num projeto, abra o projeto e toque em Fotos do paciente.'; await renderExplorer(); } else if (screen === 'proj') renderProj();
+      if (added.skipped && added.skipped.length) { $('importProgress').close(); await new Promise(res => overlay(null, 'Não entraram (corrompidas ou travaram ao abrir):\n' + added.skipped.map(x => '• ' + x).join('\n'), [['Ok', () => res(), 'primary']])); closeOut(); }
+      return;
+    }
     const assignments = hadPhotos ? added.map(s => ({id:s.id,side:'U'})) : PhotoDates.split(added);
     c.U ||= [];
     for (const a of assignments) {
       const s = shotById(a.id); s.kind = a.side; s.of = null; c[a.side].push(a.id); await DB.put('shots', s);
     }
-    await touchProj(); await saveComp(); openPick(c);
+    await touchProj(); await saveComp();
+    if (explorer) { /* fica na tela de fotos */ } else if (screen === 'folder' && curComp === c) renderFolder(); else openPick(c);
     const missing = assignments.filter(x => x.side === 'U').length;
     const pulo = added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram (${added.skipped[0]}${added.space ? '; ' + added.space : ''})` : '';
     setStatus(`${added.length} de ${files.length} fotos importadas` + (added.stopped ? ' · importação parada por você' : '') + pulo + (missing ? ` · ${missing} para classificar` : added.length ? ' · separadas pela data de captura' : ''), false);
@@ -3783,7 +4005,8 @@ $('filePool').onchange = async e => {
     }
     if (missing) {
       $('importProgress').close();
-      await openExplorer('photos', c, {view:'auto',scope:'comp',onlyIds:added.map(s=>s.id)});
+      if (!explorer || explorer.comp !== c) await openExplorer('photos', c, {view:'auto',scope:'comp',onlyIds:added.map(s=>s.id)});
+      explorer.scope = 'comp';
       explorer.view = 'auto';
       explorer.onlyIds = added.map(s => s.id);
       explorer.notice = 'Fotos novas separadas por data, em grupo do antes e grupo do depois. Toque em Antes ou Depois no grupo que quer usar, ou em Autoclassificar tudo.';
@@ -3880,11 +4103,13 @@ async function renderExplorer() {
   // Caio 19/11 21:36: a tela principal é a de grupos por data; foto por foto fica na aba de reclassificar
   if (!grouped) ex.view = 'grid'; else if (!ex.view) ex.view = 'auto';
   const auto = grouped && ex.view === 'auto';
-  $('exTitle').textContent = grouped ? (ex.scope === 'patient' ? 'Fotos do paciente' : 'Fotos do projeto') : ({patients:'Pacientes',projects:'Projetos por data',photos:'Fotos importadas',angles:'Ângulos salvos'})[ex.kind];
+  $('exTitle').textContent = grouped ? (ex.scope === 'patient' ? 'Fotos do paciente' : 'Fotos do projeto') : ({patients:'Pacientes',projects:'Projetos por data',photos:'Fotos do paciente',angles:'Montagens do projeto'})[ex.kind];
   $('exDownload').textContent = ['photos','angles'].includes(ex.kind) ? 'Salvar na galeria' : 'Baixar backups';
   $('exDescription').textContent = photos ? (auto ? 'Cada data vem separada em grupo do antes e grupo do depois. Toque em Antes ou Depois no grupo que quer usar; dá para juntar o antes de uma data com o depois de outra.' : 'Toque para marcar. Para marcar várias, arraste o dedo para o lado e depois desça, como na galeria.') : ex.kind === 'angles' ? 'Selecione as montagens. No iPhone, toque em Salvar na galeria e depois em Salvar imagens.' : 'Marque os itens para baixar backups ou deletar.';
   if (ex.notice) $('exDescription').textContent = ex.notice;
   $('exTabs').hidden = !grouped;
+  $('exAdd').hidden = !photos; $('exAdd').textContent = grouped && ex.scope !== 'patient' ? '＋ Fotos no projeto' : '＋ Fotos no paciente';
+  $('exSelMode').hidden = !(photos || ex.kind === 'angles');
   $('exTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ex.view));
   const nP = Pj ? Pj.shots.length : 0, nC = grouped ? projectPhotos(ex.comp).length : 0;
   $('exScope').hidden = !grouped || (nP <= nC && ex.scope !== 'patient');
@@ -3949,7 +4174,7 @@ function paintTiles(ex) {
 }
 // seleção como na galeria: toque marca; arrastar para o lado começa a marcar e, descendo, marca o intervalo; perto das bordas a tela rola sozinha
 (() => {
-  const grid = $('exGrid'), scroller = $('explorer'); let st = null, raf = 0, pt = null;
+  const grid = $('exGrid'), scroller = $('exScroll'); let st = null, raf = 0, pt = null;
   const tileAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.exTile') : null; };
   function apply(t) {
     if (!t || !st || !explorer) return;
@@ -3989,7 +4214,7 @@ function paintTiles(ex) {
   grid.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('.exTile'); if (!t || !explorer || !(e.key === ' ' || e.key === 'Enter')) return; e.preventDefault();
     const id = t.dataset.id; if (explorer.selected.has(id)) explorer.selected.delete(id); else explorer.selected.add(id); paintTiles(explorer); });
 })();
-$('exTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (!explorer || explorerBusy) return; explorer.view = b.dataset.v; explorer.notice = ''; explorer.selected.clear(); renderExplorer(); $('explorer').scrollTop = 0; });
+$('exTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (!explorer || explorerBusy) return; explorer.view = b.dataset.v; explorer.notice = ''; explorer.selected.clear(); renderExplorer(); $('exScroll').scrollTop = 0; });
 $('exScope').querySelectorAll('button').forEach(b => b.onclick = () => { if (!explorer || explorerBusy) return; explorer.scope = b.dataset.s; explorer.filter = ''; explorer.onlyIds = null; explorer.notice = ''; explorer.selected.clear(); renderExplorer(); });
 $('exGo').onclick = () => { if (explorer && !explorerBusy) closeExplorer(); };
 $('exMore').onclick = () => {
@@ -4003,7 +4228,7 @@ $('exMore').onclick = () => {
 };
 function renderSessions(ex) {
   const box = $('exSessions'); box.replaceChildren();
-  $('exClose').textContent = ex.kind === 'photos' && ex.comp ? 'Montagem' : '‹ Voltar';
+  $('exClose').textContent = '‹ Voltar';
   if (ex.kind !== 'photos') return;
   if (ex.onlyIds) exButton(ex.comp ? 'Mostrar todas as fotos' : 'Mostrar todas', () => { ex.onlyIds = null; ex.filter = ''; ex.notice = ''; ex.selected.clear(); renderExplorer(); }, box, 'small');
   if (!ex.comp || ex.view !== 'auto') return;
@@ -4032,7 +4257,7 @@ function renderSessions(ex) {
         const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn'; bt.textContent = label; bt.disabled = explorerBusy;
         if (side !== 'see') bt.setAttribute('aria-pressed', side === 'U' ? now === 'U' || now === 'X' : now === side);
         bt.onclick = () => {
-          if (side === 'see') { ex.view = 'grid'; ex.onlyIds = part.ids.slice(); ex.filter = ''; ex.selected.clear(); ex.notice = 'Fotos do grupo ' + ROLE[part.role].toLowerCase() + ' de ' + dayName(d.day) + '. Marque as que quer mover e toque em Antes, Depois ou Classificar.'; renderExplorer(); $('explorer').scrollTop = 0; return; }
+          if (side === 'see') { ex.view = 'grid'; ex.onlyIds = part.ids.slice(); ex.filter = ''; ex.selected.clear(); ex.notice = 'Fotos do grupo ' + ROLE[part.role].toLowerCase() + ' de ' + dayName(d.day) + '. Marque as que quer mover e toque em Antes, Depois ou Classificar.'; renderExplorer(); $('exScroll').scrollTop = 0; return; }
           // tocar de novo no lado já escolhido desfaz
           applyGroups([{ids:part.ids, side: side !== 'U' && now === side ? 'U' : side}]);
         };
@@ -4046,6 +4271,7 @@ function renderSessions(ex) {
 function exCounts() {
   if (!explorer) return;
   $('exCount').textContent = `${explorer.selected.size} selecionado${explorer.selected.size === 1 ? '' : 's'}`;
+  { const ex = explorer, vis = ex.visible || []; $('exSelMode').textContent = ex.comp && ex.kind === 'photos' && ex.view === 'auto' ? 'Selecionar' : vis.length && vis.every(r => ex.selected.has(r.id)) ? 'Desmarcar' : 'Marcar todas'; }
   ['exModes','exDownload','exDelete','exBefore','exAfter','exUnknown','exUse','exMore'].forEach(id => $(id).disabled = explorerBusy || !explorer.selected.size);
   $('exGo').disabled = explorerBusy || !explorer.comp || !(explorer.comp.A || []).length || !(explorer.comp.D || []).length;
   $('exAll').disabled = explorerBusy; $('exClear').disabled = explorerBusy; $('exClose').disabled = explorerBusy; $('exFilter').disabled = explorerBusy;
