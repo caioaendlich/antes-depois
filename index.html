@@ -272,7 +272,7 @@ html,body{overflow-x:clip}
 <style>
 /* ===== Caio 06/12/2026 12:29: layout enxuto. Botões em grade sem sobra de linha, nada de texto explicativo,
    topo mínimo na edição para a montagem ocupar a tela, ferramentas da foto na rolagem ===== */
-.row2,.row3,.row4{display:grid;gap:8px;min-width:0}.row2{grid-template-columns:repeat(2,minmax(0,1fr))}.row3{grid-template-columns:repeat(3,minmax(0,1fr))}.row4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.row2,.row3,.row4{display:flex;gap:8px;min-width:0}.row2>*,.row3>*,.row4>*{flex:1 1 0;min-width:0}
 .row2>.btn,.row3>.btn,.row4>.btn,.tools>.btn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px;padding-right:6px}
 .row2>[hidden],.row3>[hidden],.row4>[hidden]{display:none!important}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
@@ -377,7 +377,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <button class="btn" id="importPool" type="button" hidden>Importar fotos</button>
       <button class="btn small" id="usePatient" type="button" hidden>Escolher do álbum do paciente</button>
       <canvas id="cv" width="1080" height="1920" aria-label="Prévia da imagem (mostrando o miolo 4:5; salva em 9:16)"></canvas>
-      <button class="vbtn" id="vtog" type="button">Ver 9:16 inteiro</button>
+      <button class="vbtn" id="vtog" type="button">9:16</button>
       <div class="side-hint" id="hint">Arraste para mover · pinça para zoom e giro</div>
       <div class="halves" id="halves" hidden>
         <div class="half"><span class="htag">Antes</span><button class="plus" id="plusA" type="button" aria-label="Escolher fotos de antes no álbum">+</button><button class="hcam" id="camHA" type="button">Fotografar antes</button></div>
@@ -432,7 +432,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
         <label class="sl">Altura <input type="range" id="posY" min="-350" max="350" value="0"><output id="posYV">0</output></label>
         <label class="sl">Pincel <input type="range" id="brush" min="8" max="140" value="44"><output id="brushV">44</output></label>
       </div>
-      <div class="row4"><button class="btn small" id="match">Igualar zoom</button><button class="btn small" id="reset">Reenquadrar</button><button class="btn small" id="undoBrush">↶ Pincel</button><button class="btn small" id="redoBrush">↷ Pincel</button></div>
+      <div class="row4"><button class="btn small" id="match">Igualar</button><button class="btn small" id="reset">Recentrar</button><button class="btn small" id="undoBrush">↶ Desfazer</button><button class="btn small" id="redoBrush">↷ Refazer</button></div>
       <div hidden><div class="seg"><button id="toolMove" aria-pressed="true">Mover</button><button id="toolAdd" aria-pressed="false">Restaurar</button><button id="toolDel" aria-pressed="false">Apagar</button></div><button id="refineCut" type="button">x</button><input type="range" id="edge" min="0" max="100" value="100"><output id="edgeV">100</output></div>
     </div>
 
@@ -653,8 +653,8 @@ const protoLine = () => opts.proto ? ((opts.lines || {})[opts.proto] ?? PROTO_LI
 function drawTexts(g, tone, P) {   // P: { nameY, titleY, lineY, handY }
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (opts.title && opts.titleTxt.trim() && P.nameY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 33); spaced(g, opts.titleTxt.trim().toUpperCase(), W / 2, P.nameY, 10); }
-  const pt = protoTitle(); if (pt && P.titleY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 50); let sp = 15, w0 = 0; spaced(g, pt, W / 2, P.titleY, sp);
-    g.fillStyle = tone.soft; g.fillRect(W / 2 - 30, P.titleY + 40, 60, 1.5); }
+  const pt = protoTitle(); if (pt && P.titleY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 50); spaced(g, pt, W / 2, P.titleY, 15);
+  }
   const ln = protoLine().trim(); if (ln && P.lineY != null) { g.fillStyle = tone.soft2; g.font = txtFont(300, 22); spaced(g, ln.toUpperCase(), W / 2, P.lineY, 6); }
   if (opts.hand && opts.handTxt.trim() && P.handY != null) { g.fillStyle = tone.soft2; g.font = txtFont(400, 26); g.fillText(opts.handTxt.trim(), W / 2, P.handY); }
   g.restore();
@@ -1359,7 +1359,7 @@ function drawDisplay(g) {
         g.translate(x + w / 2, y + h / 2); g.rotate(rot + (1 - cubO(bxIn)) * .06 * (i ? -1 : 1)); g.scale(sk, sk); g.translate(-zx, -zy); g.imageSmoothingQuality = 'high';
         for (const L of [skinOf(item, rtOf(item, item.rc || item.src, true)), item.headwear && item._hwLayer]) if (L) g.drawImage(L, 0, 0, item.w, item.h); g.restore(); }
       g.restore(); g.strokeStyle = tone.frame; g.lineWidth = 2; g.strokeRect(bx2, by2, bw, bh);
-      if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; label(title, x + w / 2, y + h + 24 + 10 * (1 - la), 20); } }
+      if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; label(title, x + w / 2, y + h + 24 + 10 * (1 - la), 20, lumOf(bgAt((y + h + 24) / H)) < .58 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)'); } }
     g.restore();
   }
   drawTexts(g, tone, { nameY: 102, titleY: 164, lineY: 1795, handY: 1848 });
@@ -2713,7 +2713,7 @@ $('saveAnim').onclick = async () => {
   const mime = (rec.mimeType || type || 'video/webm').split(';')[0], ext = mime.includes('mp4') ? 'mp4' : 'webm';
   entregarAnim(new Blob(chunks, { type: mime }), mime, ext);
 };
-$('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? 'Ver ampliado 4:5' : 'Ver 9:16 inteiro'; };
+$('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? '4:5' : '9:16'; };
 
 
 document.addEventListener('gesturestart', e => { if (!(e.target.closest && e.target.closest('#view'))) e.preventDefault(); }, { passive: false });
