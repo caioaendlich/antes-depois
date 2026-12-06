@@ -291,7 +291,7 @@ html,body{overflow-x:clip}
 #projectActions{gap:8px;margin:6px 0}
 .controls{gap:10px}
 #pelePanel,#hwPanel,#cutPanel{display:grid;gap:8px}#pelePanel[hidden],#hwPanel[hidden],#cutPanel[hidden]{display:none}
-#hwPanel{grid-template-columns:repeat(4,auto) 1fr;align-items:center;justify-items:start}#hwPanel>.seg{grid-column:1/-1}#hwPanel>label{grid-column:1/-1;display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:13px;width:100%}
+#hwPanel{background:none;border:0;padding:0}.hwTop{display:flex;gap:10px;align-items:center}.hwTop .seg{flex:1}#hwPanel>label.sl{display:grid}#hwPanel>label[hidden]{display:none!important}
 #hwPanel .sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.3);padding:0}#hwPanel .sw[aria-pressed="true"]{border-color:#fff}
 #hwPanel .sw.keep{width:auto;border-radius:9px;padding:6px 10px;background:var(--panel);color:var(--fg);font:inherit;font-size:12.5px;border:1px solid var(--line)}
 #hwPanel .mini{grid-column:1/-1;font-size:12px;color:var(--muted)}#hwPanel .mini:empty{display:none}
@@ -444,18 +444,17 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
         <label class="sl">Cor <input type="range" id="skSat" min="-50" max="50" value="0" aria-label="Saturação da pele"><output id="skSatV">0</output></label>
         <label class="sl">Luz <input type="range" id="skLum" min="-40" max="40" value="0" aria-label="Brilho da pele"><output id="skLumV">0</output></label>
         <div class="row3"><button class="btn small" id="skMatch" type="button">Igualar ao outro</button><button class="btn small" id="rtAuto" type="button">✦ Autolimpeza</button><button class="btn small" id="skReset" type="button">Zerar</button></div>
-        <div class="duo"><label class="sl">Ponto <input type="range" id="rtSize" min="6" max="60" value="18" aria-label="Tamanho do retoque"><output id="rtInfo">0</output></label><div class="row2"><button class="btn small" id="rtUndo" type="button">↶ Ponto</button><button class="btn small" id="rtClear" type="button">Tirar pontos</button></div></div>
+        <div class="duo"><label class="sl">Ponto <input type="range" id="rtSize" min="6" max="60" value="18" aria-label="Tamanho do retoque"><output id="rtInfo">0</output></label><div class="row2"><button class="btn small" id="rtUndo" type="button">↶ Ponto</button><button class="btn small" id="rtClear" type="button">Limpar</button></div></div>
       </div>
       <div id="hwPanel" hidden>
           <span id="hwInfo" class="mini"></span>
-          <div class="seg sm" role="group" aria-label="Peça"><button data-hk="faixa" aria-pressed="false" type="button">Faixa</button><button data-hk="touca" aria-pressed="false" type="button">Touca</button></div>
-          <button class="sw" data-ht="preto" style="background:#141414" aria-label="Preto" type="button"></button>
-          <button class="sw" data-ht="creme" style="background:#ece8e3" aria-label="Creme" type="button"></button>
-          <button class="sw" data-ht="marinho" style="background:#1f2a44" aria-label="Azul-marinho" type="button"></button>
-          <label>Borda <input type="range" id="hwOff" min="-12" max="12" value="0"></label>
-          <label id="hwBwL">Largura <input type="range" id="hwBw" min="8" max="30" value="14"></label>
-          <button class="sw keep" id="hwBoth" type="button">Nas duas fotos</button>
-          <button class="sw keep" id="hwReset" type="button">Tirar</button>
+          <div class="hwTop"><div class="seg sm" role="group" aria-label="Peça"><button data-hk="faixa" aria-pressed="false" type="button">Faixa</button><button data-hk="touca" aria-pressed="false" type="button">Touca</button></div>
+          <button class="sw" data-ht="preto" style="background:#222225" aria-label="Preto" type="button"></button>
+          <button class="sw" data-ht="creme" style="background:#d6cdbc" aria-label="Creme" type="button"></button>
+          <button class="sw" data-ht="marinho" style="background:#24304c" aria-label="Azul-marinho" type="button"></button></div>
+          <label class="sl">Altura <input type="range" id="hwOff" min="-12" max="12" value="0"><span></span></label>
+          <label class="sl" id="hwBwL">Largura <input type="range" id="hwBw" min="8" max="30" value="14"><span></span></label>
+          <div class="row2"><button class="btn small" id="hwBoth" type="button">Nas duas fotos</button><button class="btn small" id="hwReset" type="button">Tirar</button></div>
         </div>
       <div id="cutPanel" hidden>
           <span id="cutInfo" hidden></span>
@@ -527,7 +526,8 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   <div class="gearGrid">
     <label class="check"><input type="checkbox" id="titleOn" checked> Nome no topo</label><input type="text" id="titleTxt" value="DR. CAIO ENDLICH" aria-label="Nome no topo" maxlength="40">
     <label class="check"><input type="checkbox" id="hand" checked> Assinatura</label><input type="text" id="handTxt" value="@caioendlich.md" aria-label="Texto da assinatura" maxlength="40">
-    <label class="check"><input type="checkbox" id="labels" checked> ANTES e DEPOIS</label><select id="fontSel" aria-label="Fonte"></select>
+    <label class="check"><input type="checkbox" id="labels" checked> Antes e Depois</label><span></span>
+    <label class="check">Fonte</label><select id="fontSel" aria-label="Fonte"></select>
     <label class="check">Frase do protocolo</label><input type="text" id="lineTxt" aria-label="Frase do protocolo" maxlength="60">
   </div>
   <button class="btn primary" id="gearClose" type="button">Pronto</button>
