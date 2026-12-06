@@ -294,7 +294,7 @@ html,body{overflow-x:clip}
 <section id="proj" class="scr" hidden>
   <input type="text" class="pname" id="pName" aria-label="Nome do paciente" maxlength="60" autocomplete="off">
   <button class="btn primary big" id="pNew" type="button">+ Novo projeto por data</button>
-  <div class="tools"><button class="btn small primary" id="pAdd" type="button">＋ Adicionar fotos</button><button class="btn small" id="managePhotos">Fotos do paciente</button><button class="btn small" id="manageProjects">Selecionar projetos</button></div>
+  <div class="tools"><button class="btn small primary" id="pAdd" type="button">＋ Adicionar fotos</button><button class="btn small" id="managePhotos">Álbum do paciente</button><button class="btn small" id="manageProjects">Selecionar projetos</button></div>
   <div class="clist" id="pComps"></div>
   <div class="pmore">
     <span class="lbl">Paciente</span>
@@ -309,7 +309,7 @@ html,body{overflow-x:clip}
 <section id="projectFolder" class="scr" hidden>
   <div class="folderHead"><h2 id="folderTitle"></h2><button class="btn small" id="folderModes">Criar modos</button><button class="btn small" id="folderSelect">Selecionar</button></div>
   <div class="angleGrid" id="folderAngles"></div>
-  <div class="tools" id="folderAlbum"><button class="btn small primary" id="folderAdd" type="button">＋ Adicionar fotos</button><button class="btn small" id="folderPhotos">Fotos do projeto</button><button class="btn small" id="folderPatient" type="button">Fotos do paciente</button><span class="note" id="folderPoolCount"></span></div>
+  <div class="tools" id="folderAlbum"><button class="btn small primary" id="folderAdd" type="button">＋ Adicionar fotos</button><button class="btn small" id="folderPhotos" hidden>Fotos do projeto</button><button class="btn small" id="folderPatient" type="button">Fotos do paciente</button><span class="note" id="folderPoolCount"></span></div>
 </section>
 
 
@@ -324,7 +324,7 @@ html,body{overflow-x:clip}
     </div>
     <div class="view" id="view">
       <button class="btn" id="importPool" type="button" hidden>Importar fotos</button>
-      <button class="btn small" id="usePatient" type="button" hidden>Usar fotos do paciente</button>
+      <button class="btn small" id="usePatient" type="button" hidden>Escolher do álbum do paciente</button>
       <canvas id="cv" width="1080" height="1920" aria-label="Prévia da imagem (mostrando o miolo 4:5; salva em 9:16)"></canvas>
       <button class="vbtn" id="vtog" type="button">Ver 9:16 inteiro</button>
       <div class="side-hint" id="hint">Arraste para mover · pinça para zoom e giro</div>
@@ -392,9 +392,9 @@ html,body{overflow-x:clip}
       <p class="note" id="angleSaveHelp">Salvar ângulo guarda esta montagem no projeto. Para levar a imagem ao Fotos, use Salvar na galeria.</p>
       <div class="flex" id="cutRecovery" hidden><button class="btn" id="retryCut">Tentar recorte novamente</button><button class="btn" id="useOriginal">Continuar com fundo original</button></div>
 
-      <div class="flex"><button class="btn" id="poolManage">Organizar fotos</button><button class="btn" id="patientPhotos" type="button" hidden>Fotos do paciente</button><button class="btn" id="savedAngles">Montagens do projeto</button><button class="btn" id="importMore" type="button" hidden>＋ Adicionar fotos</button></div>
+      <div class="flex"><button class="btn" id="poolManage">Álbum do paciente</button><button class="btn" id="patientPhotos" type="button" hidden>Fotos do paciente</button><button class="btn" id="savedAngles">Montagens do projeto</button><button class="btn" id="importMore" type="button" hidden>＋ Adicionar fotos</button></div>
       <p class="note" id="poolInfo" aria-live="polite"></p>
-      <p class="note">As fotos importadas ficam guardadas no paciente. Em Fotos do paciente dá para usar em qualquer projeto, sem importar de novo.</p>
+      <p class="note">Cada paciente tem um álbum só. Os projetos usam as fotos do álbum, sem cópia: o que entra aqui vai para o álbum, e no álbum você marca Antes e Depois deste projeto.</p>
     </div>
     <div class="pair">
     <div class="row">
@@ -522,7 +522,7 @@ html,body{overflow-x:clip}
 <div class="exContent">
 <div class="exTop" id="exTop"><div class="exHead"><button class="btn" id="exClose">‹ Voltar</button><h2 id="exTitle"></h2><button class="btn small primary" id="exAdd" type="button" hidden>＋ Adicionar</button><button class="btn small" id="exSelMode" type="button" hidden>Selecionar</button></div>
 <div class="exSeg" id="exTabs" hidden><button type="button" data-v="auto">Por data</button><button type="button" data-v="grid">Uma a uma</button></div>
-<div class="exSeg" id="exScope" hidden><button type="button" data-s="comp"></button><button type="button" data-s="patient"></button></div>
+<div class="exSeg" id="exScope" hidden style="flex-direction:row-reverse"><button type="button" data-s="comp"></button><button type="button" data-s="patient"></button></div>
 <select id="exFilter" aria-label="Filtrar fotos por data ou grupo"></select></div>
 <div class="exScroll" id="exScroll"><p class="note" id="exDescription"></p>
 <div id="exSessions"></div><div class="exGrid" id="exGrid"></div></div>
@@ -561,7 +561,7 @@ function photoContext(canvas) {
 const cv = $('cv'), ctx = photoContext(cv);
 
 const items = { A: [], D: [] };
-window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, openExplorer, openFolder });   // inspeção nos testes automáticos (Claude, 03/12/2026)
+window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, openExplorer, openFolder, Pj, dupGroups, mergeDupes });   // inspeção nos testes automáticos (Claude, 03/12/2026)
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
@@ -3104,8 +3104,30 @@ let importStop = false;
 const withTimeout = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + ' passou de ' + Math.round(ms / 1000) + ' s')), ms); })]).finally(() => clearTimeout(t)); };
 function importLog(entry) { try { const L = JSON.parse(localStorage.getItem('prisma.importLog') || '[]'); L.unshift({ t: new Date().toISOString(), ...entry }); localStorage.setItem('prisma.importLog', JSON.stringify(L.slice(0, 20))); } catch (_) {} }
 async function storageNote() { try { const e = await navigator.storage?.estimate?.(); if (!e || !e.quota) return ''; const free = (e.quota - e.usage) / 1048576; return Math.round(e.usage / 1048576) + ' MB usados, ' + Math.round(free) + ' MB livres para o Prisma'; } catch (_) { return ''; } }
+// mesma foto: mesmo nome de arquivo e mesmo tamanho em pixels, e mesma hora de captura (ou, sem data, o mesmo peso do arquivo)
+function sameShot(a, b) {
+  if (!a || !b || a === b || !a.originalName || a.originalName !== b.originalName || a.w !== b.w || a.h !== b.h) return false;
+  if (a.capturedAt && b.capturedAt) return String(a.capturedAt) === String(b.capturedAt) && (a.captureSubsecond || '') === (b.captureSubsecond || '');
+  return !!(a.blob && b.blob && a.blob.size === b.blob.size);
+}
+function dupGroups() { const out = [], seen = new Set(), L = Pj.shots.slice().sort((x, y) => (x.t || 0) - (y.t || 0));
+  for (const a of L) { if (seen.has(a.id)) continue; const g = L.filter(b => b !== a && !seen.has(b.id) && sameShot(a, b)); if (g.length) { g.forEach(b => seen.add(b.id)); out.push([a, ...g]); } seen.add(a.id); }
+  return out; }
+// junta as cópias que já existem: fica a mais antiga, e projetos, montagens salvas e rascunhos passam a apontar para ela
+async function mergeDupes() {
+  const groups = dupGroups(); if (!groups.length) return 0; const map = {};
+  for (const [keep, ...rest] of groups) for (const d of rest) { map[d.id] = keep.id; if (!keep.pyr && d.pyr) { keep.pyr = d.pyr; keep.pyrVersion = d.pyrVersion; } if (!keep.of && d.of) keep.of = d.of; if (keep.kind === 'U' && d.kind !== 'U') keep.kind = d.kind; }
+  const m = id => map[id] || id, uniq = a => [...new Set((a || []).map(m))];
+  const fixEdit = e => { if (!e) return e; for (const k of ['A', 'D']) if (e[k] && e[k].id) e[k].id = m(e[k].id); return e; };
+  const fixDraft = a => { if (!a) return; if (a.selA) a.selA = m(a.selA); if (a.selD) a.selD = m(a.selD); fixEdit(a.edit); };
+  for (const c of Pj.rec.comps || []) { for (const k of ['A', 'D', 'U']) c[k] = uniq(c[k]); c.U = c.U.filter(id => !c.A.includes(id) && !c.D.includes(id)); c.D = c.D.filter(id => !c.A.includes(id));
+    fixDraft(c); (c.angles || []).forEach(fixDraft); Object.values(c.drafts || {}).forEach(fixDraft); }
+  Pj.shots.forEach(x => { if (x.of) x.of = m(x.of); });
+  const removed = Object.keys(map); Pj.shots = Pj.shots.filter(x => !map[x.id]);
+  await commitProject(removed); return removed.length;
+}
 async function importToProject(files, kind, startA) {
-  const pool = kind === 'D' && !startA, added = [], skipped = [], N = files.length, t0 = Date.now();
+  const pool = kind === 'D' && !startA, added = [], reused = [], skipped = [], N = files.length, t0 = Date.now();
   importStop = false; const stopBtn = $('stopImport'); if (stopBtn) stopBtn.hidden = false;
   const skip = (name, err) => { skipped.push((name || 'foto') + ': ' + ((err && err.message) || err)); console.warn('importação', name, err); };
   // 1) originais para o banco do aparelho (a foto deixa de depender do seletor do iPhone)
@@ -3147,6 +3169,8 @@ async function importToProject(files, kind, startA) {
       freeCanvas(pv.canvas);
       const { file: unusedFile, name: unusedName, ...capture } = entry;
       const rec = { id: sv.id, pid: Pj.rec.id, kind, blob: sv.blob, w, h, ...capture, originalName: sv.name, prev: pv.prev, thumb: pv.thumb, t: Date.now() + n, yaw: null };
+      // Caio 06/12/2026 08:59: um álbum só. A mesma foto importada de novo não vira cópia: usa a que já está no álbum
+      { const dup = Pj.shots.find(x => sameShot(x, rec)) || added.find(x => sameShot(x, rec)); if (dup) { if (!reused.includes(dup)) reused.push(dup); continue; } }
       if (kind === 'A') rec.pose = poseOf(rec.yaw);
       else if (pool) { rec.pose = poseOf(rec.yaw); rec.of = null; }
       else { rec.pose = a.pose; rec.of = a.id; const old = depOf(a); if (old) { old.of = null; await DB.put('shots', old); } }
@@ -3163,7 +3187,7 @@ async function importToProject(files, kind, startA) {
   await touchProj();
   const space = skipped.length ? await storageNote() : '';
   importLog({ pedidas: N, importadas: added.length, puladas: skipped, parou: stopped, segundos: Math.round((Date.now() - t0) / 1000), espaco: space, ua: navigator.userAgent });
-  added.skipped = skipped; added.stopped = stopped; added.space = space;
+  added.skipped = skipped; added.stopped = stopped; added.space = space; added.reused = reused;
   setStatus('Pronto', false);
   detectLater(added);
   return added;
@@ -3768,7 +3792,7 @@ function angleUI() {
   $('importMore').hidden = !curComp || screen !== 'edit' || !hasPhotos;
   // Caio 17/11 04:34: projeto novo pode começar com as fotos que o paciente já tem (de outros projetos), sem importar de novo
   $('usePatient').hidden = $('importPool').hidden || !Pj || !Pj.shots.length;
-  $('patientPhotos').hidden = !curComp || screen !== 'edit' || !Pj || !Pj.shots.length;
+  $('patientPhotos').hidden = true;   // um botão só: Álbum do paciente
   $('workflow').hidden = !curComp || screen !== 'edit';
   $('projectActions').hidden = !curComp || screen !== 'edit';
   if (!curComp) return;
@@ -3793,8 +3817,8 @@ function renderFolder() {
   const c = curComp, angles = c.angles || [], box = $('folderAngles');
   $('folderTitle').textContent = 'Projeto ' + dateLabel(c);
   $('folderSelect').hidden = !angles.length; $('folderModes').hidden = !angles.length;
-  $('folderAlbum').hidden = false; $('folderPhotos').hidden = !projectPhotos(c).length; $('folderPatient').hidden = !Pj.shots.length;
-  $('folderPoolCount').textContent = projectPhotos(c).length ? projectPhotos(c).length + ' fotos no projeto' : 'Projeto sem fotos ainda';
+  $('folderAlbum').hidden = false; $('folderPhotos').hidden = true; $('folderPatient').hidden = !Pj.shots.length; $('folderPatient').textContent = 'Álbum do paciente';
+  $('folderPoolCount').textContent = projectPhotos(c).length ? 'Este projeto usa ' + projectPhotos(c).length + ' de ' + Pj.shots.length + ' fotos do álbum' : 'Projeto sem fotos ainda';
   box.replaceChildren();
   angles.forEach(a => {
     const tile = document.createElement('div'); tile.className = 'angleTile';
@@ -3951,7 +3975,7 @@ function addPhotos(target) { if (!Pj) return; importTarget = target; awaitingPho
 $('pAdd').onclick = () => addPhotos('patient');
 $('folderAdd').onclick = () => addPhotos(curComp);
 $('folderPatient').onclick = () => { if (curComp) openExplorer('photos', curComp, { scope: 'patient', view: 'auto' }); };
-$('exAdd').onclick = () => { const ex = explorer; if (!ex) return; addPhotos(ex.comp && ex.scope !== 'patient' ? ex.comp : 'patient'); };
+$('exAdd').onclick = () => { const ex = explorer; if (!ex) return; addPhotos(ex.comp || 'patient'); };   // sempre para o álbum; aberto de um projeto, o projeto já passa a usar
 $('exSelMode').onclick = () => { const ex = explorer; if (!ex || explorerBusy) return;
   if (ex.view === 'auto' && ex.comp) { ex.view = 'grid'; ex.notice = ''; ex.selected.clear(); renderExplorer(); $('exScroll').scrollTop = 0; return; }
   const all = ex.visible && ex.visible.length && ex.visible.every(r => ex.selected.has(r.id)); if (all) ex.selected.clear(); else ex.visible.forEach(r => ex.selected.add(r.id));
@@ -3978,24 +4002,27 @@ $('filePool').onchange = async e => {
     if (screen === 'edit') rememberDraft();
     const hadPhotos = c ? projectPhotos(c).length > 0 : true;
     const added = await importToProject(files, 'A', null);
+    const reused = added.reused || [], ja = reused.length ? ` · ${reused.length} já ${reused.length === 1 ? 'estava' : 'estavam'} no álbum (não ${reused.length === 1 ? 'duplicou' : 'duplicaram'})` : '';
     if (!c) {   // só no álbum do paciente
       for (const s of added) { s.kind = 'U'; s.of = null; await DB.put('shots', s); }
       await touchProj();
-      setStatus(`${added.length} de ${files.length} fotos no álbum do paciente` + (added.stopped ? ' · importação parada por você' : '') + (added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram` : ''), false);
-      if (explorer) { explorer.notice = added.length + ' fotos novas no álbum do paciente. Para usar num projeto, abra o projeto e toque em Fotos do paciente.'; await renderExplorer(); } else if (screen === 'proj') renderProj();
+      setStatus(`${added.length} de ${files.length} fotos novas no álbum` + ja + (added.stopped ? ' · importação parada por você' : '') + (added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram` : ''), false);
+      if (explorer) { explorer.notice = added.length + ' fotos novas no álbum' + ja + '. Os projetos usam as fotos daqui: abra o projeto, toque em Álbum do paciente e marque Antes ou Depois.'; await renderExplorer(); } else if (screen === 'proj') renderProj();
       if (added.skipped && added.skipped.length) { $('importProgress').close(); await new Promise(res => overlay(null, 'Não entraram (corrompidas ou travaram ao abrir):\n' + added.skipped.map(x => '• ' + x).join('\n'), [['Ok', () => res(), 'primary']])); closeOut(); }
       return;
     }
-    const assignments = hadPhotos ? added.map(s => ({id:s.id,side:'U'})) : PhotoDates.split(added);
+    // dentro do projeto: a foto entra no álbum e o projeto passa a usá-la; a que já estava no álbum só é ligada ao projeto
+    const inC = new Set(projectPhotos(c).map(s => s.id)), novas = added.concat(reused.filter(s => !inC.has(s.id)));
+    const assignments = hadPhotos ? novas.map(s => ({id:s.id,side:'U'})) : PhotoDates.split(novas);
     c.U ||= [];
     for (const a of assignments) {
-      const s = shotById(a.id); s.kind = a.side; s.of = null; c[a.side].push(a.id); await DB.put('shots', s);
+      const s = shotById(a.id); if (!reused.includes(s)) { s.kind = a.side; s.of = null; } if (!c[a.side].includes(a.id)) c[a.side].push(a.id); await DB.put('shots', s);
     }
     await touchProj(); await saveComp();
     if (explorer) { /* fica na tela de fotos */ } else if (screen === 'folder' && curComp === c) renderFolder(); else openPick(c);
     const missing = assignments.filter(x => x.side === 'U').length;
     const pulo = added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram (${added.skipped[0]}${added.space ? '; ' + added.space : ''})` : '';
-    setStatus(`${added.length} de ${files.length} fotos importadas` + (added.stopped ? ' · importação parada por você' : '') + pulo + (missing ? ` · ${missing} para classificar` : added.length ? ' · separadas pela data de captura' : ''), false);
+    setStatus(`${added.length} de ${files.length} fotos novas no álbum e no projeto` + ja + (added.stopped ? ' · importação parada por você' : '') + pulo + (missing ? ` · ${missing} para classificar` : added.length ? ' · separadas pela data de captura' : ''), false);
     if (added.skipped && added.skipped.length) {
       $('importProgress').close();
       const lista = added.skipped.map(x => '• ' + x).join('\n');
@@ -4005,10 +4032,10 @@ $('filePool').onchange = async e => {
     }
     if (missing) {
       $('importProgress').close();
-      if (!explorer || explorer.comp !== c) await openExplorer('photos', c, {view:'auto',scope:'comp',onlyIds:added.map(s=>s.id)});
-      explorer.scope = 'comp';
+      if (!explorer || explorer.comp !== c) await openExplorer('photos', c, {view:'auto',scope:'patient',onlyIds:novas.map(s=>s.id)});
+      explorer.scope = 'patient';
       explorer.view = 'auto';
-      explorer.onlyIds = added.map(s => s.id);
+      explorer.onlyIds = novas.map(s => s.id);
       explorer.notice = 'Fotos novas separadas por data, em grupo do antes e grupo do depois. Toque em Antes ou Depois no grupo que quer usar, ou em Autoclassificar tudo.';
       await renderExplorer();
     }
@@ -4029,7 +4056,7 @@ $('exUse').onclick = async () => {
   if (missing) { const ids = assignments.filter(x => x.side === 'U').map(x => x.id); await openExplorer('photos', c, { view: 'auto', scope: 'comp', onlyIds: ids });
     explorer.notice = 'Toque em Antes ou Depois no grupo que quer usar, ou em Autoclassificar tudo.'; await renderExplorer(); }
 };
-$('poolManage').onclick = () => { rememberDraft(); if (linked) openPick(curComp); openExplorer('photos', curComp, { view: 'auto' }); };
+$('poolManage').onclick = openPatientPhotos;
 $('patientPhotos').onclick = openPatientPhotos;
 $('savedAngles').onclick = () => openFolder(curComp);
 // Caio 03/12/2026 08:30: Salvar ângulo e Salvar na galeria lado a lado, em cima e embaixo da rolagem; Gerar animação nos dois lugares.
@@ -4091,7 +4118,7 @@ async function renderExplorer() {
   if (ex.kind === 'projects') rows = (Pj.rec.comps || []).map(c => ({id:c.id, title:'Projeto ' + dateLabel(c), note:`${projectPhotos(c).length} fotos · ${(c.angles || []).length} ângulos`, image:c.out, value:c}));
   if (photos) {
     // Caio 19/11: as fotos ficam no paciente; o projeto só escolhe quais usa. Escopo "paciente" mostra tudo que já foi importado.
-    if (grouped && !ex.scope) ex.scope = projectPhotos(ex.comp).length ? 'comp' : 'patient';
+    if (grouped && !ex.scope) ex.scope = 'patient';   // abre sempre no álbum; "Usadas neste projeto" é só um filtro
     const list = (grouped && ex.scope === 'comp' ? projectPhotos(ex.comp) : Pj.shots.slice()).sort(PhotoDates.compare);
     rows = list.map(s => { const side = grouped ? sideIn(ex.comp, s.id) : (['A','D'].includes(s.kind) ? s.kind : 'U');
       return {id:s.id, side, title:SIDE_NAME[side], note:s.captureDay ? dayName(s.captureDay) + ' · captura' : 'Data de captura indisponível', image:s.thumb, value:s}; });
@@ -4103,20 +4130,25 @@ async function renderExplorer() {
   // Caio 19/11 21:36: a tela principal é a de grupos por data; foto por foto fica na aba de reclassificar
   if (!grouped) ex.view = 'grid'; else if (!ex.view) ex.view = 'auto';
   const auto = grouped && ex.view === 'auto';
-  $('exTitle').textContent = grouped ? (ex.scope === 'patient' ? 'Fotos do paciente' : 'Fotos do projeto') : ({patients:'Pacientes',projects:'Projetos por data',photos:'Fotos do paciente',angles:'Montagens do projeto'})[ex.kind];
+  $('exTitle').textContent = ({patients:'Pacientes',projects:'Projetos por data',photos:'Álbum do paciente',angles:'Montagens do projeto'})[ex.kind];
   $('exDownload').textContent = ['photos','angles'].includes(ex.kind) ? 'Salvar na galeria' : 'Baixar backups';
   $('exDescription').textContent = photos ? (auto ? 'Cada data vem separada em grupo do antes e grupo do depois. Toque em Antes ou Depois no grupo que quer usar; dá para juntar o antes de uma data com o depois de outra.' : 'Toque para marcar. Para marcar várias, arraste o dedo para o lado e depois desça, como na galeria.') : ex.kind === 'angles' ? 'Selecione as montagens. No iPhone, toque em Salvar na galeria e depois em Salvar imagens.' : 'Marque os itens para baixar backups ou deletar.';
   if (ex.notice) $('exDescription').textContent = ex.notice;
   $('exTabs').hidden = !grouped;
-  $('exAdd').hidden = !photos; $('exAdd').textContent = grouped && ex.scope !== 'patient' ? '＋ Fotos no projeto' : '＋ Fotos no paciente';
+  $('exAdd').hidden = !photos; $('exAdd').textContent = '＋ Adicionar';
   $('exSelMode').hidden = !(photos || ex.kind === 'angles');
   $('exTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ex.view));
   const nP = Pj ? Pj.shots.length : 0, nC = grouped ? projectPhotos(ex.comp).length : 0;
-  $('exScope').hidden = !grouped || (nP <= nC && ex.scope !== 'patient');
-  if (grouped) { const [bc, bp] = $('exScope').querySelectorAll('button'); bc.textContent = `Deste projeto (${nC})`; bp.textContent = `Todas do paciente (${nP})`;
+  $('exScope').hidden = !grouped;
+  if (grouped) { const [bc, bp] = $('exScope').querySelectorAll('button'); bc.textContent = `Usadas neste projeto (${nC})`; bp.textContent = `Álbum inteiro (${nP})`;
     bc.setAttribute('aria-pressed', ex.scope === 'comp'); bp.setAttribute('aria-pressed', ex.scope === 'patient'); }
   $('exModes').hidden = ex.kind !== 'angles' || !!ex.useFor; $('exUse').hidden = !ex.useFor; $('exDelete').hidden = !!ex.useFor || photos; $('exDownload').hidden = photos; $('exMore').hidden = !photos;
   if (ex.useFor) $('exDescription').textContent = 'Fotos que este paciente já tem. Selecione as que quer usar neste projeto; antes e depois são separados pela data de captura.';
+  // cópias que entraram antes da v89 (a mesma foto importada duas vezes): um toque junta, e tudo passa a usar a que fica
+  if (photos && Pj) { const gd = dupGroups(), nd = gd.reduce((k, g) => k + g.length - 1, 0); if (nd) { const d = $('exDescription'), b = document.createElement('button');
+    b.className = 'btn small primary'; b.type = 'button'; b.style.marginTop = '8px'; b.textContent = 'Juntar ' + nd + (nd === 1 ? ' foto repetida' : ' fotos repetidas');
+    b.onclick = () => overlay(null, 'Achei ' + nd + (nd === 1 ? ' cópia' : ' cópias') + ' de fotos que já estão no álbum (mesmo arquivo importado de novo). Fica uma de cada; projetos, montagens salvas e rascunhos passam a usar a que fica. As cópias saem do aparelho e isso não dá para desfazer.', [['Juntar', async () => { closeOut(); const n = await mergeDupes(); explorer && explorer.selected.clear(); setStatus(n + (n === 1 ? ' cópia juntada' : ' cópias juntadas') + ' · um álbum só', false); await renderExplorer(); }, 'primary'], ['Cancelar', closeOut]]);
+    d.append(document.createElement('br'), b); } }
   const filter = $('exFilter'); filter.hidden = !photos || auto;
   if (photos) {
     filter.replaceChildren(new Option('Todas as datas e grupos', ''));
@@ -4233,7 +4265,7 @@ function renderSessions(ex) {
   if (ex.onlyIds) exButton(ex.comp ? 'Mostrar todas as fotos' : 'Mostrar todas', () => { ex.onlyIds = null; ex.filter = ''; ex.notice = ''; ex.selected.clear(); renderExplorer(); }, box, 'small');
   if (!ex.comp || ex.view !== 'auto') return;
   const c = ex.comp, days = PhotoDates.suggest(ex.visible.map(r => r.value));
-  if (!days.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = ex.scope === 'comp' ? 'Este projeto ainda não tem fotos. Toque em Todas do paciente para usar as que já foram importadas.' : 'Este paciente ainda não tem fotos importadas.'; box.append(p); return; }
+  if (!days.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = ex.scope === 'comp' ? 'Este projeto ainda não usa nenhuma foto. Toque em Álbum inteiro e marque Antes ou Depois nas que quer usar.' : 'Este paciente ainda não tem fotos importadas.'; box.append(p); return; }
   const parts = days.flatMap(d => d.parts), hinted = parts.filter(x => x.hint);
   const head = document.createElement('div'); head.className = 'autoHead';
   if (hinted.length) exButton('Autoclassificar tudo pela sugestão', () => applyGroups(hinted.map(x => ({ids:x.ids, side:x.hint}))), head, 'primary');
