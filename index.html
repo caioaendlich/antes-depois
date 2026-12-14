@@ -2273,7 +2273,13 @@ function render() {
   // as fotos somem no próprio fundo (qualquer estilo), não numa faixa de cor
   { const fc = fadeCv(), fg = fc.getContext('2d'); fg.setTransform(1, 0, 0, 1, 0, 0); fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, W, H); fg.drawImage(bgCanvas(), 0, 0);
     const gr = fg.createLinearGradient(0, fy - fl, 0, fy); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.55, 'rgba(0,0,0,.72)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
-    fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, H);   /* Caio 14/12: a camada vai até o fim; antes ia só até fy e o destination-in apagava o fundo embaixo, deixando a foto aparecer */ fg.globalCompositeOperation = 'source-over'; g.drawImage(fc, 0, 0); }
+    fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, H);   /* Caio 14/12: a camada vai até o fim; antes ia só até fy e o destination-in apagava o fundo embaixo, deixando a foto aparecer */ fg.globalCompositeOperation = 'source-over'; g.drawImage(fc, 0, 0);
+    // Caio 14/12/2026 19:23: como era antes, as fotos somem no escuro (a cor de baixo do fundo, preto no padrão), e o degradê
+    // não para na linha: chega a ~85% na altura do corte e continua escurecendo até o pé da imagem
+    const B = bgOf(), base = B.style === 'simples' ? hexRgb(B.c1) : B.style === 'foto' ? [0, 0, 0] : hexRgb(B.c2);
+    if (lumOf(base) < .35) { const dg = g.createLinearGradient(0, fy - fl, 0, H); const k = fl / (H - fy + fl);
+      dg.addColorStop(0, rgbCss(base, 0)); dg.addColorStop(k * .55, rgbCss(base, .62)); dg.addColorStop(k, rgbCss(base, .85)); dg.addColorStop(1, rgbCss(base, 1));
+      g.fillStyle = dg; g.fillRect(0, fy - fl, W, H - fy + fl); } }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const bottomSpace = H - fy;
   if (opts.labels && !picking) { const ly = fy + Math.min(70, bottomSpace * 0.3); g.font = txtFont(500, 30); g.fillStyle = tone.ink2; spaced(g, 'ANTES', COL.A, ly, 9); spaced(g, 'DEPOIS', COL.D, ly, 9); }
