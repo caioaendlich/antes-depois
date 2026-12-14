@@ -278,7 +278,7 @@ html,body{overflow-x:clip}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .panel.tight{gap:9px;padding:10px}
 .panel.tight .seg button{padding:7px 4px;font-size:13px;white-space:nowrap}
-.duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.duo[hidden]{display:none}.duo .seg button{font-size:12px;padding:6px 8px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.duo.pilha{grid-template-columns:minmax(0,1fr)}   /* Caio 14/12: a faixa do Fundo ficava espremida ao lado de Antes/Depois na frente */.duo[hidden]{display:none}.duo .seg button{font-size:12px;padding:6px 8px}
 .sl{grid-template-columns:58px 1fr 38px;gap:8px;font-size:13px}
 .sliders{gap:6px}
 .swrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start}
@@ -298,7 +298,7 @@ html,body{overflow-x:clip}
 #cutPanel{grid-template-columns:1fr auto;align-items:center}#cutPanel label{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:13px}#cutPanel .sw.keep{border-radius:9px;padding:6px 10px;background:var(--panel);color:var(--fg);font:inherit;font-size:12.5px;border:1px solid var(--line)}
 #pelePanel .row2 .btn{font-size:12.5px}
 /* topo da edição: voltar + ângulos na mesma linha, sem nome e sem status fixo */
-#top{min-height:0;gap:8px;padding:max(6px,calc(env(safe-area-inset-top) + 2px)) 12px 4px}
+#top{min-height:0;gap:8px;padding:max(18px,calc(env(safe-area-inset-top) + 16px)) 12px 6px}   /* Caio 14/12: botões colados na barra de status ficavam borrados pelo efeito de borda do iOS */
 #top #back{padding:6px 11px;font-size:14px}
 body[data-screen="edit"] #top h1{display:none}
 #workflow{padding:0;gap:5px;flex:1;justify-content:flex-end}#workflow[hidden]{display:none}
@@ -468,7 +468,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <div class="seg" id="bgSeg" role="group" aria-label="Fundo"><button data-bs="simples" aria-pressed="false">Simples</button><button data-bs="gradiente" aria-pressed="true">Degradê</button><button data-bs="onda" aria-pressed="false">Onda</button><button data-bs="foto" aria-pressed="false">Foto</button></div>
       <div class="swrow" id="bgSw"></div>
       <div class="seg" id="protoSeg" role="group" aria-label="Protocolo"><button data-p="" aria-pressed="true">Sem título</button><button data-p="lt" aria-pressed="false">Light Touch</button><button data-p="neon" aria-pressed="false">NEON</button><button data-p="bodyhd" aria-pressed="false">Body HD</button></div>
-      <div class="duo"><label class="sl" id="fadeRow">Fundo <input type="range" id="fade" min="55" max="92" value="80"><output id="fadeV">80%</output></label>
+      <div class="duo pilha"><label class="sl" id="fadeRow">Fundo <input type="range" id="fade" min="55" max="92" value="80"><output id="fadeV">80%</output></label>
         <div class="seg sm" role="group" aria-label="Foto na frente"><button id="frA" aria-pressed="false">Antes na frente</button><button id="frD" aria-pressed="true">Depois na frente</button></div></div>
       <div id="lupaBox" class="duo" hidden><label class="sl">Lupas <input type="range" id="lupaZoom" min="50" max="400" value="100"><output id="lupaZoomV">1,0×</output></label><label class="check"><input type="checkbox" id="lupaSolo"> Separadas</label></div>
       <input type="file" id="bgFile" accept="image/*" hidden>
@@ -2273,7 +2273,7 @@ function render() {
   // as fotos somem no próprio fundo (qualquer estilo), não numa faixa de cor
   { const fc = fadeCv(), fg = fc.getContext('2d'); fg.setTransform(1, 0, 0, 1, 0, 0); fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, W, H); fg.drawImage(bgCanvas(), 0, 0);
     const gr = fg.createLinearGradient(0, fy - fl, 0, fy); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.55, 'rgba(0,0,0,.72)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
-    fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, fy); fg.globalCompositeOperation = 'source-over'; g.drawImage(fc, 0, 0); }
+    fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, H);   /* Caio 14/12: a camada vai até o fim; antes ia só até fy e o destination-in apagava o fundo embaixo, deixando a foto aparecer */ fg.globalCompositeOperation = 'source-over'; g.drawImage(fc, 0, 0); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const bottomSpace = H - fy;
   if (opts.labels && !picking) { const ly = fy + Math.min(70, bottomSpace * 0.3); g.font = txtFont(500, 30); g.fillStyle = tone.ink2; spaced(g, 'ANTES', COL.A, ly, 9); spaced(g, 'DEPOIS', COL.D, ly, 9); }
