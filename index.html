@@ -246,7 +246,7 @@ input.wide{width:100%}
 .exTile.out img{opacity:.6}
 .exBar{position:relative;flex:none;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);margin:10px -12px 0;padding:8px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:6px}
 .exBar[hidden]{display:none}
-.exRow{display:flex;gap:6px;align-items:center}.exRow[hidden]{display:none}
+.exRow{display:flex;gap:6px;align-items:center}#exBulk{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}#exBulk::-webkit-scrollbar{display:none}#exBulk>.btn{flex:0 0 auto}   /* Caio 14/12: Deletar ficava fora da tela */.exRow[hidden]{display:none}
 #exBulk #exCount{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #exClassify .btn{flex:1;min-height:42px;padding:6px 4px}
 #exMore{min-width:42px;font-size:18px;line-height:1}
@@ -2274,7 +2274,7 @@ function render() {
   try { if (!picking && screen === 'edit') autoFront(); } catch (e) { /* antes de o app terminar de abrir */ }
   const g = ctx;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (!picking && (tool === 'move' || tool === 'cut') && opts.layout && opts.layout !== 'classico' && drawDisplay(g)) { $('hint').hidden = true; $('etools').hidden = false; drawCutGuide(g); drawLoupe(); syncHistory(); return; }
+  if (!picking && (tool === 'move' || tool === 'cut' || cleanFrame || recordingAnim) && opts.layout && opts.layout !== 'classico' && drawDisplay(g)) { $('hint').hidden = true; $('etools').hidden = false; drawCutGuide(g); drawLoupe(); syncHistory(); return; }
   const tone = bgTone(); paintBg(g);
 
   let any;
@@ -2422,7 +2422,8 @@ function autoFront() {
   if (f !== opts.front) { opts.front = f; $('frA').setAttribute('aria-pressed', f === 'A'); $('frD').setAttribute('aria-pressed', f === 'D'); }
 }
 $('frA').onclick = () => setFront('A'); $('frD').onclick = () => setFront('D');
-$('lyC').onclick = () => setLayout('classico'); $('lyA').onclick = () => { setLayout('espectral'); playEntry(); }; $('lyB').onclick = () => { setLayout('galeria'); playEntry(); }; $('lyD').onclick = () => { setLayout('detalhe'); playEntry(); };
+const lyMove = () => { if (tool !== 'move' && tool !== 'cut') setTool('move'); };   /* Caio 14/12: com Pele ou Touca aberta o modo escolhido não aparecia */
+$('lyC').onclick = () => { lyMove(); setLayout('classico'); }; $('lyA').onclick = () => { lyMove(); setLayout('espectral'); playEntry(); }; $('lyB').onclick = () => { lyMove(); setLayout('galeria'); playEntry(); }; $('lyD').onclick = () => { lyMove(); setLayout('detalhe'); playEntry(); };
 document.querySelectorAll('#bgSeg [data-bs]').forEach(b => b.onclick = () => { const st = b.dataset.bs, B = bgOf(), patch = { style: st };
   if (st === 'simples' && !BG_SOLID.some(x => x[1] === B.c1.toLowerCase()) && B.style !== 'simples') patch.c1 = '#0b0b0c';
   if ((st === 'gradiente' || st === 'onda') && B.style === 'simples') { patch.c1 = '#a3a3a3'; patch.c2 = '#0a0a0a'; }
@@ -4098,6 +4099,7 @@ $('exModes').onclick = () => { const ex = explorer; if (!ex || explorerBusy || e
 async function generateModes(c, layouts, lookArg, ids) {
   // Caio 08/11 01:16: cada modo vira um ângulo novo na pasta do paciente, para abrir e ajustar depois.
   closeOut();
+  if (tool !== 'move') setTool('move');   /* Caio 14/12: modos saíam como Clássica quando a última ferramenta usada era Pele ou Touca */
   const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Clássica|Espectral|Galeria|Detalhe)/.test(a.name)), made = [];
   if (!angles.length) { setStatus(ids ? 'Marque uma comparação original (não um modo já criado) com as duas fotos' : 'Nenhum ângulo salvo com as duas fotos', false); if (ids) openFolder(c); return; }
   // Caio 17/11 19:48: os modos saem com a cor trocada e a faixa/touca mesmo que o ângulo não tenha sido salvo de novo depois da mudança
