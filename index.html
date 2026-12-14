@@ -1773,25 +1773,37 @@ function autoSpots(it) {
   const O = p.oval.map(q => [q.x * it.w, q.y * it.h]), xs = O.map(q => q[0]), ys = O.map(q => q[1]), fore = p.fore ? [p.fore.x * it.w, p.fore.y * it.h] : null;
   let bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys, fore ? fore[1] : Infinity), by1 = Math.max(...ys); const fw = bx1 - bx0; bx0 -= fw * .04; bx1 += fw * .04; by0 -= fw * .06;
   bx0 = Math.max(0, bx0); by0 = Math.max(0, by0); bx1 = Math.min(it.w, bx1); by1 = Math.min(it.h, by1);
-  const k = Math.min(1, 640 / (bx1 - bx0)), w = Math.max(8, Math.round((bx1 - bx0) * k)), h = Math.max(8, Math.round((by1 - by0) * k));
+  // Caio 14/12/2026 19:38: o que mais importa limpar são os pertuitos da agulha, pontinhos vermelhos (um pouco de sangue)
+  // com halo rosado de inchaço. A busca mede o vermelho (Cr) contra o entorno em duas escalas, o ponto e o halo, com
+  // limiar que se adapta à pele de cada foto (mediana + desvio robusto), e lê a foto em resolução maior para não perder ponto pequeno.
+  const k = Math.min(1, 960 / (bx1 - bx0)), w = Math.max(8, Math.round((bx1 - bx0) * k)), h = Math.max(8, Math.round((by1 - by0) * k));
   const c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(it.src, bx0 * it.src.width / it.w, by0 * it.src.height / it.h, (bx1 - bx0) * it.src.width / it.w, (by1 - by0) * it.src.height / it.h, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h).data; freeCanvas(c);
-  const N = w * h, red = new Float32Array(N), lum = new Float32Array(N), one = new Float32Array(N).fill(1);
-  for (let i = 0; i < N; i++) { red[i] = d[i * 4] - d[i * 4 + 1]; lum[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; }
-  const rb = Math.max(5, Math.round(w / 55)), sR = boxSum(red, 1, w, h, rb), sL = boxSum(lum, 1, w, h, rb), sN = boxSum(one, 1, w, h, rb);
+  const N = w * h, cr = new Float32Array(N), lum = new Float32Array(N), one = new Float32Array(N).fill(1);
+  for (let i = 0; i < N; i++) { const r = d[i * 4], gg = d[i * 4 + 1], bb = d[i * 4 + 2]; cr[i] = .5 * r - .419 * gg - .081 * bb; lum[i] = .299 * r + .587 * gg + .114 * bb; }
+  const box = (arr, R) => { const S = boxSum(arr, 1, w, h, R), n = boxSum(one, 1, w, h, R); for (let i = 0; i < N; i++) S[i] /= n[i]; return S; };
+  const r1 = Math.max(1, Math.round(w / 480)), r2 = Math.max(3, Math.round(w / 110)), rB = Math.max(9, Math.round(w / 32));
+  const crS = box(cr, r1), crM = box(cr, r2), crB = box(cr, rB), lS = box(lum, r1), lB = box(lum, rB);
   const L = O.map(q => [(q[0] - bx0) * k, (q[1] - by0) * k]), inPoly = (x, y) => { let ins = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [xi, yi] = L[i], [xj, yj] = L[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
   const P2 = q => [(q.x * it.w - bx0) * k, (q.y * it.h - by0) * k], e0 = P2(p.pts[0]), e1 = P2(p.pts[1]), ns = P2(p.pts[2]), lp = P2(p.pts[3]), fh = Math.hypot(lp[0] - (e0[0] + e1[0]) / 2, lp[1] - (e0[1] + e1[1]) / 2) * 2.2;
-  const skip = (x, y) => Math.hypot(x - e0[0], (y - e0[1]) * 1.6) < fh * .14 || Math.hypot(x - e1[0], (y - e1[1]) * 1.6) < fh * .14 || Math.hypot((x - lp[0]) * .9, (y - lp[1]) * 2) < fh * .2 || Math.hypot(x - ns[0], y - ns[1] - fh * .02) < fh * .09;
+  const el = (x, y, c, a, b) => ((x - c[0]) / a) ** 2 + ((y - c[1]) / b) ** 2 < 1, skip = (x, y) => el(x, y, e0, fh * .095, fh * .055) || el(x, y, e1, fh * .095, fh * .055) || el(x, y, lp, fh * .13, fh * .065) || el(x, y, [ns[0], ns[1] + fh * .02], fh * .075, fh * .06);   /* Caio 14/12: só o olho, a boca e a narina ficam de fora; pertuito do contorno labial e da olheira entra */
+  const pele = new Uint8Array(N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (lum[i] > 40 && cr[i] > 2 && inPoly(x, y) && !skip(x, y)) pele[i] = 1; }   // barba e sombra escura ficam de fora
+  const dP = new Float32Array(N), dH = new Float32Array(N), sP = [], sH = [];
+  for (let i = 0; i < N; i++) { if (!pele[i]) continue; dP[i] = crS[i] - crB[i]; dH[i] = crM[i] - crB[i]; if ((i % 7) === 0) { sP.push(dP[i]); sH.push(dH[i]); } }
+  const rob = v => { if (v.length < 50) return [0, 3]; v.sort((a, b) => a - b); const m = v[v.length >> 1], ad = v.map(x => Math.abs(x - m)).sort((a, b) => a - b); return [m, Math.max(1.2, ad[ad.length >> 1] * 1.4826)]; };
+  const [mP, sdP] = rob(sP), [mH, sdH] = rob(sH);
   const cand = new Uint8Array(N), str = new Float32Array(N);
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, nn = sN[i], mR = sR[i] / nn, mL = sL[i] / nn, dr = red[i] - mR, dl = mL - lum[i];
-    if (mR < 4) continue; if ((dr > 15 && dl > -4) || (dr > 9 && dl > 10)) { if (!inPoly(x, y) || skip(x, y)) continue; cand[i] = 1; str[i] = dr + dl * .5; } }
-  const seen = new Uint8Array(N), out = [], maxA = Math.pow(fh * .035, 2) * Math.PI, minA = 2;
+  for (let i = 0; i < N; i++) { if (!pele[i]) continue;
+    const zP = (dP[i] - mP) / sdP, zH = (dH[i] - mH) / sdH, esc = (lB[i] - lS[i]) / 12;   // sangue: além de vermelho, um pouco mais escuro
+    const z = Math.max(zP + Math.max(0, esc), zH * .9);
+    if (z > 2.6 && dP[i] > 2) { cand[i] = 1; str[i] = z; } }
+  const seen = new Uint8Array(N), out = [], maxA = Math.pow(fh * .05, 2) * Math.PI, minA = 3;
   for (let i0 = 0; i0 < N; i0++) { if (!cand[i0] || seen[i0]) continue; const st = [i0], comp = []; seen[i0] = 1;
     while (st.length) { const i = st.pop(); comp.push(i); const x = i % w, y = (i / w) | 0; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && cand[j] && !seen[j]) { seen[j] = 1; st.push(j); } }
     if (comp.length < minA || comp.length > maxA) continue; let sx = 0, sy = 0, mx0 = Infinity, mx1 = -Infinity, my0 = Infinity, my1 = -Infinity, sS = 0;
     for (const i of comp) { const x = i % w, y = (i / w) | 0; sx += x; sy += y; sS += str[i]; mx0 = Math.min(mx0, x); mx1 = Math.max(mx1, x); my0 = Math.min(my0, y); my1 = Math.max(my1, y); }
     const bw2 = mx1 - mx0 + 1, bh2 = my1 - my0 + 1; if (Math.max(bw2, bh2) / Math.min(bw2, bh2) > 3) continue;   // ruga e fio de cabelo são compridos
-    const rr = (Math.max(bw2, bh2) / 2 + 1.2) * 1.25 / k; out.push({ x: (bx0 + sx / comp.length / k) / it.w, y: (by0 + sy / comp.length / k) / it.h, r: rr / it.w, auto: 1, s: sS / comp.length }); }
+    const rr = (Math.max(bw2, bh2) / 2 + 1.5) * 1.45 / k;   /* cobre o halo do inchaço em volta do ponto */ out.push({ x: (bx0 + sx / comp.length / k) / it.w, y: (by0 + sy / comp.length / k) / it.h, r: rr / it.w, auto: 1, s: sS / comp.length }); }
   return out.sort((a, b) => b.s - a.s).slice(0, 80).map(({ s, ...o }) => o);
 }
 function regionMask(it) {
@@ -2433,6 +2445,7 @@ function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clie
 let tool = 'move', brushR = 44, brushing = false, lastImg = null, ring = null;
 function setTool(t) {
   if(brushing) { finishStroke(); brushing=false; ring=null; }
+  if (t !== 'rt') { try { vzReset(false); rtTap = null; vzPts.clear(); } catch (e) { /* zoom da prévia ainda não existe na abertura */ } }
   tool = t;
   [['toolMove', 'move'], ['toolAdd', 'add'], ['toolDel', 'del']].forEach(([id, v]) => $(id).setAttribute('aria-pressed', v === t));
   document.querySelectorAll('#etools [data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
@@ -2517,13 +2530,34 @@ function stamp(it, from, to) {
   }
   off.globalCompositeOperation = 'source-over';
 }
+// ===== Zoom da prévia no modo Pele (Caio 14/12/2026 19:38) =====
+// Dois dedos aproximam e arrastam a prévia inteira (as duas fotos e o fundo juntos), sem mudar o encaixe salvo.
+// Perto de 1× a prévia se encaixa sozinha de volta. O tamanho do ponto acompanha o zoom (no zoom, o ponto fica mais fino).
+let vz = { s: 1, x: 0, y: 0 }, vzG = null, rtTap = null; const vzPts = new Map();
+function vzApply(anim) { cv.style.transformOrigin = '0 0'; cv.style.transition = anim ? 'scale .22s ease-out, translate .22s ease-out' : '';
+  cv.style.scale = vz.s === 1 ? '' : String(vz.s); cv.style.translate = vz.s === 1 && !vz.x && !vz.y ? '' : vz.x + 'px ' + vz.y + 'px'; }
+function vzReset(anim) { vz = { s: 1, x: 0, y: 0 }; vzG = null; vzApply(anim); }
+function vzClamp() { const V = $('view').getBoundingClientRect(), oL = cv.offsetLeft, oT = cv.offsetTop, cw = cv.offsetWidth * vz.s, ch = cv.offsetHeight * vz.s;
+  vz.x = Math.min(-oL, Math.max(V.width - oL - cw, vz.x)); vz.y = Math.min(-oT, Math.max(V.height - oT - ch, vz.y)); if (cw <= V.width) vz.x = 0; }
+function vzStart() { const ps = [...vzPts.values()]; if (ps.length < 2) return; const [a, b] = ps, V = $('view').getBoundingClientRect();
+  const c = { x: (a.x + b.x) / 2 - V.left - cv.offsetLeft, y: (a.y + b.y) / 2 - V.top - cv.offsetTop };
+  vzG = { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, s: vz.s, u: { x: (c.x - vz.x) / vz.s, y: (c.y - vz.y) / vz.s } }; }
+function vzMove() { const [a, b] = [...vzPts.values()], V = $('view').getBoundingClientRect(), G = vzG;
+  const c = { x: (a.x + b.x) / 2 - V.left - cv.offsetLeft, y: (a.y + b.y) / 2 - V.top - cv.offsetTop };
+  vz.s = Math.min(5, Math.max(1, G.s * Math.hypot(b.x - a.x, b.y - a.y) / G.d)); vz.x = c.x - G.u.x * vz.s; vz.y = c.y - G.u.y * vz.s; vzClamp(); vzApply(false); }
+function rtEnd(e) { vzPts.delete(e.pointerId);
+  if (rtTap && rtTap.id === e.pointerId) { const it = items[active][sel[active]]; if (it && it.cut) { const q = toImage(active, rtTap.p), r = +$('rtSize').value / vz.s / q.k; addRetouch(it, [{ x: q.x / it.w, y: q.y / it.h, r: r / it.w }]); } }
+  rtTap = null; if (vzPts.size < 2 && vzG) { vzG = null; if (vz.s < 1.15) vzReset(true); else { vzClamp(); vzApply(true); } } }
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
-  const p = toCanvas(e); ptrs.set(e.pointerId, p);
+  const p = toCanvas(e); ptrs.set(e.pointerId, p); if (tool === 'rt') vzPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   const it = items[active][sel[active]];
   if (tool === 'color') { if (ptrs.size === 1 && it && (it.dsrc || it.src)) pickColor(it, toImage(active, p)); return; }
   if (tool === 'hw') return;
-  if (tool === 'rt') { if (ptrs.size === 1 && it && it.cut) { const q = toImage(active, p), r = +$('rtSize').value / q.k; addRetouch(it, [{ x: q.x / it.w, y: q.y / it.h, r: r / it.w }]); } g0 = null; return; }
+  if (tool === 'rt') {   // Caio 14/12/2026: o toque só marca o ponto ao soltar o dedo; dois dedos dão zoom na prévia inteira (sem mexer no encaixe)
+    if (ptrs.size === 1) rtTap = { id: e.pointerId, p, cx: e.clientX, cy: e.clientY };
+    else { rtTap = null; vzStart(); }
+    g0 = null; return; }
   if (tool === 'cut') { if (ptrs.size === 1 && cutGeo[active]) { cutDrag = true; setCutAt(p.x); quickRender(); } g0 = null; return; }
   if (tool !== 'move' && ptrs.size === 1 && it && it.plus && it.meta) {
     stroke={it,before:paintAlpha(it)};loupePoint={x:e.clientX,y:e.clientY};
@@ -2568,6 +2602,9 @@ cv.addEventListener('pointermove', e => {
     const it = items[active][sel[active]]; if (!it || !it.plus) return;
     const cur = toImage(active, p); stamp(it, lastImg, cur); lastImg = cur; scheduleRecut(it, false); return;
   }
+  if (tool === 'rt') { ptrs.set(e.pointerId, toCanvas(e)); vzPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (rtTap && rtTap.id === e.pointerId && Math.hypot(e.clientX - rtTap.cx, e.clientY - rtTap.cy) > 12) rtTap = null;
+    if (vzG && vzPts.size >= 2) vzMove(); return; }
   if (cutDrag && ptrs.size === 1) { const p = toCanvas(e); ptrs.set(e.pointerId, p); setCutAt(p.x); quickRender(); return; }
   if (neckDrag && ptrs.size === 1) {
     const p = toCanvas(e), d = neckDrag; opts.neckCut = { ...(opts.neckCut || {}), [d.side]: Math.max(.06, Math.min(.8, d.base + (p.y - d.p.y) / Math.max(40, d.fh))) };
@@ -2599,7 +2636,7 @@ cv.addEventListener('pointermove', e => {
   }
   syncSliders(); if (opts.layout && opts.layout !== 'classico') { fastDraw = true; if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); }); } else render();
 });
-function endPtr(e) { ptrs.delete(e.pointerId); if (cutDrag && !ptrs.size) { cutDrag = null; if (!fastDraw) render(); if (typeof savePair === 'function') savePair(); } if (neckDrag && !ptrs.size) { neckDrag = null; if (typeof savePair === 'function') savePair(); } if (fastDraw && !ptrs.size) { fastDraw = false; if (rafDraw) { cancelAnimationFrame(rafDraw); rafDraw = 0; } render(); } if (lupaDrag && !ptrs.size) { lupaDrag = null; if (typeof savePair === 'function') savePair(); } if (brushing) { finishStroke(); brushing = false; ring = null; render(); } g0 = ptrs.size && tool === 'move' ? snap() : (ptrs.size >= 2 ? snap() : null); if (lupaDrag) g0 = null; }
+function endPtr(e) { if (tool === 'rt') rtEnd(e); ptrs.delete(e.pointerId); if (cutDrag && !ptrs.size) { cutDrag = null; if (!fastDraw) render(); if (typeof savePair === 'function') savePair(); } if (neckDrag && !ptrs.size) { neckDrag = null; if (typeof savePair === 'function') savePair(); } if (fastDraw && !ptrs.size) { fastDraw = false; if (rafDraw) { cancelAnimationFrame(rafDraw); rafDraw = 0; } render(); } if (lupaDrag && !ptrs.size) { lupaDrag = null; if (typeof savePair === 'function') savePair(); } if (brushing) { finishStroke(); brushing = false; ring = null; render(); } g0 = ptrs.size && tool === 'move' ? snap() : (ptrs.size >= 2 ? snap() : null); if (lupaDrag) g0 = null; }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault(); const t = tf[active]; t.s = Math.min(3, Math.max(0.3, t.s * (e.deltaY < 0 ? 1.03 : 0.97))); syncSliders(); render(); }, { passive: false });
 
