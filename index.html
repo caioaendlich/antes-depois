@@ -724,7 +724,7 @@ function lupaSpot(it, aspect) {
 // na altura do anel vem do próprio recorte, limitada à faixa (ombro, alça e cabelo de trás ficam de fora).
 function neckGeo(it, man) {
   const p = it.pyr; if (!p || !p.oval || !p.fore || !p.pts || p.pts.length < 4 || !it.cut) return null;
-  const key = man + '|' + it.cut.width + 'x' + it.cut.height; if (it._geo && it._geo.k === key) return it._geo.v;
+  const key = man + '|' + it.cut.width + 'x' + it.cut.height + '|' + (it._cutVer || 0); if (it._geo && it._geo.k === key) return it._geo.v;   /* Caio 18/12/2026 01:38: o pincel (Apagar/Restaurar) muda o recorte no mesmo canvas; sem a versão, Detalhe e a animação usavam a pele e o contorno de antes da correção */
   const P = q => [q.x * it.w, q.y * it.h], jaw0 = p.oval.map(P), C = jaw0[10], F = P(p.fore), noseX = p.pts[2].x * it.w;
   const gi = Math.abs(jaw0[4][0] - noseX) > Math.abs(jaw0[16][0] - noseX) ? 4 : 16, G = jaw0[gi];
   const fhi = Math.hypot(C[0] - F[0], C[1] - F[1]) * 1.1;
@@ -973,7 +973,7 @@ function cutSuave(it) {
   it._cs = { c: it.cut, n: it._cutVer, v: c }; return c;
 }
 function neckOf(it) {
-  if (it._neck && it._neck.c === it.cut) return it._neck.v;
+  if (it._neck && it._neck.c === it.cut && it._neck.n === it._cutVer) return it._neck.v;
   let v = null; const face = faceOf(it), pts = it.pyr && it.pyr.pts;
   try { if (face && pts && it.src && it.cut) {
     const w0 = Math.min(360, it.w), k = it.w / w0, h0 = Math.max(2, Math.round(it.h / k));
@@ -1019,10 +1019,10 @@ function neckOf(it) {
       }
     }
   } } catch (e) { console.warn('pescoço', e); }
-  it._neck = { c: it.cut, v }; return v;
+  it._neck = { c: it.cut, n: it._cutVer, v }; return v;
 }
 function shapeOf(it) {
-  if (it._shape && it._shape.c === it.cut) return it._shape;
+  if (it._shape && it._shape.c === it.cut && it._shape.n === it._cutVer) return it._shape;
   const w0 = Math.min(360, it.w), h0 = Math.max(2, Math.round(it.h * w0 / it.w)), c = document.createElement('canvas'); c.width = w0; c.height = h0;
   const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(it.cut, 0, 0, w0, h0); const px = q.getImageData(0, 0, w0, h0).data, k = it.w / w0;
   const rows = []; let top = -1;
@@ -1034,7 +1034,7 @@ function shapeOf(it) {
   for (let y = chin; y < Math.min(h0, chin + d * .4); y++) { const r = rows[y]; if (!r) continue; const w = r[1] - r[0]; if (!best || w < best.w) best = { y, w, x: (r[0] + r[1]) / 2 }; }
   if (!best) best = { y: Math.min(h0 - 1, chin + d * .25), w: w0 * .3, x: w0 / 2 };
   const fx = face ? face.chin[0] * w0 : best.x;
-  return it._shape = { c: it.cut, top: Math.max(0, top) * k, neckY: Math.max(chin + d * .1, Math.min(best.y, chin + d * .22)) * k, neckX: (best.x * .4 + fx * .6) * k, neckW: Math.max(best.w, w0 * .08) * k, faceH: d * k };
+  return it._shape = { c: it.cut, n: it._cutVer, top: Math.max(0, top) * k, neckY: Math.max(chin + d * .1, Math.min(best.y, chin + d * .22)) * k, neckX: (best.x * .4 + fx * .6) * k, neckW: Math.max(best.w, w0 * .08) * k, faceH: d * k };
 }
 let clipCanvasCache = null; const clipCv = () => { if (!clipCanvasCache) { clipCanvasCache = document.createElement('canvas'); clipCanvasCache.width = W; clipCanvasCache.height = H; } return clipCanvasCache; };
 let maskCanvasCache = null; const fadeCv = (() => { let c = null; return () => { if (!c) { c = document.createElement('canvas'); c.width = W; c.height = H; } return c; }; })();
