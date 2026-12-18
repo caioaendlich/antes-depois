@@ -2297,10 +2297,23 @@ function render() {
       dg.addColorStop(0, rgbCss(base, 0)); dg.addColorStop(k * .55, rgbCss(base, .62)); dg.addColorStop(k, rgbCss(base, .85)); dg.addColorStop(1, rgbCss(base, 1));
       g.fillStyle = dg; g.fillRect(0, fy - fl, W, H - fy + fl); } }
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const bottomSpace = H - fy;
-  if (opts.labels && !picking) { const ly = fy + Math.min(70, bottomSpace * 0.3); g.font = txtFont(500, 30); g.fillStyle = tone.ink2; spaced(g, 'ANTES', COL.A, ly, 9); spaced(g, 'DEPOIS', COL.D, ly, 9); }
-  if (!picking) { const ty = (H - W * 5 / 4) / 2 + 92;   // nome no topo, dentro da área que aparece no post 4:5
-    drawTexts(g, tone, { nameY: ty, titleY: ty + 62, lineY: fy + bottomSpace * 0.52, handY: H - Math.max(70, bottomSpace * 0.32) }); }
+  // Caio 18/12/2026 01:08: textos encostados nas transições e dentro da área segura do Instagram (recorte 4:5 = faixa central de 1350 px)
+  const SAFE_T = (H - W * 5 / 4) / 2, SAFE_B = H - SAFE_T - 25;
+  const ty = SAFE_T + 92, hy = Math.max(40, ty + (+opts.headY || 0));
+  if (!picking && opts.title && opts.titleTxt.trim()) {
+    // em cima, como embaixo: o próprio fundo apaga as fotos atrás do nome e do título do protocolo, e o degradê acompanha o controle Topo
+    const hb = hy + (protoTitle() ? 62 + 34 : 26), fl2 = 0.09 * H;
+    const fc = fadeCv(), fg = fc.getContext('2d'); fg.setTransform(1, 0, 0, 1, 0, 0); fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, W, H); fg.drawImage(bgCanvas(), 0, 0);
+    const gr = fg.createLinearGradient(0, 0, 0, hb + fl2); const k = v => Math.max(0, Math.min(1, v / (hb + fl2)));
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(k(hb - 12), 'rgba(0,0,0,.96)'); gr.addColorStop(k(hb + fl2 * .45), 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, H); fg.globalCompositeOperation = 'source-over'; g.drawImage(fc, 0, 0); }
+  // embaixo: Antes/Depois logo abaixo da linha do degradê, frase e assinatura em seguida; se passar da área segura, o bloco sobe (até dentro do escuro)
+  const hasLine = !!(opts.proto && protoLine().trim()), hasHand = !!(opts.hand && opts.handTxt.trim());
+  let ly = fy + 40; const lineOff = 52, handOff = hasLine ? lineOff + 54 : 58;
+  const last = ly + (hasHand ? handOff : hasLine ? lineOff : 0);
+  if (last > SAFE_B) ly = Math.max(fy - fl * .75, ly - (last - SAFE_B));
+  if (opts.labels && !picking) { g.font = txtFont(500, 30); g.fillStyle = tone.ink2; spaced(g, 'ANTES', COL.A, ly, 9); spaced(g, 'DEPOIS', COL.D, ly, 9); }
+  if (!picking) drawTexts(g, tone, { nameY: ty, titleY: ty + 62, lineY: ly + lineOff, handY: ly + handOff });
   if (!any) {
     g.font = '500 40px Figtree, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)';
     g.fillText('Adicione as fotos de', W / 2, H * 0.40);
