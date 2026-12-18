@@ -2302,10 +2302,11 @@ function render() {
   const ty = SAFE_T + 92, hy = Math.max(40, ty + (+opts.headY || 0));
   if (!picking && opts.title && opts.titleTxt.trim()) {
     // em cima, como embaixo: o próprio fundo apaga as fotos atrás do nome e do título do protocolo, e o degradê acompanha o controle Topo
-    const hb = hy + (protoTitle() ? 62 + 34 : 26), fl2 = 0.09 * H;
+    // Caio 18/12/2026 01:25: o cabeçalho mais perto da ponta da transição; o degradê começa logo acima do nome e a foto volta logo abaixo do título
+    const hb = hy + (protoTitle() ? 62 + 34 : 26), fl2 = 0.035 * H;
     const fc = fadeCv(), fg = fc.getContext('2d'); fg.setTransform(1, 0, 0, 1, 0, 0); fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, W, H); fg.drawImage(bgCanvas(), 0, 0);
     const gr = fg.createLinearGradient(0, 0, 0, hb + fl2); const k = v => Math.max(0, Math.min(1, v / (hb + fl2)));
-    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(k(hb - 12), 'rgba(0,0,0,.96)'); gr.addColorStop(k(hb + fl2 * .45), 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(k(hy - 40), 'rgba(0,0,0,1)'); gr.addColorStop(k(hy), 'rgba(0,0,0,.9)'); gr.addColorStop(k(hb), 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, H); fg.globalCompositeOperation = 'source-over'; g.drawImage(fc, 0, 0); }
   // embaixo: Antes/Depois logo abaixo da linha do degradê, frase e assinatura em seguida; se passar da área segura, o bloco sobe (até dentro do escuro)
   const hasLine = !!(opts.proto && protoLine().trim()), hasHand = !!(opts.hand && opts.handTxt.trim());
