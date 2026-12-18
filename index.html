@@ -469,6 +469,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <div class="swrow" id="bgSw"></div>
       <div class="seg" id="protoSeg" role="group" aria-label="Protocolo"><button data-p="" aria-pressed="true">Sem título</button><button data-p="lt" aria-pressed="false">Light Touch</button><button data-p="neon" aria-pressed="false">NEON</button><button data-p="bodyhd" aria-pressed="false">Body HD</button></div>
       <div class="duo pilha"><label class="sl" id="fadeRow">Fundo <input type="range" id="fade" min="55" max="92" value="80"><output id="fadeV">80%</output></label>
+        <label class="sl" id="headRow">Topo <input type="range" id="headY" min="-250" max="700" step="2" value="0"><output id="headYV">0</output></label>
         <div class="seg sm" role="group" aria-label="Foto na frente"><button id="frA" aria-pressed="false">Antes na frente</button><button id="frD" aria-pressed="true">Depois na frente</button></div></div>
       <div id="lupaBox" class="duo" hidden><label class="sl">Lupas <input type="range" id="lupaZoom" min="50" max="400" value="100"><output id="lupaZoomV">1,0×</output></label><label class="check"><input type="checkbox" id="lupaSolo"> Separadas</label></div>
       <input type="file" id="bgFile" accept="image/*" hidden>
@@ -582,7 +583,7 @@ window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, o
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
-const DEFAULT_OPTS = { fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null };
+const DEFAULT_OPTS = { fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null, headY: 0 };
 // Light Touch no Prisma (Caio, 08/11/2026 00:33): o mesmo visual do Light Touch do Video Studio, em claro e escuro.
 // Caio 06/12/2026 04:29: o claro e o escuro saíram. Ficam três Light Touch para ele escolher: branco, cinza (o fundo do Prisma,
 // degradê do cinza ao preto) e preto, cada um em todos os modos (Clássica, Espectral, Galeria e Detalhe).
@@ -652,6 +653,8 @@ const protoLine = () => opts.proto ? ((opts.lines || {})[opts.proto] ?? PROTO_LI
 // nome no topo, título do protocolo logo abaixo dele (um pouco maior), frase e assinatura embaixo — todos no mesmo estilo
 function drawTexts(g, tone, P) {   // P: { nameY, titleY, lineY, handY }
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  // Caio 18/12/2026 01:03: o cabeçalho inteiro (nome e título do protocolo) sobe e desce junto, pelo controle "Topo"
+  { const dy = +opts.headY || 0; if (dy && P.nameY != null) { const ny = Math.max(40, P.nameY + dy); P = { ...P, titleY: P.titleY != null ? P.titleY + (ny - P.nameY) : null, nameY: ny }; } }
   if (opts.title && opts.titleTxt.trim() && P.nameY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 33); spaced(g, opts.titleTxt.trim().toUpperCase(), W / 2, P.nameY, 10); }
   const pt = protoTitle(); if (pt && P.titleY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 50); spaced(g, pt, W / 2, P.titleY, 15);
   }
@@ -1401,6 +1404,7 @@ function restoreFinish(edit) {
   for (const k of PREF_KEYS) if (pr[k] != null) opts[k] = pr[k];   // configurações fixas (engrenagem) valem para todas as montagens
   if (!eo.proto && typeof curComp !== 'undefined' && curComp) opts.proto = curComp.proto != null ? curComp.proto : curComp.lt ? 'lt' : '';
   $('fade').value = Math.round(opts.fade * 100); $('fadeV').textContent = $('fade').value + '%';
+  $('headY').value = +opts.headY || 0; $('headYV').textContent = headLbl(+opts.headY || 0);
   setLayout(opts.layout || 'classico'); syncStyleUI(); loadFonts();
 }
 function snapshotEdit() {
@@ -2391,6 +2395,9 @@ $('posY').oninput = e => { tf[active].dy = +e.target.value; syncSliders(); quick
 ['zoom', 'rot', 'posY'].forEach(id => $(id).addEventListener('change', fullRender));
 $('match').onclick = () => { const o = active === 'A' ? 'D' : 'A'; tf[o].s = tf[active].s; render(); };
 $('reset').onclick = () => { tf[active] = { s: 1, dx: 0, dy: 0, r: 0 }; syncSliders(); render(); };
+function headLbl(v) { return v === 0 ? '0' : (v < 0 ? '↑' : '↓') + Math.abs(Math.round(v / 10)); }
+$('headY').oninput = e => { opts.headY = +e.target.value; $('headYV').textContent = headLbl(opts.headY); render(); };
+$('headY').ondblclick = () => { opts.headY = 0; $('headY').value = 0; $('headYV').textContent = '0'; render(); };
 $('fade').oninput = e => { opts.fade = e.target.value / 100; $('fadeV').textContent = e.target.value + '%'; render(); };
 $('hand').onchange = e => { opts.hand = e.target.checked; prefsSet({ hand: opts.hand }); render(); };
 $('handTxt').oninput = e => { opts.handTxt = e.target.value; prefsSet({ handTxt: opts.handTxt }); render(); };
