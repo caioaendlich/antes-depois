@@ -8,6 +8,9 @@
 (function () {
   var S = Math.random().toString(36).slice(2, 6), T0 = Date.now(), aviso = null, ultimo = '';
   function linhas() { try { return JSON.parse(localStorage.getItem('prisma-log') || '[]'); } catch (e) { return []; } }
+  function copia(ok) { var t = linhas().join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { prompt('Copie o registro:', t); }); else prompt('Copie o registro:', t); }
+  window.__pcopia = copia;   // tocar em "Versão" no fim da tela inicial também copia (para quando o app fechou sozinho e não deu tempo de avisar)
   function mostra(m) {
     ultimo = m; if (!document.body) { addEventListener('DOMContentLoaded', function () { mostra(ultimo); }); return; }
     if (!aviso) {
@@ -15,8 +18,7 @@
       aviso.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:#3a1517;color:#f3dede;border:1px solid #7a2a2e;border-radius:12px;padding:10px 12px;font:13px/1.35 system-ui,-apple-system,sans-serif;display:flex;gap:8px;align-items:center';
       aviso.innerHTML = '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical"></span><button type="button" style="background:#f3dede;color:#3a1517;border:0;border-radius:8px;padding:7px 10px;font:600 13px system-ui,-apple-system,sans-serif">Copiar registro</button><button type="button" aria-label="Fechar" style="background:none;color:#f3dede;border:0;font-size:18px;padding:2px 6px">×</button>';
       var b = aviso.querySelectorAll('button');
-      b[0].onclick = function () { var t = linhas().join('\n'), ok = function () { b[0].textContent = 'Copiado'; setTimeout(function () { b[0].textContent = 'Copiar registro'; }, 2000); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { prompt('Copie o registro:', t); }); else prompt('Copie o registro:', t); };
+      b[0].onclick = function () { copia(function () { b[0].textContent = 'Copiado'; setTimeout(function () { b[0].textContent = 'Copiar registro'; }, 2000); }); };
       b[1].onclick = function () { aviso.remove(); aviso = null; };
       document.body.appendChild(aviso);
     }
@@ -2708,6 +2710,7 @@ let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
 // Versão mostrada na tela inicial: vem do nome do cache do service worker (sw.js), único lugar onde ela muda.
 (async () => { try { const v = (await caches.keys()).map(k => /^ad-app-v(\d+)$/.exec(k)).find(Boolean); if (v) $('appVer').textContent = 'Versão ' + v[1]; } catch {} })();
+$('appVer').onclick = () => { const el = $('appVer'), t0 = el.textContent; window.__pcopia && __pcopia(() => { el.textContent = 'Registro copiado'; setTimeout(() => { el.textContent = t0; }, 2000); }); };
 function updateSave() {
   const ok = ['A', 'D'].every(s => items[s][sel[s]]?.cut && !items[s][sel[s]]._live && !items[s][sel[s]].savedPaint);
   $('save').disabled = !ok; $('saveFile').disabled = !ok; $('saveAngle').disabled = !ok || savingAngle;
