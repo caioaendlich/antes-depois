@@ -2,6 +2,45 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>
+/* Registro de erros (Claude, 19/12/2026): quando algo falha, o próprio Prisma mostra o erro num aviso discreto com "Copiar registro",
+   para Caio colar na conversa sem precisar descrever. O registro fica só no aparelho (localStorage 'prisma-log'), sem nome de paciente e sem foto. */
+(function () {
+  var S = Math.random().toString(36).slice(2, 6), T0 = Date.now(), aviso = null, ultimo = '';
+  function linhas() { try { return JSON.parse(localStorage.getItem('prisma-log') || '[]'); } catch (e) { return []; } }
+  function mostra(m) {
+    ultimo = m; if (!document.body) { addEventListener('DOMContentLoaded', function () { mostra(ultimo); }); return; }
+    if (!aviso) {
+      aviso = document.createElement('div'); aviso.id = 'pErro';
+      aviso.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:#3a1517;color:#f3dede;border:1px solid #7a2a2e;border-radius:12px;padding:10px 12px;font:13px/1.35 system-ui,-apple-system,sans-serif;display:flex;gap:8px;align-items:center';
+      aviso.innerHTML = '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical"></span><button type="button" style="background:#f3dede;color:#3a1517;border:0;border-radius:8px;padding:7px 10px;font:600 13px system-ui,-apple-system,sans-serif">Copiar registro</button><button type="button" aria-label="Fechar" style="background:none;color:#f3dede;border:0;font-size:18px;padding:2px 6px">×</button>';
+      var b = aviso.querySelectorAll('button');
+      b[0].onclick = function () { var t = linhas().join('\n'), ok = function () { b[0].textContent = 'Copiado'; setTimeout(function () { b[0].textContent = 'Copiar registro'; }, 2000); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { prompt('Copie o registro:', t); }); else prompt('Copie o registro:', t); };
+      b[1].onclick = function () { aviso.remove(); aviso = null; };
+      document.body.appendChild(aviso);
+    }
+    aviso.firstChild.textContent = 'Algo falhou: ' + m;
+  }
+  function reg(m, falha) {
+    var l = ('[' + S + ' +' + ((Date.now() - T0) / 1000).toFixed(1) + 's] ' + m).slice(0, 500);
+    try { var a = linhas(); a.push(new Date().toISOString().slice(0, 19) + ' ' + l); localStorage.setItem('prisma-log', JSON.stringify(a.slice(-150))); } catch (e) {}
+    if (falha) mostra(String(m).slice(0, 160));
+  }
+  window.__plog = reg;
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && t.tagName && /^SCRIPT$/.test(t.tagName)) reg('arquivo do app não carregou: ' + String(t.src || '').split('/').pop(), true);
+    else if (e.message) reg('ERRO ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno + (e.error && e.error.stack ? ' | ' + String(e.error.stack).split('\n').slice(0, 3).join(' < ') : ''), true);
+  }, true);
+  addEventListener('unhandledrejection', function (e) { var r = e.reason; reg('PROMESSA ' + (r && r.name ? r.name + ': ' : '') + (r && r.message || r) + (r && r.stack ? ' | ' + String(r.stack).split('\n').slice(0, 2).join(' < ') : ''), true); });
+  addEventListener('pagehide', function () { reg('saiu'); });
+  var ios = navigator.userAgent.match(/OS (\d+(_\d+)*)/), app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  reg('abriu · iOS ' + (ios ? ios[1].replace(/_/g, '.') : '-') + ' · ' + (app ? 'ícone' : 'navegador') + ' · sw ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'não'));
+  try { caches.keys().then(function (k) { reg('versão em cache: ' + k.filter(function (x) { return /^ad-app-v/.test(x); }).join(',')); }); } catch (e) {}
+  setTimeout(function () { if (!window.__pOk) reg('o início não terminou em 15 s', true); }, 15000);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1429,7 +1468,7 @@ let uid = 0;
 
 // Caio 06/12/2026: o status virou um aviso que aparece e some (não ocupa a barra de cima nem fica cortado)
 let statusT = 0;
-function setStatus(t, busy) { saveTick(); t = t || ''; if (/^Pronto$/.test(t)) t = ''; $('status').textContent = t; const c = $('statusChip'); c.classList.toggle('busy', !!busy); c.classList.toggle('on', !!t); clearTimeout(statusT);
+function setStatus(t, busy) { saveTick(); t = t || ''; if (t && !busy && /n[ãa]o |erro|falh|indispon|sem espa|corromp|travou/i.test(t) && window.__plog) { let x = String(t); try { if (Pj && Pj.rec && Pj.rec.name) x = x.split(Pj.rec.name).join('[paciente]'); } catch (_) {} __plog('AVISO na tela: ' + x.slice(0, 200)); } if (/^Pronto$/.test(t)) t = ''; $('status').textContent = t; const c = $('statusChip'); c.classList.toggle('busy', !!busy); c.classList.toggle('on', !!t); clearTimeout(statusT);
   if (t && !busy) statusT = setTimeout(() => c.classList.remove('on'), Math.min(6000, 2200 + t.length * 45)); if (busy) spin(); }
 // quatro pontos nos vértices de um tetraedro girando em 3D, como pontos de carregamento
 let spinOn = false;
@@ -3477,6 +3516,7 @@ async function runDet() {
   detOn = false;
 }
 function show(s) {
+  if (window.__plog && s !== screen) __plog('tela ' + s);
   screen = s;
   $('home').hidden = s !== 'home'; $('proj').hidden = s !== 'proj'; $('app').hidden = s !== 'edit';
   $('projectFolder').hidden = s !== 'folder';
@@ -3492,7 +3532,7 @@ function pSortGet() { if (pSortMem) return pSortMem; try { pSortMem = localStora
 async function renderHome() {
   const order = pSortGet(); $('pSort').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.o === order)));
   const az = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
-  let ps = []; try { ps = (await DB.all('projects')).sort(order === 'az' ? (a, b) => az.compare((a.name || '').trim(), (b.name || '').trim()) : (a, b) => (b.u || 0) - (a.u || 0)); } catch (e) { setStatus('Armazenamento indisponível', false); }
+  let ps = []; try { ps = (await DB.all('projects')).sort(order === 'az' ? (a, b) => az.compare((a.name || '').trim(), (b.name || '').trim()) : (a, b) => (b.u || 0) - (a.u || 0)); } catch (e) { window.__plog && __plog('o banco de fotos não abriu: ' + (e && (e.name + ' ' + e.message) || e), true); setStatus('Armazenamento indisponível', false); }
   const box = $('projList'); box.innerHTML = '';
   if (!ps.length) { box.innerHTML = '<p class="note">Nenhum paciente ainda.</p>'; return; }
   const raw = ($('pSearch').value || '').trim(), q = raw ? slug(raw).replace(/-/g, ' ').trim() : ''; // slug('') devolve 'paciente': sem esta checagem a lista ficava vazia
@@ -3514,6 +3554,7 @@ async function renderHome() {
 async function openProject(id) {
   const rec = await DB.get('projects', id); if (!rec) return;
   Pj = { rec, shots: await DB.byP(id) };
+  window.__plog && __plog('paciente aberto: ' + Pj.shots.length + ' fotos, ' + ((rec.comps || []).length) + ' comparações');
   curComp = null;
   if (!rec.comps) migrateComps();
   show('proj'); renderProj();
@@ -4720,7 +4761,7 @@ $('managePatients').onclick = () => openExplorer('patients');
 $('manageProjects').onclick = () => openExplorer('projects');
 $('managePhotos').onclick = () => openExplorer('photos');
 
-show('home'); renderHome();
+show('home'); renderHome().then(() => { window.__pOk = 1; window.__plog && __plog('início ok'); }, e => window.__plog && __plog('o início falhou: ' + (e && e.message || e), true));
 // ---------- onde os projetos ficam guardados ----------
 // No iPhone, o Safari e o ícone da tela de início guardam os projetos em lugares SEPARADOS,
 // e o Safari pode apagar os dados de sites sem uso depois de alguns dias. Por isso o aviso.
@@ -4729,6 +4770,7 @@ show('home'); renderHome();
   let pers = false;
   try { if (navigator.storage && navigator.storage.persist) pers = await navigator.storage.persisted() || await navigator.storage.persist(); } catch (e) {}
   let n = 0; try { n = (await DB.all('projects')).length; } catch (e) {}
+  try { const q = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; window.__plog && __plog('armazenamento: ' + n + ' pacientes · ' + (q ? Math.round(q.usage / 1048576) + ' MB de ' + Math.round(q.quota / 1048576) + ' MB' : '-') + ' · protegido ' + (pers ? 'sim' : 'não')); } catch (e) {}
   const el = $('storeNote');
   if (!app) { el.style.color = 'var(--warn)'; el.textContent = 'Você abriu pelo navegador. Os projetos ficam guardados separados do ícone da tela de início e podem ser apagados pelo Safari. Use sempre o ícone do Prisma.'; }
   else el.textContent = n + (n === 1 ? ' paciente guardado' : ' pacientes guardados') + ' neste aparelho' + (pers ? ' · armazenamento protegido' : ' · faça backup dos importantes');
