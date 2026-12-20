@@ -114,6 +114,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
 .seg button{flex:1;font:inherit;font-size:13.5px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:7px 10px;border-radius:7px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:#2d2f33;color:var(--fg)}
+.blRow{display:flex;align-items:center;gap:10px;margin:6px 0 2px}.blLbl{min-width:60px}#blSl:not([hidden]){display:grid;row-gap:10px;margin:4px 0 6px}.blRow .seg{flex:1}
 .sliders{display:grid;gap:10px;grid-template-columns:1fr}
 .sl{display:grid;grid-template-columns:76px 1fr 46px;align-items:center;gap:10px;font-size:13.5px}
 .sl output{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;font-size:12.5px}
@@ -485,6 +486,8 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
         <label class="sl">Cor <input type="range" id="skSat" min="-50" max="50" value="0" aria-label="Saturação da pele"><output id="skSatV">0</output></label>
         <label class="sl">Luz <input type="range" id="skLum" min="-40" max="40" value="0" aria-label="Brilho da pele"><output id="skLumV">0</output></label>
         <div class="row3"><button class="btn small" id="skMatch" type="button">Igualar ao outro</button><button class="btn small" id="rtAuto" type="button">✦ Autolimpeza</button><button class="btn small" id="skReset" type="button">Zerar</button></div>
+        <div class="blRow"><span class="blLbl">Sangue</span><div class="seg sm" id="blSeg" role="group" aria-label="Sangue e casquinhas"><button data-bl="" aria-pressed="true" type="button">Normal</button><button data-bl="pele" aria-pressed="false" type="button">Cor da pele</button><button data-bl="preto" aria-pressed="false" type="button">Preto</button></div></div>
+        <div id="blSl" hidden><label class="sl">Alcance <input type="range" id="blAlc" min="0" max="100" value="50" aria-label="Quantos pontos de sangue e casquinhas pegar"><output id="blAlcV">50</output></label><label class="sl">Força <input type="range" id="blFor" min="0" max="100" value="100" aria-label="Força da troca de cor"><output id="blForV">100</output></label></div>
         <div class="duo"><label class="sl">Ponto <input type="range" id="rtSize" min="6" max="60" value="18" aria-label="Tamanho do retoque"><output id="rtInfo">0</output></label><div class="row2"><button class="btn small" id="rtUndo" type="button">↶</button><button class="btn small" id="rtClear" type="button">Limpar</button></div></div>
       </div>
       <div id="hwPanel" hidden>
@@ -1401,7 +1404,7 @@ function drawDisplay(g) {
       g.save(); g.beginPath(); g.rect(bx2, by2, bw, bh); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h);
       { const zx = Math.max(cw / 2, Math.min(item.w - cw / 2, z.x)), zy = z.y, sk = w / cw * cz; g.save(); g.globalAlpha = cl01(bxIn * 1.6);
         g.translate(x + w / 2, y + h / 2); g.rotate(rot + (1 - cubO(bxIn)) * .06 * (i ? -1 : 1)); g.scale(sk, sk); g.translate(-zx, -zy); g.imageSmoothingQuality = 'high';
-        for (const L of [skinOf(item, rtOf(item, item.rc || item.src, true)), item.headwear && item._hwLayer]) if (L) g.drawImage(L, 0, 0, item.w, item.h); g.restore(); }
+        for (const L of [skinOf(item, bloodOf(item, rtOf(item, item.rc || item.src, true))), item.headwear && item._hwLayer]) if (L) g.drawImage(L, 0, 0, item.w, item.h); g.restore(); }
       g.restore(); g.strokeStyle = tone.frame; g.lineWidth = 2; g.strokeRect(bx2, by2, bw, bh);
       if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; label(title, x + w / 2, y + h + 24 + 10 * (1 - la), 20, lumOf(bgAt((y + h + 24) / H)) < .58 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)'); } }
     g.restore();
@@ -1451,7 +1454,7 @@ function restoreFinish(edit) {
 function snapshotEdit() {
   const photo = side => {
     const it = items[side][sel[side]];
-    return it ? {id:it.shot?.id, edge:it.edge, plus:it.edited && it.plus?.width ? it.plus.toDataURL('image/png') : it.savedPaint?.plus || null, minus:it.edited && it.minus?.width ? it.minus.toDataURL('image/png') : it.savedPaint?.minus || null, rc:it.recolor || null, hw:it.headwear || null, rt:it.retouch && it.retouch.length ? it.retouch : null, sk:it.skin || null} : null;
+    return it ? {id:it.shot?.id, edge:it.edge, plus:it.edited && it.plus?.width ? it.plus.toDataURL('image/png') : it.savedPaint?.plus || null, minus:it.edited && it.minus?.width ? it.minus.toDataURL('image/png') : it.savedPaint?.minus || null, rc:it.recolor || null, hw:it.headwear || null, rt:it.retouch && it.retouch.length ? it.retouch : null, sk:it.skin || null, bl:it.blood && it.blood.m ? it.blood : null} : null;
   };
   return {opts:{...opts}, backgroundRemoved:curComp?.edit?.backgroundRemoved !== false, A:photo('A'), D:photo('D')};
 }
@@ -1751,7 +1754,7 @@ function composeCut(it) {
   const g = it.cut.getContext('2d'); g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, it.cut.width, it.cut.height); g.imageSmoothingQuality = 'high';
   if (it.recolor && (!it.rc || it._rcDirty)) applyRecolor(it);
-  g.drawImage(skinOf(it, rtOf(it, it.rc || it.dsrc || it.src)), 0, 0);
+  g.drawImage(skinOf(it, bloodOf(it, rtOf(it, it.rc || it.dsrc || it.src))), 0, 0);
   // Caio 27/11 17:01: a cor corrigida da borda (dsrc) só vale na borda do recorte automático. Onde ele pintou Restaurar,
   // volta a foto original; senão o contorno antigo do recorte aparece como um risco no cabelo e no rosto.
   if (it.edited && it.plus && it.dsrc && !it.rc) {
@@ -1934,6 +1937,124 @@ function pickColor(it, q) {
   const prev = it.recolor || { tol: +$('cTol').value, sat: +$('cSat').value, to: '' };
   it.recolor = { ...prev, x: Math.max(0, Math.min(1, q.x / it.w)), y: Math.max(0, Math.min(1, q.y / it.h)) }; it._rcMask = null; recolorNow(it);
 }
+// ===== Sangue (Caio 20/12/2026 18:27): no story estático do pós-laser, o sangue do orvalho sangrante e as crostículas
+// não podem ficar gritantes. Acha na pele os pontinhos mais vermelhos, mais escuros ou mais cinzentos que a pele em volta
+// e pinta da cor da pele ao redor (Cor da pele) ou de quase preto (Preto). Alcance = quantos pontos pega; Força = quanto troca.
+// A foto original não muda; vale em todas as montagens, na lupa e na animação.
+// ===== Sangue (Caio 20/12/2026 18:27): pontinhos de sangue e casquinhas do CO2 na cor da pele ou em preto =====
+// Acha cada ponto pequeno que destoa da pele em volta (mais vermelho, mais escuro ou cinza) e pinta só ele.
+// O rosto vem da malha (olhos, sobrancelhas, boca e narinas ficam de fora). A foto original não muda.
+const BL_FACE = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+const BL_EYE = [[33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246], [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466]];
+const BL_BROW = [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46], [300, 293, 334, 296, 336, 285, 295, 282, 283, 276]];
+const BL_LIP = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
+function bloodLm(it, base) {   // malha da própria foto, medida uma vez (assíncrona); undefined = ainda medindo, 0 = sem rosto
+  const L = it._blLm; if (L) return L.lm;   // o recorte e a cor do cabelo não mudam a geometria: a malha da prévia vale
+  const ref = it._blLm = { lm: undefined };
+  detectOn(it.prev || base).then(p => { ref.lm = p && p.lm ? p.lm : 0; }, () => { ref.lm = 0; }).then(() => { if (it._blLm !== ref) return; it._bl = null; it._blP = null; if (it.fin) composeCut(it); render(); });
+  return undefined;
+}
+function bloodOf(it, base) {
+  const B = it && it.blood; if (!B || !B.m || !base) return base;
+  const lm = bloodLm(it, base); if (lm === undefined) return base;
+  // chave pelo conteúdo da foto de base (não pela versão do recorte, que muda a cada montagem): a conta pesada é feita uma vez
+  const bk = (it._rt && base === it._rt.c ? 'rt' + JSON.stringify(it.retouch || null) : base === it.rc ? 'rc' : base === it.dsrc ? 'd' : 's') + (it.rc ? '|' + JSON.stringify(it.recolor || null) : '') + '|' + base.width + 'x' + base.height, key = JSON.stringify(B) + '|' + bk;
+  if (it._bl && it._bl.key === key) return it._bl.c;
+  const W = base.width, H = base.height, c = it._bl && it._bl.c.width === W && it._bl.c.height === H ? it._bl.c : mkCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
+  g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0);
+  try { if (!it._blP || it._blP.bk !== bk) { it._blP = null; it._blP = bloodPrep(it, base, lm); if (it._blP) it._blP.bk = bk; }
+    const t = it._blP && bloodPaint(it._blP, B); if (t) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(t, it._blP.x * W, it._blP.y * H, it._blP.w * W, it._blP.h * H); freeCanvas(t); } }
+  catch (e) { console.warn('sangue', e); window.__plog && __plog('sangue: ' + (e && e.message || e)); }
+  it._bl = { key, c }; return c;
+}
+// parte pesada, uma vez por foto: onde vale, a pele em volta de cada ponto e o quanto cada pixel destoa dela
+function bloodPrep(it, base, lm) {
+  const W = base.width, H = base.height, p = it.pyr;
+  let nx0 = 0, ny0 = 0, nx1 = 1, ny1 = 1, O = null, F = null;
+  if (lm) { const cx = BL_FACE.reduce((s, i) => s + lm[i][0], 0) / BL_FACE.length, eY = (lm[33][1] + lm[263][1]) / 2;
+    // testa até a raiz do cabelo: a parte de cima do contorno da malha sobe um pouco; o que for cabelo cai fora pela cor
+    F = BL_FACE.map(i => { const [x, y] = lm[i]; return y < eY ? [cx + (x - cx) * 1.04, eY - (eY - y) * 1.3] : [x, y]; });
+    const xs = F.map(q => q[0]), ys = F.map(q => q[1]), fw = Math.max(...xs) - Math.min(...xs);
+    nx0 = Math.max(0, Math.min(...xs) - fw * .03); nx1 = Math.min(1, Math.max(...xs) + fw * .03); ny0 = Math.max(0, Math.min(...ys) - fw * .02); ny1 = Math.min(1, Math.max(...ys) + fw * .02); }
+  else if (p && p.oval) { const xs = p.oval.map(q => q.x), ys = p.oval.map(q => q.y), fw = Math.max(...xs) - Math.min(...xs);
+    nx0 = Math.max(0, Math.min(...xs) - fw * .05); nx1 = Math.min(1, Math.max(...xs) + fw * .05); ny0 = Math.max(0, Math.min(...ys, p.fore ? p.fore.y : 1) - fw * .08); ny1 = Math.min(1, Math.max(...ys) + fw * .03); O = p.oval; }
+  const bw = (nx1 - nx0) * W, bh = (ny1 - ny0) * H, k = Math.min(1, 1100 / bw), w = Math.max(16, Math.round(bw * k)), h = Math.max(16, Math.round(bh * k)), N = w * h;
+  const src = mkCanvas(w, h), sg = src.getContext('2d', { willReadFrequently: true }); sg.imageSmoothingQuality = 'high'; sg.drawImage(base, nx0 * W, ny0 * H, bw, bh, 0, 0, w, h);
+  const d = sg.getImageData(0, 0, w, h).data; freeCanvas(src);
+  const Y = new Float32Array(N), Cb = new Float32Array(N), Cr = new Float32Array(N), Ch = new Float32Array(N), valid = new Float32Array(N), one = new Float32Array(N).fill(1);
+  for (let i = 0; i < N; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2]; Y[i] = .299 * r + .587 * gg + .114 * b; Cb[i] = 128 - .168736 * r - .331264 * gg + .5 * b; Cr[i] = 128 + .5 * r - .418688 * gg - .081312 * b; Ch[i] = Math.hypot(Cb[i] - 128, Cr[i] - 128); }
+  if (F) { const P = ([x, y]) => [(x - nx0) * W * k, (y - ny0) * H * k], Q = i => P(lm[i]), mc = mkCanvas(w, h), m2 = mc.getContext('2d', { willReadFrequently: true });
+    const path = pts => { m2.beginPath(); pts.forEach(([x, y], j) => j ? m2.lineTo(x, y) : m2.moveTo(x, y)); m2.closePath(); };
+    const eyeW = Math.hypot(Q(33)[0] - Q(133)[0], Q(33)[1] - Q(133)[1]);
+    m2.fillStyle = '#fff'; path(F.map(P)); m2.fill();
+    m2.fillStyle = m2.strokeStyle = '#000'; m2.lineJoin = 'round';
+    const cut = (ids, dl) => { path(ids.map(Q)); m2.fill(); m2.lineWidth = dl * 2; m2.stroke(); };
+    for (const e of BL_EYE) cut(e, eyeW * .06); for (const e of BL_BROW) cut(e, eyeW * .08); cut(BL_LIP, eyeW * .05);
+    const n2 = Q(2); for (const a of [98, 327]) { const q = Q(a), cx = (n2[0] + q[0]) / 2, cy = (n2[1] + q[1]) / 2 - eyeW * .04, rx = Math.hypot(q[0] - n2[0], q[1] - n2[1]) * .5; m2.beginPath(); m2.ellipse(cx, cy, rx, rx * .7, 0, 0, Math.PI * 2); m2.fill(); }
+    const md = m2.getImageData(0, 0, w, h).data; freeCanvas(mc);
+    for (let i = 0; i < N; i++) if (md[i * 4] > 127 && Y[i] > 30) valid[i] = 1; }
+  else if (O) { const L = O.map(q => [(q.x - nx0) * W * k, (q.y - ny0) * H * k]), a0 = L[0], a1 = L[L.length - 1], cx = (a0[0] + a1[0]) / 2, yE = (a0[1] + a1[1]) / 2, rx = Math.abs(a1[0] - a0[0]) / 2;
+    let top = yE - rx * 1.05; if (p.fore && p.pts && p.pts.length > 1) { const fy = (p.fore.y - ny0) * H * k, ey = ((p.pts[0].y + p.pts[1].y) / 2 - ny0) * H * k; top = Math.min(top, fy - (ey - fy) * .45); }
+    const ry = Math.max(4, yE - Math.max(0, top)), sgn = a0[0] < a1[0] ? 1 : -1;
+    for (let t = 1; t < 24; t++) { const th = Math.PI * t / 24; L.push([cx + sgn * rx * Math.cos(th) * 1.0, yE - ry * Math.sin(th)]); }
+    const inPoly = (x, y) => { let ins = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [xi, yi] = L[i], [xj, yj] = L[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
+    let skip = () => false;
+    if (p.pts && p.pts.length > 3) { const P2 = q => [(q.x - nx0) * W * k, (q.y - ny0) * H * k], e0 = P2(p.pts[0]), e1 = P2(p.pts[1]), ns = P2(p.pts[2]), lp = P2(p.pts[3]), fh = Math.hypot(lp[0] - (e0[0] + e1[0]) / 2, lp[1] - (e0[1] + e1[1]) / 2) * 2.2;
+      const el = (x, y, c, a, b) => ((x - c[0]) / a) ** 2 + ((y - c[1]) / b) ** 2 < 1;
+      skip = (x, y) => el(x, y, e0, fh * .1, fh * .055) || el(x, y, e1, fh * .1, fh * .055) || el(x, y, [e0[0], e0[1] - fh * .085], fh * .12, fh * .045) || el(x, y, [e1[0], e1[1] - fh * .085], fh * .12, fh * .045)
+        || el(x, y, [lp[0], lp[1] - fh * .01], fh * .17, fh * .1) || el(x, y, [ns[0], ns[1] + fh * .035], fh * .1, fh * .055); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (Y[i] > 30 && inPoly(x, y) && !skip(x, y)) valid[i] = 1; } }
+  else for (let i = 0; i < N; i++) if (Y[i] > 30 && Cr[i] > 134) valid[i] = 1;
+  // pele por baixo do ponto: fechamento (máximo e depois mínimo) no brilho e no croma tira o que é escuro ou cinza e menor
+  // que a janela; abertura (mínimo e depois máximo) no vermelho tira o que é vermelho e pequeno. O que sobra é a pele em volta.
+  const rc = Math.max(2, Math.round(w / 170)), r1 = Math.max(1, Math.round(w / 900));
+  const mm = (arr, R, isMax) => { const t = new Float32Array(N), o = new Float32Array(N);
+    for (let y = 0; y < h; y++) { const b = y * w; for (let x = 0; x < w; x++) { let v = arr[b + x]; const xa = Math.max(0, x - R), xb = Math.min(w - 1, x + R); for (let X = xa; X <= xb; X++) { const u = arr[b + X]; if (isMax ? u > v : u < v) v = u; } t[b + x] = v; } }
+    for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { let v = t[y * w + x]; const ya = Math.max(0, y - R), yb = Math.min(h - 1, y + R); for (let Yy = ya; Yy <= yb; Yy++) { const u = t[Yy * w + x]; if (isMax ? u > v : u < v) v = u; } o[y * w + x] = v; }
+    return o; };
+  const sm = (arr, R) => { const S = boxSum(arr, 1, w, h, R), n = boxSum(one, 1, w, h, R); for (let i = 0; i < N; i++) S[i] /= n[i]; return S; };
+  const Yc = sm(mm(mm(Y, rc, true), rc, false), r1 + 1), Chc = sm(mm(mm(Ch, rc, true), rc, false), r1 + 1), Cro = sm(mm(mm(Cr, rc, false), rc, true), r1 + 1), Cbo = sm(Cb, rc);
+  const Ys = r1 > 1 ? sm(Y, r1 - 1) : Y, Crs = r1 > 1 ? sm(Cr, r1 - 1) : Cr, Chs = r1 > 1 ? sm(Ch, r1 - 1) : Ch;
+  const rob = v => { if (v.length < 60) return [0, 3]; v.sort((a, b) => a - b); const m = v[v.length >> 1], ad = v.map(x => Math.abs(x - m)).sort((a, b) => a - b); return [m, Math.max(1.2, ad[ad.length >> 1] * 1.4826)]; };
+  const sR = [], sD = [], sG = []; let medY; { const v = []; for (let i = 0; i < N; i += 3) if (valid[i]) { sR.push(Crs[i] - Cro[i]); sD.push(Yc[i] - Ys[i]); sG.push(Chc[i] - Chs[i]); v.push(Yc[i]); } v.sort((a, b) => a - b); medY = v.length ? v[v.length >> 1] : 128; }
+  const [mR, dR] = rob(sR), [mD, dD] = rob(sD), [mG, dG] = rob(sG), z = new Float32Array(N), rgb = new Uint8ClampedArray(N * 3);
+  for (let i = 0; i < N; i++) { const y = Yc[i], cb = Cbo[i], cr = Cro[i]; rgb[i * 3] = y + 1.402 * (cr - 128); rgb[i * 3 + 1] = y - .344136 * (cb - 128) - .714136 * (cr - 128); rgb[i * 3 + 2] = y + 1.772 * (cb - 128);
+    if (!valid[i] || Yc[i] < medY * .6) continue;   // área escura inteira (barba fechada, sombra, cabelo) fica de fora
+    const dy = Yc[i] - Ys[i], zr = (Crs[i] - Cro[i] - mR) / dR, zd = (dy - mD) / dD, zg = dy > 0 ? (Chc[i] - Chs[i] - mG) / dG : 0;   // vermelho, escuro, cinza (casquinha)
+    z[i] = Math.max(zr, zd * .85, zg * .7); }
+  return { rc, r1, z, rgb, x: nx0, y: ny0, w: nx1 - nx0, h: ny1 - ny0, pw: w, ph: h };
+}
+// parte leve, a cada mexida em Alcance, Força ou modo
+function bloodPaint(P, B) {
+  const w = P.pw, h = P.ph, N = w * h, z = P.z, r1 = P.r1, one = new Float32Array(N).fill(1);
+  const sm = (arr, R) => { const S = boxSum(arr, 1, w, h, R), n = boxSum(one, 1, w, h, R); for (let i = 0; i < N; i++) S[i] /= n[i]; return S; };
+  const T = 3.2 - (B.a ?? 50) / 50;   // Alcance 0 → só o mais forte; 100 → pega quase tudo que destoa
+  // só pontos e casquinhas: mancha grande (boca, narina, cabelo) ou comprida (fio, ruga) fica de fora
+  const core = new Uint8Array(N); for (let i = 0; i < N; i++) if (z[i] > T - .3) core[i] = 1;
+  const keep = new Float32Array(N), seen = new Uint8Array(N), maxA = Math.PI * Math.pow(Math.max(3, P.rc * 2.2), 2), st = new Int32Array(N), comp = new Int32Array(N);
+  for (let i0 = 0; i0 < N; i0++) { if (!core[i0] || seen[i0]) continue; let sp = 0, nc = 0; st[sp++] = i0; seen[i0] = 1;
+    while (sp) { const i = st[--sp]; comp[nc++] = i; const x = i % w; if (x > 0 && core[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; st[sp++] = i - 1; } if (x < w - 1 && core[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; st[sp++] = i + 1; }
+      if (i >= w && core[i - w] && !seen[i - w]) { seen[i - w] = 1; st[sp++] = i - w; } if (i + w < N && core[i + w] && !seen[i + w]) { seen[i + w] = 1; st[sp++] = i + w; } }
+    if (nc > maxA) continue; let mx0 = 1e9, mx1 = -1, my0 = 1e9, my1 = -1; for (let j = 0; j < nc; j++) { const i = comp[j], x = i % w, y = (i / w) | 0; if (x < mx0) mx0 = x; if (x > mx1) mx1 = x; if (y < my0) my0 = y; if (y > my1) my1 = y; }
+    const bw2 = mx1 - mx0 + 1, bh2 = my1 - my0 + 1; if (nc > 6 && Math.max(bw2, bh2) / Math.min(bw2, bh2) > 2.6) continue;
+    for (let j = 0; j < nc; j++) keep[comp[j]] = 1; }
+  const near = sm(keep, r1);
+  const m = new Float32Array(N); for (let i = 0; i < N; i++) { if (near[i] < .01) continue; const t = Math.min(1, Math.max(0, (z[i] - (T - .6)) / 1.2)); m[i] = t * t * (3 - 2 * t); }
+  const pele = B.m !== 'preto', mg = pele ? sm(m, r1) : m, grow = pele ? 1.8 : 1, f = Math.max(0, Math.min(1, (B.f ?? 100) / 100)), C = P.rgb;
+  const out = mkCanvas(w, h), og = out.getContext('2d'), img = og.createImageData(w, h), Q = img.data;
+  for (let i = 0; i < N; i++) { const a = Math.min(1, Math.max(m[i], mg[i] * grow)) * f; if (a < .01) continue;
+    if (pele) { Q[i * 4] = C[i * 3]; Q[i * 4 + 1] = C[i * 3 + 1]; Q[i * 4 + 2] = C[i * 3 + 2]; } else { Q[i * 4] = 28; Q[i * 4 + 1] = 23; Q[i * 4 + 2] = 22; }
+    Q[i * 4 + 3] = Math.round(a * 255); }
+  og.putImageData(img, 0, 0); return out;
+}
+function blSet(it, patch) { if (!it) return; it.blood = { m: '', a: 50, f: 100, ...(it.blood || {}), ...patch }; it._bl = null; syncBlood(); clearTimeout(skTimer);
+  skTimer = setTimeout(() => { if (it.fin) composeCut(it); render(); if (typeof savePair === 'function') savePair(); }, 120); }
+function syncBlood() { const it = items[active]?.[sel[active]], B = (it && it.blood) || {};
+  for (const b of $('blSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String((B.m || '') === b.dataset.bl));
+  $('blSl').hidden = !B.m; $('blAlc').value = B.a ?? 50; $('blAlcV').textContent = B.a ?? 50; $('blFor').value = B.f ?? 100; $('blForV').textContent = B.f ?? 100; }
+$('blSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; blSet(items[active][sel[active]], { m: b.dataset.bl }); };
+$('blAlc').oninput = e => blSet(items[active][sel[active]], { a: +e.target.value });
+$('blFor').oninput = e => blSet(items[active][sel[active]], { f: +e.target.value });
 // ===== Pele (Caio 06/12/2026 12:29): ajuste do tom da pele só na pele, mais retoque =====
 // Tom: rosado ↔ amarelado. Calor: frio ↔ quente. Cor: menos ↔ mais saturada. Luz: mais escura ↔ mais clara.
 // "Igualar ao outro" mede a pele do rosto nas duas fotos e acerta tom, calor e luz para ficarem iguais.
@@ -1941,7 +2062,7 @@ const skinDelta = S => ({ dCb: -.25 * S.t - .15 * S.w, dCr: -.12 * S.t + .15 * S
 function skinW(Y, Cb, Cr) { if (Y < 45 || Y > 250) return 0; const a = Math.max(0, 1 - Math.max(0, Math.abs(Cr - 150) - 14) / 14), b = Math.max(0, 1 - Math.max(0, Math.abs(Cb - 112) - 16) / 14); return a * b; }
 function skinOf(it, base) {
   const S = it && it.skin; if (!S || !base || (!S.t && !S.w && !S.s && !S.l)) return base;
-  const key = JSON.stringify(S) + '|' + (it._rt && base === it._rt.c ? it._rt.key : it.rc && base === it.rc ? 'rc' + (it._cutVer || 0) : 'src') + '|' + base.width;
+  const key = JSON.stringify(S) + '|' + (it._bl && base === it._bl.c ? 'bl' + it._bl.key : it._rt && base === it._rt.c ? it._rt.key : it.rc && base === it.rc ? 'rc' + (it._cutVer || 0) : 'src') + '|' + base.width;
   if (it._sk && it._sk.key === key) return it._sk.c;
   const W = base.width, H = base.height, c = it._sk && it._sk.c.width === W && it._sk.c.height === H ? it._sk.c : mkCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
   g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0); const img = g.getImageData(0, 0, W, H), P = img.data, D = skinDelta(S);
@@ -1963,7 +2084,7 @@ function skinSet(it, patch) { if (!it) return; it.skin = { t: 0, w: 0, s: 0, l: 
   skTimer = setTimeout(() => { if (it.fin) composeCut(it); render(); if (typeof savePair === 'function') savePair(); }, 90); }
 function syncSkinPanel() { const it = items[active]?.[sel[active]], S = (it && it.skin) || {};
   for (const [id, k] of [['skTone', 't'], ['skWarm', 'w'], ['skSat', 's'], ['skLum', 'l']]) { $(id).value = S[k] || 0; $(id + 'V').textContent = Math.round(S[k] || 0); }
-  if (typeof syncRtPanel === 'function') syncRtPanel(); }
+  if (typeof syncRtPanel === 'function') syncRtPanel(); if (typeof syncBlood === 'function') syncBlood(); }
 for (const [id, k] of [['skTone', 't'], ['skWarm', 'w'], ['skSat', 's'], ['skLum', 'l']]) $(id).oninput = e => skinSet(items[active][sel[active]], { [k]: +e.target.value });
 $('skReset').onclick = () => skinSet(items[active][sel[active]], { t: 0, w: 0, s: 0, l: 0 });
 $('skMatch').onclick = () => { const it = items[active][sel[active]], o = items[active === 'A' ? 'D' : 'A'][sel[active === 'A' ? 'D' : 'A']]; if (!it || !o) return;
@@ -3614,7 +3735,7 @@ function itemFromShot(s, side, noQueue) {
   if (s.mask) { it.raw = s.mask; it.meta = analyse(it.cleanedRaw || it.raw, it.w, it.h); it.status = 'pronto'; } else if (!noQueue) queue.push({ side, it });
   const edit = curComp?.edit, saved = edit?.[side];
   if (edit?.backgroundRemoved === false) { it.raw = new Uint8Array(RES * RES).fill(255); it.meta = analyse(it.raw,it.w,it.h); it.status = 'pronto'; }
-  if (saved?.id === s.id) { it.edge = 100; it.savedPaint = saved; if (saved.rc) it.recolor = { ...saved.rc }; if (saved.hw) it.headwear = { ...saved.hw }; if (saved.rt) it.retouch = saved.rt.map(o => ({ ...o })); if (saved.sk) it.skin = { ...saved.sk }; }
+  if (saved?.id === s.id) { it.edge = 100; it.savedPaint = saved; if (saved.rc) it.recolor = { ...saved.rc }; if (saved.hw) it.headwear = { ...saved.hw }; if (saved.rt) it.retouch = saved.rt.map(o => ({ ...o })); if (saved.sk) it.skin = { ...saved.sk }; if (saved.bl) it.blood = { ...saved.bl }; }
   return it;
 }
 function queueIt(it, side) { if (it && !it.raw && it.status !== 'erro' && !queue.some(q => q.it === it)) queue.push({ side, it }); }
