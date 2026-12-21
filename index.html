@@ -515,7 +515,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <div class="duo pilha"><label class="sl" id="fadeRow">Fundo <input type="range" id="fade" min="55" max="92" value="80"><output id="fadeV">80%</output></label>
         <label class="sl" id="headRow">Topo <input type="range" id="headY" min="-250" max="700" step="2" value="0"><output id="headYV">0</output></label>
         <div class="seg sm" role="group" aria-label="Foto na frente"><button id="frA" aria-pressed="false">Antes na frente</button><button id="frD" aria-pressed="true">Depois na frente</button></div></div>
-      <div id="lupaBox" class="duo" hidden><label class="sl">Lupas <input type="range" id="lupaZoom" min="50" max="400" value="100"><output id="lupaZoomV">1,0×</output></label><label class="check"><input type="checkbox" id="lupaSolo"> Separadas</label></div>
+      <label id="entradaBox" hidden style="font-size:13px">Avanço do portal <select id="avanco" style="font:inherit;padding:6px"><option value="A">Disco · abre e fecha</option><option value="B" selected>Disco · fecha e abre</option><option value="original">Anel original</option></select></label><div id="lupaBox" class="duo" hidden><label class="sl">Lupas <input type="range" id="lupaZoom" min="50" max="400" value="100"><output id="lupaZoomV">1,0×</output></label><label class="check"><input type="checkbox" id="lupaSolo"> Separadas</label></div>
       <input type="file" id="bgFile" accept="image/*" hidden>
     </div>
 
@@ -627,7 +627,7 @@ window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, o
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
-const DEFAULT_OPTS = { fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null, headY: 0 };
+const DEFAULT_OPTS = { avanco: 'B', fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null, headY: 0 };
 // Light Touch no Prisma (Caio, 08/11/2026 00:33): o mesmo visual do Light Touch do Video Studio, em claro e escuro.
 // Caio 06/12/2026 04:29: o claro e o escuro saíram. Ficam três Light Touch para ele escolher: branco, cinza (o fundo do Prisma,
 // degradê do cinza ao preto) e preto, cada um em todos os modos (Clássica, Espectral, Galeria e Detalhe).
@@ -729,7 +729,8 @@ let entryRaf = 0;
 const animDur = () => opts.layout === 'galeria' ? 2.8 : 2.3;   // Caio 06/12/2026: animação composta (cabeça, quadrado, linha e lupa em camadas sobrepostas)
 function playEntry() { if (recordingAnim) return; cancelAnimationFrame(entryRaf); let t0 = null;   // Caio 17/11 13:33: ao escolher o modo, os rostos sobem do anel
   const step = now => { t0 ??= now; animT = Math.min(1, (now - t0) / (animDur() * 1000)); render(); if (animT < 1 && !recordingAnim) entryRaf = requestAnimationFrame(step); else if (!recordingAnim) { animT = 1; render(); } }; entryRaf = requestAnimationFrame(step); }
-function setLayout(k) { opts.layout = k; [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
+$('avanco').onchange=()=>{opts.avanco=$('avanco').value;playEntry()};
+function setLayout(k) { $('entradaBox').hidden=k!=='espectral'; $('avanco').value=opts.avanco||'B'; opts.layout = k; [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
   const fr = typeof document !== 'undefined' && document.getElementById('fadeRow'); if (fr) fr.hidden = k !== 'classico'; const lb = $('lupaBox'); if (lb) lb.hidden = !(k === 'espectral' || k === 'detalhe'); if (typeof syncLupaUI === 'function') syncLupaUI(); if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
 // Modos do Video Studio no Prisma (Caio, 08/11/2026 00:55): Espectral, Galeria e Detalhe, em preto ou Light Touch.
 const DISPLAY_TONE = { classico: { bg: '#101013', ink: '#f4f1eb', frame: '#827e78', ring: '#eeedf0', line: '#dcdbe0', glass: '255,255,255', hole: '#000' },
@@ -1101,6 +1102,69 @@ function drawHalo(g, x, y, r, half, gl = '255,255,255') {
   }
   g.restore();
 }
+function passagem(g,t,layers,dir,poses){
+ const profile=!!dir;
+ const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ const a=sm(t/.115),b=sm((t-.045)/.27),c=sm((t-.18)/.36),flash=Math.sin(Math.PI*b), settle=opts.avanco==='A'?0:Math.sin(Math.PI*sm((t-.325)/.225));
+ function mist(x,y,w,h,k){
+ g.save();g.translate(x,y);g.scale(w,h);let f=g.createRadialGradient(0,0,0,0,0,1);f.addColorStop(0,'rgba(255,255,255,'+k+')');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(-1,-1,2,2);g.restore()}
+ g.save();g.fillStyle='#070707';g.fillRect(0,0,1080,1920);
+ const retreat=sm((t-.195)/.265),pass=sm((t-.25)/.065);
+ const cx=540-dir*34,cy=823,rx=(profile?516:538)-112*retreat,ry=663-133*retreat;
+ const angle=dir*(-.19-.08*retreat);
+ function inside(margin){g.beginPath();g.ellipse(cx,cy,rx-margin,ry-margin,angle,0,Math.PI*2);g.clip()}
+ mist(cx,550,804,620,.12*a+.18*flash);
+ g.save();g.translate(cx,cy);g.rotate(angle);
+ function ring(d){g.beginPath();g.ellipse(0,0,rx+d,ry+d,0,0,Math.PI*2)}
+ g.globalAlpha=a;ring(0);g.fillStyle='#090909';g.fill();
+ g.save();g.clip();mist(-40,-163,rx*1.06,ry,.12+.38*b);mist(-246,-312,292,360,.18*flash);
+ for(let j=0;j<32;j++){
+ let u=(j+8*b)%32;ring(-u*3.8);g.strokeStyle='rgba(255,255,255,'+(.036*(1-u/32)**2*(1+flash))+')';g.lineWidth=1.5;g.stroke()}
+ g.restore();
+ g.restore();
+ g.save();inside(10);
+ const emerge=sm((t-.075)/.405),side=dir||1;
+ for(const o of poses){
+  if(!profile)continue;
+  g.save();g.translate(o.origin-side*205*o.size,604+o.dy);g.scale(292*o.size,513*o.size);
+  const dark=g.createRadialGradient(0,0,0,0,0,1);
+  for(let [u,k] of [[0,1],[.36,.94],[.75,.35],[1,0]])dark.addColorStop(u,'rgba(7,7,7,'+k*a*sm((t-.095)/.19)+')');
+  g.fillStyle=dark;g.fillRect(-1,-1,2,2);g.restore()
+ }
+ g.restore();
+ g.save();g.translate(cx,cy);g.rotate(angle);g.globalAlpha=a;
+ const power=(1-.77*c)*a;
+ for(let [d,w,k] of [[0,110,.04],[0,56,.065],[0,25,.1],[0,9,.28],[0,2.7,.96],[-9,1,.28],[14,1,.18]]){
+ ring(d);g.lineWidth=w;g.strokeStyle='rgba(255,255,255,'+power*k+')';g.stroke()}
+ for(let dir of (profile?[Math.sign(540-cx)]:[-1,1])){
+ let u=dir*(.1+1.58*b+.42*c),x=rx*Math.sin(u),y=-ry*Math.cos(u);
+ g.save();g.translate(x,y);g.rotate(Math.atan2(ry*Math.sin(u),rx*Math.cos(u)));mist(0,0,256,12,.88*power);mist(0,0,205,135,.68*power);g.restore()}
+ for(let j=1;j<190;j++){let u=j*7.157,d=Math.sin(j*31)*85+72*b;let x=(rx+d)*Math.sin(u),y=-(ry+d)*Math.cos(u);mist(x,y,1+j%4,1+j%4,.55*flash)}
+ g.restore();
+ g.save();
+ if(pass<1)inside(6-420*pass);
+ layers.forEach((lay,i)=>{
+ const o=poses[i],x=o.origin,y=645+o.dy,r=o.size;
+ const q=lay.getContext('2d');q.save();q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-atop';
+ const shade=q.createLinearGradient(x-side*300*r,y+90*r,x+side*196*r,y-59*r);
+ for(const [u,delay] of [[0,.99],[.24,.89],[.45,.50],[.73,.21],[1,0]]){
+ const darkness=1-sm((emerge-delay*.73)/.58);
+ shade.addColorStop(u,'rgba(7,7,7,'+darkness+')')}
+ q.fillStyle=shade;q.fillRect(0,0,1080,1920);
+ q.restore();
+ g.drawImage(lay,0,0);
+ const shine=Math.sin(Math.PI*emerge);
+ if(shine>.001){
+ const edge=layerOf(10),e=edge.getContext('2d');e.clearRect(0,0,1080,1920);e.save();
+ e.shadowColor='white';e.shadowBlur=13;e.shadowOffsetX=side*6;e.shadowOffsetY=-3;e.drawImage(lay,0,0);
+ e.globalCompositeOperation='destination-out';e.shadowColor='transparent';e.drawImage(lay,0,0);
+ e.globalCompositeOperation='destination-in';let gate=e.createLinearGradient(x+side*54*r,0,x+side*156*r,0);gate.addColorStop(0,'transparent');gate.addColorStop(1,'white');e.fillStyle=gate;e.fillRect(0,0,1080,1920);e.restore();
+ g.save();g.globalAlpha=.63*shine;g.drawImage(edge,0,0);g.restore()}
+ });
+ g.restore();
+ const f=g.createLinearGradient(0,895,0,1190);for(let [k,v] of [[0,0],[.28,.11],[.58,.55],[.85,.94],[1,1]])f.addColorStop(k,'rgba(7,7,7,'+v+')');g.fillStyle=f;g.fillRect(0,0,1080,1920);g.restore()
+}
+
 function drawPortal(g, x, y, r, tone, half) {
   // Caio 08/11 02:43: é um ANEL de vidro, e dentro dele é preto (o vazio de onde o pescoço sai). Embaixo, só uma sombra
   // em disco cinza-escuro, mais escura no centro do que nas bordas.
@@ -1150,6 +1214,7 @@ function drawDisplay(g) {
   const S = [items.A[sel.A], items.D[sel.D]]; if (!S.every(it => it && it.cut && it.src)) return false;
   lupaRects = [];
   const style = opts.layout, gallery = style === 'galeria', spectral = style === 'espectral';
+  const disco=spectral && opts.avanco!=='original', sm=x=>x*x*(3-2*x);
   const grow = easeO(cl01(t / .22));
   // Caio 06/12/2026 04:29 (Shotcraft): cada elemento entra em várias dimensões ao mesmo tempo, com tempos sobrepostos
   const backO = (v, k = 1.70158) => 1 + (k + 1) * (v - 1) ** 3 + k * (v - 1) ** 2, cubO = v => 1 - (1 - v) ** 3, quartO = v => 1 - (1 - v) ** 4;
@@ -1157,7 +1222,7 @@ function drawDisplay(g) {
   const headRot = i => (i ? -1 : 1) * 3.2 * (1 - backO(cl01((t - .06) / (gallery ? .78 : .66)), 2.2));
   const sqIn = cl01((t - .6) / .12), lnIn = easeO(cl01((t - .67) / .17)), bxIn = cl01((t - .79) / .21), lupa = Math.max(sqIn > 0 ? 1e-3 : 0, cl01((t - .6) / .4));
   const labIn = cubO(cl01((t - (gallery ? .42 : .5)) / .3));
-  const tone = bgTone(), bg = tone.bg, ink = tone.ink, hasProto = !!protoTitle();
+  const tone = bgTone(), bg = tone.bg, ink = disco ? '#eeeeee' : tone.ink, hasProto = !!protoTitle();
   const label = (text, x, y, size, ink2) => { g.fillStyle = ink2 || ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = txtFont(500, size); spaced(g, text, x, y, size * .3); };
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); paintBg(g);
   // geometria de cada lado
@@ -1222,12 +1287,25 @@ function drawDisplay(g) {
   if (gallery && bothTurned) { if (tA > 0) order = [1, 0]; }
   else if (gallery) { if (opts.front === 'A') order = [1, 0]; }
   else if (opts.front === 'A') order = [1, 0];
+  if(disco) ringHits.length=0;
+  if(disco) L.forEach((o,i)=>{
+    const dir=bothTurned?Math.sign(tA):0;
+    const u=sm(cl01((t-.018)/.54)), v=sm(cl01((t-.04)/.305)), rest=sm(cl01((t-.315)/.245));
+    const spread=opts.avanco==='A' ? -48+82*v-34*rest : 5-65*v+60*rest;
+    const sc=(.63+.37*u)*(bothTurned?.90:1);
+    o.dx=-dir*(88-28*(1-v))*(1-u)+(i?1:-1)*spread;
+    o.dy=83*(1-u);
+    o.origin=o.cx+o.dx+dir*36;
+    o.size=sc;
+    o.m=new DOMMatrix().translate(o.origin,645+o.dy).scale(sc).translate(-o.cx,-645).multiply(o.m0);
+  });
   for (const i of order) {
     const o = L[i], lay = layerOf(i), q = lay.getContext('2d');
     q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H);
-    q.save(); q.setTransform(o.m); q.globalAlpha = showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(brushing || fastDraw ? o.item.cut : cutSuave(o.item), 0, 0, o.item.w, o.item.h); q.restore();   // no pincel e no arraste, o recorte direto (rápido). Caio 03/12/2026: o restore tinha caído dentro do comentário e as máscaras saíam encolhidas (cabeça cortada na testa)
+    q.save(); q.setTransform(o.m); q.globalAlpha = disco ? sm(cl01((t-.095)/.19)) : showOf(i); q.imageSmoothingQuality = 'high'; q.drawImage(brushing || fastDraw ? o.item.cut : cutSuave(o.item), 0, 0, o.item.w, o.item.h); q.restore();   // no pincel e no arraste, o recorte direto (rápido). Caio 03/12/2026: o restore tinha caído dentro do comentário e as máscaras saíam encolhidas (cabeça cortada na testa)
     { const P = place(o.item), a0 = o.m.transformPoint({ x: P.ax, y: P.ay }), kk = Math.hypot(o.m.a, o.m.b); cutGeo[o.side] = cutGeom(o.item, o.side, a0.x, kk);
       if (tf[o.side].cut != null) applyCut(q, a0.x + tf[o.side].cut * kk, cutGeo[o.side].keepLeft); }
+    if(disco){if(i===order[1])passagem(g,t,order.map(layerOf),bothTurned?Math.sign(tA):0,order.map(k=>L[k]));continue;}
     // o pescoço some aos poucos antes do arco e nada aparece abaixo dele
     // gola em degradê na direção do pescoço
     // Caio 08/11 02:47: no Espectral o corte não é um plano reto; o pescoço entra no anel e a borda de baixo é o arco da frente
@@ -1384,7 +1462,7 @@ function drawDisplay(g) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
     if (opts.labels && labIn > 0) { g.save(); g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : hasProto ? 250 : 205) + 18 * (1 - labIn), 26); g.restore(); }
     if (gallery || lupa <= 0) continue;
-    const x = spectral ? 32 + i * 535 : 55, y = spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = spectral ? 340 : 324;
+    const x = spectral ? 32 + i * 535 : 55, y = disco ? 1300 : spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = disco ? 390 : spectral ? 340 : 324;
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
     // um pouco de cada, com zoom para ver a pele e sem mostrar o olho. Fica do lado do rosto que aparece mais.
     const z = lupaSpot(item, w / h), off = opts.lupa?.[o.side];   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
@@ -1393,9 +1471,9 @@ function drawDisplay(g) {
     // Caio 06/12/2026 04:29: zoom de cada lupa (igual nas duas por padrão) e a imagem gira junto com a cabeça, mais o giro feito na lupa
     const zm = lupaZoomOf(o.side), cw = z.w / zm, ch = cw * h / w, rot = Math.atan2(o.m.b, o.m.a) + (opts.lupaR?.[o.side] || 0) * Math.PI / 180;
     lupaRects[i] = { side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h, rot };
-    const end = { x: x + w / 2, y }; g.save(); g.strokeStyle = tone.line; g.lineCap = 'round';
+    const end = { x: x + w / 2, y }; g.save(); g.strokeStyle = disco ? 'rgba(255,255,255,.75)' : tone.line; g.lineCap = 'round';
     // 1) quadrado no rosto: cresce com um quique leve e gira de 45° para 0°
-    if (sqIn > 0) { const k = backO(sqIn, 2.6), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); g.strokeRect(-sz / 2, -sz / 2, sz, sz); g.restore(); }
+    if (sqIn > 0) { const k = disco ? sm(sqIn) : backO(sqIn, 2.6), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); g.strokeRect(-sz / 2, -sz / 2, sz, sz); g.restore(); }
     // 2) linha: desenha do quadrado até a lupa, com um ponto de luz na ponta e afinando no fim
     if (lnIn > 0) { const sx = focus.x, sy = focus.y + 14, ex2 = sx + (end.x - sx) * lnIn, ey2 = sy + (end.y - sy) * lnIn; g.lineWidth = 2; g.globalAlpha = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex2, ey2); g.stroke();
       if (lnIn < 1) { g.fillStyle = tone.line; g.globalAlpha = .9 * (1 - lnIn * .5); g.beginPath(); g.arc(ex2, ey2, 4.5, 0, 7); g.fill(); g.globalAlpha = 1; } }
@@ -1406,10 +1484,11 @@ function drawDisplay(g) {
         g.translate(x + w / 2, y + h / 2); g.rotate(rot + (1 - cubO(bxIn)) * .06 * (i ? -1 : 1)); g.scale(sk, sk); g.translate(-zx, -zy); g.imageSmoothingQuality = 'high';
         for (const L of [skinOf(item, bloodOf(item, rtOf(item, item.rc || item.src, true))), item.headwear && item._hwLayer]) if (L) g.drawImage(L, 0, 0, item.w, item.h); g.restore(); }
       g.restore(); g.strokeStyle = tone.frame; g.lineWidth = 2; g.strokeRect(bx2, by2, bw, bh);
-      if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; label(title, x + w / 2, y + h + 24 + 10 * (1 - la), 20, lumOf(bgAt((y + h + 24) / H)) < .58 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)'); } }
+      if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; label(title, x + w / 2, y + h + 24 + 10 * (1 - la), 20, disco || lumOf(bgAt((y + h + 24) / H)) < .58 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)'); } }
     g.restore();
   }
-  drawTexts(g, tone, { nameY: 102, titleY: 164, lineY: 1795, handY: 1848 });
+
+  drawTexts(g, disco ? {...tone,ink:'#eeeeee',ink2:'#cccccc'} : tone, { nameY: 102, titleY: 164, lineY: 1795, handY: 1848 });
   g.restore(); return true;
 }
 function lupaZoomOf(side) { const z = opts.lupaZ || {}; return Math.max(.5, Math.min(4, (opts.lupaSolo ? z[side] : z.A) || 1)); }
@@ -2912,12 +2991,16 @@ async function animQuadroAQuadro(ANIM, HOLD) {
   await ve.flush(); ve.close(); mux.finalize();
   return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', ext: 'mp4' };
 }
+const mediaPortal = window.parent!==window && new URLSearchParams(location.search).get('studio')==='disco';
 function entregarAnim(blob, mime, ext) {
   const d = new Date(), pad = x => String(x).padStart(2, '0');
   const name = (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'animacao-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext;
   const file = new File([blob], name, { type: mime }); setStatus('Animação pronta', false);
   overlay(null, 'Animação pronta (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1024) + ' KB).', [
-    ['Salvar animação', async () => { if (await shareFiles([file]) === false) download(blob, name); }, 'primary'], ['Baixar arquivo', () => download(blob, name)], ['Fechar', closeOut]]);
+    ...(mediaPortal ? [['Usar no Media Studio', () => {
+      parent.postMessage({type:'prisma:disco',file:new File([blob],'Prisma.'+ext,{type:mime})},location.origin);
+      closeOut();
+    },'primary']] : []), ['Salvar animação', async () => { if (await shareFiles([file]) === false) download(blob, name); }, 'primary'], ['Baixar arquivo', () => download(blob, name)], ['Fechar', closeOut]]);
 }
 $('saveAnim').onclick = async () => {
   if (recordingAnim) return;
@@ -4899,6 +4982,7 @@ show('home'); renderHome().then(() => { window.__pOk = 1; window.__plog && __plo
   if (!app) { el.style.color = 'var(--warn)'; el.textContent = 'Você abriu pelo navegador. Os projetos ficam guardados separados do ícone da tela de início e podem ser apagados pelo Safari. Use sempre o ícone do Prisma.'; }
   else el.textContent = n + (n === 1 ? ' paciente guardado' : ' pacientes guardados') + ' neste aparelho' + (pers ? ' · armazenamento protegido' : ' · faça backup dos importantes');
 })();
+if(mediaPortal){openFree();setLayout('espectral');render();}
 })();
 </script>
 
