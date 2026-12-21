@@ -745,12 +745,24 @@ function faceOf(it) {   // nariz, queixo e topo estimados pelos pontos do rosto 
 let cutDrag = null, cutGeo = {}, cleanFrame = false;   // Caio 21/11 19:23: barra de corte vertical da cabeça
 let ringHits = [], neckDrag = null, fastDraw = false, rafDraw = 0, animT = 1, recordingAnim = false, lupaRects = [], lupaDrag = null, lupaTap = 0;   // 0..1: entrada animada (como no Video Studio); 1 = imagem parada
 // Forma do recorte (Caio 08/11 01:24): topo do cabelo e pescoço (linha mais estreita abaixo do queixo), em pixels da foto.
-function lupaSpot(it, aspect) {
+// O mesmo olho nas duas lupas, mesmo quando a pose de frente varia alguns pixels.
+function olhoDoPar(L) {
+  let soma = 0, n = 0;
+  for (const {item} of L) {
+    const q = item.pyr?.pts;
+    if (!q || q.length < 4) continue;
+    const altura = Math.max(.04, q[3].y - (q[0].y + q[1].y) / 2) * item.h;
+    soma += (Math.abs(q[0].x - q[2].x) - Math.abs(q[1].x - q[2].x)) * item.w / altura;
+    n++;
+  }
+  return n ? (soma >= 0 ? 0 : 1) : undefined;
+}
+function lupaSpot(it, aspect, ei) {
   const p = it.pyr && it.pyr.pts;
   if (!p || p.length < 4) return { x: it.w * .5, y: it.h * .45, w: Math.min(it.w, it.h * .22) };
   const P = q => ({ x: q.x * it.w, y: q.y * it.h }), e0 = P(p[0]), e1 = P(p[1]), nose = P(p[2]), lip = P(p[3]);
   const eyeY = (e0.y + e1.y) / 2, d = Math.max(it.h * .04, lip.y - eyeY);
-  const eye = Math.abs(e0.x - nose.x) >= Math.abs(e1.x - nose.x) ? e0 : e1, dir = Math.sign(eye.x - nose.x) || 1;
+  const eye = ei === 0 ? e0 : ei === 1 ? e1 : Math.abs(e0.x - nose.x) >= Math.abs(e1.x - nose.x) ? e0 : e1, dir = Math.sign(eye.x - nose.x) || 1;
   const cw = Math.min(it.w * .6, d * 1.05), ch = cw / aspect;
   // borda de cima da lupa logo abaixo do olho; desloca para fora, para pegar o canto (pés de galinha)
   let x = eye.x + dir * d * .15; const y = eye.y + d * .2 + ch / 2;
@@ -1458,6 +1470,7 @@ function drawDisplay(g) {
     g.drawImage(lay, 0, 0);
     portal('front');
   }
+  const lupaEye = olhoDoPar(L);
   for (let i = 0; i < 2; i++) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
     if (opts.labels && labIn > 0) { g.save(); g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : hasProto ? 250 : 205) + 18 * (1 - labIn), 26); g.restore(); }
@@ -1465,7 +1478,7 @@ function drawDisplay(g) {
     const x = spectral ? 32 + i * 535 : 55, y = disco ? 1300 : spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = disco ? 390 : spectral ? 340 : 324;
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
     // um pouco de cada, com zoom para ver a pele e sem mostrar o olho. Fica do lado do rosto que aparece mais.
-    const z = lupaSpot(item, w / h), off = opts.lupa?.[o.side];   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
+    const z = lupaSpot(item, w / h, lupaEye), off = opts.lupa?.[o.side];   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
     if (off) { z.x = Math.max(z.w / 2, Math.min(item.w - z.w / 2, z.x + off.x * item.w)); z.y = Math.max(0, Math.min(item.h, z.y + off.y * item.h)); }
     const center = [z.x / item.w, z.y / item.h], focus = o.m.transformPoint({ x: z.x, y: z.y });
     // Caio 06/12/2026 04:29: zoom de cada lupa (igual nas duas por padrão) e a imagem gira junto com a cabeça, mais o giro feito na lupa
