@@ -514,6 +514,11 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <div class="seg" id="protoSeg" role="group" aria-label="Protocolo"><button data-p="" aria-pressed="true">Sem título</button><button data-p="lt" aria-pressed="false">Light Touch</button><button data-p="neon" aria-pressed="false">NEON</button><button data-p="bodyhd" aria-pressed="false">Body HD</button></div>
       <div class="duo pilha"><label class="sl" id="fadeRow">Fundo <input type="range" id="fade" min="55" max="92" value="80"><output id="fadeV">80%</output></label>
         <label class="sl" id="headRow">Topo <input type="range" id="headY" min="-250" max="700" step="2" value="0"><output id="headYV">0</output></label>
+        <div class="duo pilha" id="discBase" hidden>
+          <label class="sl">Fundo <input type="range" id="baseY" min="-240" max="120" step="10" value="0" aria-label="Mover degradê e lupas juntos"><output id="baseYV">0</output></label>
+          <label class="sl">Espaço <input type="range" id="boxGap" min="-100" max="200" step="10" value="20" aria-label="Distância entre o degradê e as lupas"><output id="boxGapV">2</output></label>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><small style="color:#aaa;font-size:12px">Fundo move o conjunto. Espaço move só as lupas.</small><button type="button" class="btn small" id="baseReset">Redefinir</button></div>
+        </div>
         <div class="seg sm" role="group" aria-label="Foto na frente"><button id="frA" aria-pressed="false">Antes na frente</button><button id="frD" aria-pressed="true">Depois na frente</button></div></div>
       <label id="entradaBox" hidden style="font-size:13px">Avanço do portal <select id="avanco" style="font:inherit;padding:6px"><option value="A">Disco · abre e fecha</option><option value="B" selected>Disco · fecha e abre</option><option value="original">Anel original</option></select></label><div id="lupaBox" class="duo" hidden><label class="sl">Lupas <input type="range" id="lupaZoom" min="50" max="400" value="100"><output id="lupaZoomV">1,0×</output></label><label class="check"><input type="checkbox" id="lupaSolo"> Separadas</label></div>
       <input type="file" id="bgFile" accept="image/*" hidden>
@@ -627,7 +632,7 @@ window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, o
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
-const DEFAULT_OPTS = { avanco: 'B', fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null, headY: 0 };
+const DEFAULT_OPTS = { avanco: 'B', baseY: 0, boxGap: 20, fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null, headY: 0 };
 // Light Touch no Prisma (Caio, 08/11/2026 00:33): o mesmo visual do Light Touch do Video Studio, em claro e escuro.
 // Caio 06/12/2026 04:29: o claro e o escuro saíram. Ficam três Light Touch para ele escolher: branco, cinza (o fundo do Prisma,
 // degradê do cinza ao preto) e preto, cada um em todos os modos (Clássica, Espectral, Galeria e Detalhe).
@@ -729,8 +734,8 @@ let entryRaf = 0;
 const animDur = () => opts.layout === 'galeria' ? 2.8 : 2.3;   // Caio 06/12/2026: animação composta (cabeça, quadrado, linha e lupa em camadas sobrepostas)
 function playEntry() { if (recordingAnim) return; cancelAnimationFrame(entryRaf); let t0 = null;   // Caio 17/11 13:33: ao escolher o modo, os rostos sobem do anel
   const step = now => { t0 ??= now; animT = Math.min(1, (now - t0) / (animDur() * 1000)); render(); if (animT < 1 && !recordingAnim) entryRaf = requestAnimationFrame(step); else if (!recordingAnim) { animT = 1; render(); } }; entryRaf = requestAnimationFrame(step); }
-$('avanco').onchange=()=>{opts.avanco=$('avanco').value;playEntry()};
-function setLayout(k) { $('entradaBox').hidden=k!=='espectral'; $('avanco').value=opts.avanco||'B'; opts.layout = k; [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
+$('avanco').onchange=()=>{opts.avanco=$('avanco').value;syncDiscBase();playEntry()};
+function setLayout(k) { $('entradaBox').hidden=k!=='espectral'; $('avanco').value=opts.avanco||'B'; opts.layout = k; syncDiscBase(); [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
   const fr = typeof document !== 'undefined' && document.getElementById('fadeRow'); if (fr) fr.hidden = k !== 'classico'; const lb = $('lupaBox'); if (lb) lb.hidden = !(k === 'espectral' || k === 'detalhe'); if (typeof syncLupaUI === 'function') syncLupaUI(); if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
 // Modos do Video Studio no Prisma (Caio, 08/11/2026 00:55): Espectral, Galeria e Detalhe, em preto ou Light Touch.
 const DISPLAY_TONE = { classico: { bg: '#101013', ink: '#f4f1eb', frame: '#827e78', ring: '#eeedf0', line: '#dcdbe0', glass: '255,255,255', hole: '#000' },
@@ -1114,6 +1119,24 @@ function drawHalo(g, x, y, r, half, gl = '255,255,255') {
   }
   g.restore();
 }
+// Disco, coordenadas da arte 1080 × 1920. A borda é onde o preto fica opaco.
+// A última lupa termina até y=1720, antes dos rótulos e da assinatura.
+function headLbl(v) { return v === 0 ? '0' : (v < 0 ? '↑' : '↓') + Math.abs(Math.round(v / 10)); }
+function discBase(o) {
+  const gap = Math.max(-100, Math.min(200, o.boxGap ?? 20));
+  const maxBase = Math.min(120, 90-gap);
+  const dy = Math.max(-240, Math.min(maxBase, o.baseY ?? 0));
+  const edge = 1240+dy;
+  return { dy, gap, edge, boxY:edge+gap, maxBase, maxGap:Math.min(200,90-dy) };
+}
+function syncDiscBase() {
+  $('discBase').hidden = opts.layout !== 'espectral' || opts.avanco === 'original';
+  const b = discBase(opts);
+  $('baseY').max = b.maxBase; $('baseY').value = b.dy;
+  $('boxGap').max = b.maxGap; $('boxGap').value = b.gap;
+  $('baseYV').textContent = headLbl(b.dy);
+  $('boxGapV').textContent = String(Math.round(b.gap/10));
+}
 function passagem(g,t,layers,dir,poses){
  const profile=!!dir;
  const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
@@ -1174,7 +1197,7 @@ function passagem(g,t,layers,dir,poses){
  g.save();g.globalAlpha=.63*shine;g.drawImage(edge,0,0);g.restore()}
  });
  g.restore();
- const f=g.createLinearGradient(0,895,0,1190);for(let [k,v] of [[0,0],[.28,.11],[.58,.55],[.85,.94],[1,1]])f.addColorStop(k,'rgba(7,7,7,'+v+')');g.fillStyle=f;g.fillRect(0,0,1080,1920);g.restore()
+ const edge=discBase(opts).edge; const f=g.createLinearGradient(0,edge-295,0,edge);for(let [k,v] of [[0,0],[.28,.11],[.58,.55],[.85,.94],[1,1]])f.addColorStop(k,'rgba(7,7,7,'+v+')');g.fillStyle=f;g.fillRect(0,0,1080,1920);g.restore()
 }
 
 function drawPortal(g, x, y, r, tone, half) {
@@ -1475,7 +1498,7 @@ function drawDisplay(g) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
     if (opts.labels && labIn > 0) { g.save(); g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : hasProto ? 250 : 205) + 18 * (1 - labIn), 26); g.restore(); }
     if (gallery || lupa <= 0) continue;
-    const x = spectral ? 32 + i * 535 : 55, y = disco ? 1300 : spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = disco ? 390 : spectral ? 340 : 324;
+    const x = spectral ? 32 + i * 535 : 55, y = disco ? discBase(opts).boxY : spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = disco ? 390 : spectral ? 340 : 324;
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
     // um pouco de cada, com zoom para ver a pele e sem mostrar o olho. Fica do lado do rosto que aparece mais.
     const z = lupaSpot(item, w / h, lupaEye), off = opts.lupa?.[o.side];   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
@@ -1536,6 +1559,10 @@ function syncStyleUI() {
 const opts = {...DEFAULT_OPTS};
 function restoreFinish(edit) {
   const pr = prefsGet(), eo = migrateLook({ ...(edit?.opts || {}) });
+  // Composições anteriores à v106 mantêm as posições 1190 e 1300.
+  if (eo.layout === 'espectral' && eo.baseY == null && eo.boxGap == null) {
+    eo.baseY = -50; eo.boxGap = 110;
+  }
   Object.assign(opts, DEFAULT_OPTS, pr.bg ? { bg: pr.bg } : {}, eo);
   for (const k of PREF_KEYS) if (pr[k] != null) opts[k] = pr[k];   // configurações fixas (engrenagem) valem para todas as montagens
   if (!eo.proto && typeof curComp !== 'undefined' && curComp) opts.proto = curComp.proto != null ? curComp.proto : curComp.lt ? 'lt' : '';
@@ -2663,7 +2690,19 @@ $('posY').oninput = e => { tf[active].dy = +e.target.value; syncSliders(); quick
 ['zoom', 'rot', 'posY'].forEach(id => $(id).addEventListener('change', fullRender));
 $('match').onclick = () => { const o = active === 'A' ? 'D' : 'A'; tf[o].s = tf[active].s; render(); };
 $('reset').onclick = () => { tf[active] = { s: 1, dx: 0, dy: 0, r: 0 }; syncSliders(); render(); };
-function headLbl(v) { return v === 0 ? '0' : (v < 0 ? '↑' : '↓') + Math.abs(Math.round(v / 10)); }
+for (const key of ['baseY','boxGap']) {
+  $(key).oninput = e => {
+    opts[key] = +e.target.value;
+    syncDiscBase();
+    fastDraw = true;
+    if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); });
+  };
+  $(key).onchange = () => { fastDraw = false; render(); savePair(); };
+}
+$('baseReset').onclick = () => {
+  opts.baseY = DEFAULT_OPTS.baseY; opts.boxGap = DEFAULT_OPTS.boxGap;
+  syncDiscBase(); render(); savePair();
+};
 $('headY').oninput = e => { opts.headY = +e.target.value; $('headYV').textContent = headLbl(opts.headY); render(); };
 $('headY').ondblclick = () => { opts.headY = 0; $('headY').value = 0; $('headYV').textContent = '0'; render(); };
 $('fade').oninput = e => { opts.fade = e.target.value / 100; $('fadeV').textContent = e.target.value + '%'; render(); };
