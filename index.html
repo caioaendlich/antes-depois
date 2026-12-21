@@ -1527,9 +1527,9 @@ function loadModel() {
   sessionP.catch(e => { sessionP = null; if (worker) worker.terminate(); worker = null; setStatus(e.message || 'Erro no recorte', false); });
   return sessionP;
 }
-function runModel(inp) {
+function runModel(inp, asp) {
   if (!worker) return Promise.reject(new Error('O recorte precisa ser reiniciado. Toque em Tentar recorte novamente.'));
-  return new Promise((res, rej) => { const id = ++wseq; wwait.set(id, { res, rej }); worker.postMessage({ type: 'run', id, px: inp }, [inp.buffer]); });
+  return new Promise((res, rej) => { const id = ++wseq; wwait.set(id, { res, rej }); worker.postMessage({ type: 'run', id, px: inp, asp }, [inp.buffer]); });
 }
 
 // ---------- carregar fotos ----------
@@ -1641,7 +1641,7 @@ async function cutout(it) {
   mg.clearRect(0, 0, RES, RES);
   mg.drawImage(src, 0, 0, RES, RES);
   const px = new Uint8ClampedArray(mg.getImageData(0, 0, RES, RES).data);
-  const out = await runModel(px), u8 = new Uint8Array(out.length);
+  const out = await runModel(px, src.width / src.height), u8 = new Uint8Array(out.length);   /* Claude 21/12/2026: o modelo recebe a foto na proporção real (ver aiw.js) */
   for (let j = 0; j < out.length; j++) { const v = out[j]; u8[j] = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255); }
   it.raw = u8; // Preserve original model probabilities; cleanup is derived and reversible.
   it.cleanedRaw = cleanMask(u8);
