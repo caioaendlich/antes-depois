@@ -2973,7 +2973,7 @@ let downloads = null;
 if (false && window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
 function makeFile(tag) {
   cleanFrame = true; try { render(); } finally { cleanFrame = false; }
-  const url = cv.toDataURL('image/jpeg', 0.95); if (tool === 'cut') render(); const bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length);
+  const url = quadroSRGB().toDataURL('image/jpeg', 0.95); if (tool === 'cut') render(); const bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length);
   for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
   const d = new Date(), pad = x => String(x).padStart(2, '0');
   const name = tag ? tag + '.jpg' : 'antes-depois-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.jpg';
@@ -3020,6 +3020,19 @@ $('saveFile').onclick = async () => {
 // Caio 08/11 01:17: baixar a animação de entrada direto do Prisma (celular e computador), sem passar pelo Video Studio.
 // Caio 03/12/2026 17:24: a gravação em tempo real saía quadro a quadro (o celular não desenha 30 quadros por segundo com as máscaras).
 // Agora cada quadro é desenhado no tempo dele e codificado em MP4 a 30 fps (WebCodecs): o vídeo sai contínuo, por mais que o desenho demore.
+// Caio 22/12/2026 19:17: no Instagram o vídeo saía com uma cor e a foto com outra.
+// O codificador do Safari grava o vídeo em BT.709 (preto em 16, curva 709), mas declara "sRGB, faixa completa", e o arquivo levava essa etiqueta errada.
+function corDoVideo(meta, fabricante = navigator.vendor) {
+  const d = meta?.decoderConfig, c = d?.colorSpace;
+  if (!c || !/Apple/.test(fabricante || '') || !c.fullRange || c.transfer !== 'iec61966-2-1') return meta;
+  return { ...meta, decoderConfig: { codec: d.codec, codedWidth: d.codedWidth, codedHeight: d.codedHeight, description: d.description,
+    colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false } } };
+}
+// A foto sai em sRGB, as mesmas cores que o vídeo consegue mostrar (o quadro do app é Display P3).
+function quadroSRGB() {
+  try { const q = document.createElement('canvas'); q.width = cv.width; q.height = cv.height; const g = q.getContext('2d', { colorSpace: 'srgb' }); if (!g) return cv; g.drawImage(cv, 0, 0); return q; }
+  catch (_) { return cv; }
+}
 async function animQuadroAQuadro(ANIM, HOLD) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
   const FPS = 60, N = Math.round((ANIM + HOLD) * FPS), w = cv.width, h = cv.height;   // Caio 06/12/2026: 60 quadros por segundo
@@ -3031,7 +3044,7 @@ async function animQuadroAQuadro(ANIM, HOLD) {
   if (!cfg) return null;
   const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.mjs');
   const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
-  let falha = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { falha = e; } }); ve.configure(cfg);
+  let falha = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, corDoVideo(m)), error: e => { falha = e; } }); ve.configure(cfg);
   for (let i = 0; i < N && !falha; i++) {
     const tt = Math.min(1, i / FPS / ANIM), bgA = bgMoves(); bgTime = i / FPS; if (tt < 1 || animT < 1 || bgA) { animT = tt; render(); }   /* parado no fim: o mesmo quadro, sem redesenhar */
     const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: i % FPS === 0 }); fr.close();
