@@ -215,7 +215,7 @@ test('import routes two sessions to editor and three sessions to manual routing'
     const awake=[]; let importing=false;
     elements.importProgress={showModal:()=>{importing=true;},close:()=>{importing=false;}};
     vm.runInContext(source.slice(source.indexOf("$('importPool').onclick ="),source.indexOf("$('poolManage').onclick =")),ctx);
-    await elements.filePool.onchange({target:{files:added,value:'files'}});
+    ctx.window={}; ctx.__plog=()=>{}; ctx.added=added; await vm.runInContext('receivePool(added,null,curComp)',ctx);
     assert.equal(picks,1); assert.equal(opens,count===2&&!existing?0:1);
     if(count===2&&!existing) { assert.deepEqual(plain(ctx.curComp.A),['0']); assert.deepEqual(plain(ctx.curComp.D),['1']); }
     else assert.equal(ctx.explorer.view,'auto');

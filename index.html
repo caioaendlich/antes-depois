@@ -540,7 +540,6 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <input type="file" id="fileProj" accept="image/*" multiple hidden>
 <input type="file" id="fileAlbum" accept="image/*" multiple hidden>
 <input type="file" id="fileZip" accept=".zip,application/zip" hidden>
-<input type="file" id="filePool" accept="image/*" multiple hidden>
 <dialog id="importProgress" aria-labelledby="importTitle" style="background:#191a1d;color:#eee;border:1px solid #d8c3a0;border-radius:20px;padding:32px;text-align:center">
   <div class="importSpinner" aria-hidden="true">◇</div><h2 id="importTitle">Importando fotos, aguarde</h2><p id="importCount" role="status">Preparando suas fotos…</p>
   <p id="importExplanation" hidden></p>
@@ -3684,7 +3683,7 @@ async function fullNotice(ok, total) {
   let mb = ''; try { const e = await navigator.storage?.estimate?.(); if (e && e.usage) mb = ' O Prisma ocupa ' + (e.usage > 1073741824 ? (e.usage / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.round(e.usage / 1048576) + ' MB') + '.'; } catch (_) {}
   if ($('importProgress').open) $('importProgress').close();
   $('outNote').style.whiteSpace = 'pre-line';
-  await new Promise(res => overlay(null, 'Falta espaço no celular\n\n' + (ok ? (ok === 1 ? 'Entrou 1 de ' : 'Entraram ' + ok + ' de ') + total + ' fotos.' : 'Nenhuma foto entrou.') + ' O que já estava no Prisma continua guardado.' + mb + '\n\n' + FULL_HELP, [['Entendi', () => res(), 'primary']]));
+  await new Promise(res => overlay(null, 'O celular não deixou gravar\n\n' + (ok ? (ok === 1 ? 'Entrou 1 de ' : 'Entraram ' + ok + ' de ') + total + ' fotos.' : 'Nenhuma foto entrou.') + ' O que já estava no Prisma continua guardado.' + mb + '\n\n' + FULL_HELP, [['Entendi', () => res(), 'primary']]));
   closeOut(); $('outNote').style.whiteSpace = '';
 }
 // cópias de importações interrompidas (app fechado no meio): estão sem registro, não aparecem em tela nenhuma e só ocupam espaço
@@ -3777,6 +3776,7 @@ async function importToProject(files, kind, startA) {
   try { await touchProj(); } catch (e) { if (!isFull(e)) throw e; full = true; }
   const space = skipped.length ? await storageNote() : '';
   importLog({ pedidas: N, importadas: added.length, puladas: skipped, parou: stopped, cheio: full, segundos: Math.round((Date.now() - t0) / 1000), espaco: space, ua: navigator.userAgent });
+  __plog('importação: ' + added.length + ' novas, ' + reused.length + ' já no álbum, ' + skipped.length + ' fora de ' + N + (full ? ' · sem espaço' : ''));
   added.full = full; added.skipped = skipped; added.stopped = stopped; added.space = space; added.reused = reused;
   setStatus('Pronto', false);
   detectLater(added);
@@ -4554,16 +4554,32 @@ async function selectAngle(name) {
 }
 $('workflow').querySelectorAll('button').forEach(b => { b.onclick = () => selectAngle(b.dataset.angle); });
 let awaitingPhotoFiles = false;
-let pickerAt = 0;   // o iPhone cheio devolve o seletor vazio, igual a cancelar: depois de alguns segundos, explica em vez de ficar mudo
-function cancelImportWait() { if(awaitingPhotoFiles) { awaitingPhotoFiles=false; $('importProgress').close(); if (Date.now() - pickerAt > 5000) setStatus('Nenhuma foto chegou ao Prisma. Se você escolheu fotos, o celular pode estar sem espaço: libere em Fotos, esvazie Apagados e tente de novo.', false); } }
+let pickerAt = 0, poolInput = null;
+function cancelImportWait() { if(awaitingPhotoFiles) { awaitingPhotoFiles=false; window.__ocupado = importing; $('importProgress').close();
+  if (Date.now() - pickerAt > 5000) setStatus('Nenhuma foto chegou ao Prisma. Se você escolheu fotos, tente com 1 ou 2, e espere o iPhone baixar do iCloud antes de fechar o seletor.', false); } }
+// v110 (Caio 23/12/2026 20:20, com 18 GB livres): cada toque usa um campo de fotos novo, preso à página e guardado até a resposta.
+// Campo antigo reaproveitado pode perder a escolha no iPhone. O destino fica preso ao campo, e a foto entra mesmo que o aviso de "cancelado" chegue antes.
+function openPool(target) {
+  if (poolInput) poolInput.remove();
+  const el = poolInput = document.createElement('input'), comp = curComp, pj = Pj, t0 = Date.now(), seg = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+  el.type = 'file'; el.accept = 'image/*'; el.multiple = true; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  el.addEventListener('cancel', () => { __plog('seletor: fechou sem fotos em ' + seg()); if (poolInput === el) cancelImportWait(); });
+  el.addEventListener('change', () => { const n = el.files ? el.files.length : 0; __plog('seletor: entregou ' + n + ' em ' + seg());
+    if (Pj !== pj) { __plog('seletor: paciente mudou, fotos ignoradas'); return; }
+    receivePool([...(el.files || [])], target, comp); });
+  document.body.appendChild(el);
+  awaitingPhotoFiles = true; pickerAt = t0; window.__ocupado = true; __plog('seletor: abriu');
+  el.click();   // dentro do toque, sem espera antes
+}
 $('cancelImportWait').onclick=cancelImportWait;
 $('stopImport').onclick=()=>{ importStop=true; $('stopImport').disabled=true; $('importCount').textContent='Parando… guardando o que já entrou'; setTimeout(()=>{ $('stopImport').disabled=false; },1500); };
-$('filePool').addEventListener('cancel',cancelImportWait);
 $('importProgress').addEventListener('cancel', e => { if(awaitingPhotoFiles) cancelImportWait(); else e.preventDefault(); });
 // Caio 06/12/2026 04:29: Adicionar fotos em todas as telas. Na tela do paciente (e nas fotos do paciente) as fotos entram no
 // álbum do paciente; no projeto, nas fotos do projeto e na montagem, entram no projeto (e ficam também no paciente).
-let importTarget = null;   // null = projeto aberto (curComp); 'patient' = só no álbum do paciente
-function addPhotos(target) { if (!Pj) return; importTarget = target; awaitingPhotoFiles = true; pickerAt = Date.now(); $('filePool').click(); }
+// importTarget saiu na v110: o destino vai junto com cada seletor
+//   // null = projeto aberto (curComp); 'patient' = só no álbum do paciente
+function addPhotos(target) { if (!Pj) return; openPool(target); }
 $('pAdd').onclick = () => addPhotos('patient');
 $('folderAdd').onclick = () => addPhotos(curComp);
 $('folderPatient').onclick = () => { if (curComp) openExplorer('photos', curComp, { scope: 'patient', view: 'auto' }); };
@@ -4572,16 +4588,10 @@ $('exSelMode').onclick = () => { const ex = explorer; if (!ex || explorerBusy) r
   if (ex.view === 'auto' && ex.comp) { ex.view = 'grid'; ex.notice = ''; ex.selected.clear(); renderExplorer(); $('exScroll').scrollTop = 0; return; }
   const all = ex.visible && ex.visible.length && ex.visible.every(r => ex.selected.has(r.id)); if (all) ex.selected.clear(); else ex.visible.forEach(r => ex.selected.add(r.id));
   if (ex.kind === 'photos') paintTiles(ex); else renderExplorer(); };
-$('importPool').onclick = $('importMore').onclick = () => {
-  importTarget = null; awaitingPhotoFiles=true; pickerAt = Date.now();
-  // Keep the picker in the original user gesture (no await or timer before click).
-  $('filePool').click();
-};
-$('filePool').onchange = async e => {
-  const tgt = importTarget; importTarget = null;
-  const c = tgt === 'patient' ? null : (tgt || curComp);
-  if (!e.target.files?.length || !Pj || (!c && tgt !== 'patient')) { cancelImportWait(); return; }
-  const files = [...e.target.files]; e.target.value = '';
+$('importPool').onclick = $('importMore').onclick = () => openPool(null);
+async function receivePool(files, tgt, comp) {
+  const c = tgt === 'patient' ? null : (tgt || comp);
+  if (!files.length || !Pj || (!c && tgt !== 'patient')) { __plog('importação: nada a fazer (' + files.length + ' fotos, projeto ' + (c ? 'sim' : 'não') + ')'); cancelImportWait(); return; }
   awaitingPhotoFiles=false;
   $('cancelImportWait').hidden=true;
   $('importTitle').textContent='Importando fotos, aguarde';
@@ -4634,8 +4644,8 @@ $('filePool').onchange = async e => {
       await renderExplorer();
     }
   } catch (err) { setStatus('Não foi possível concluir a importação: ' + (isFull(err) ? 'falta espaço no celular' : err.message), false); if (isFull(err)) await fullNotice(0, files.length); }
-  finally { importing = false; if (!working && !queue.length) keepAwake(false); $('importProgress').close(); $('importPool').disabled = $('importMore').disabled = false; $('app').inert = $('top').inert = !!explorer; }
-};
+  finally { importing = false; if (!working && !queue.length) keepAwake(false); $('importProgress').close(); $('importPool').disabled = $('importMore').disabled = false; $('app').inert = $('top').inert = !!explorer; window.__ocupado = false; __plog('importação: terminou'); }
+}
 // Caio 19/11: as fotos importadas ficam na biblioteca do paciente; qualquer projeto escolhe os grupos sem importar de novo
 const openPatientPhotos = () => { if (!curComp || !Pj) return; rememberDraft(); if (linked) openPick(curComp); openExplorer('photos', curComp, { scope: 'patient', view: 'auto' }); };
 $('usePatient').onclick = openPatientPhotos;
@@ -5080,6 +5090,6 @@ if(mediaPortal){openFree();setLayout('espectral');render();}
 })();
 </script>
 
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update();});});let r0=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r0)location.reload();r0=true;});}</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update();});});let r0=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r0){const go=()=>window.__ocupado?setTimeout(go,2000):location.reload();go();}r0=true;});}</script>
 </body>
 </html>
