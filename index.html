@@ -3188,6 +3188,9 @@ const DB = (() => {
       t.objectStore('projects').put(rec);
       removed.forEach(id => { t.objectStore('shots').delete(id); t.objectStore('blobs').delete(id); });
     }),
+    // tira do depósito as fotos sem registro em 'shots' que passarem no teste
+    sweep: test => run(['shots', 'blobs'], 'readwrite', (t, set) => { set(0); const k = t.objectStore('shots').getAllKeys();
+      k.onsuccess = () => { const have = new Set(k.result), B = t.objectStore('blobs'), b = B.getAllKeys(); b.onsuccess = () => { const out = b.result.filter(id => !have.has(id) && test(String(id))); out.forEach(id => B.delete(id)); set(out.length); }; }; }),
     removePatient: pid => run(['projects', 'shots', 'blobs'], 'readwrite', t => {
       t.objectStore('projects').delete(pid);
       const B = t.objectStore('blobs'), q = t.objectStore('shots').index('pid').openCursor(IDBKeyRange.only(pid));
@@ -3674,6 +3677,22 @@ function touchProj(noDirty) {
 let importStop = false;
 const withTimeout = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + ' passou de ' + Math.round(ms / 1000) + ' s')), ms); })]).finally(() => clearTimeout(t)); };
 function importLog(entry) { try { const L = JSON.parse(localStorage.getItem('prisma.importLog') || '[]'); L.unshift({ t: new Date().toISOString(), ...entry }); localStorage.setItem('prisma.importLog', JSON.stringify(L.slice(0, 20))); } catch (_) {} }
+// v109 (Caio 23/12/2026 20:13): celular cheio. Antes, cada foto esperava 45 s e no fim saía como "corrompida"; agora para na primeira e diz o que é.
+const isFull = e => !!e && (e.name === 'QuotaExceededError' || /quota|sem espa|not enough (space|storage)|(disk|storage|database)( or disk)? is full|^Grava[çc][ãa]o no aparelho passou/i.test(String(e.message || e)));
+const FULL_HELP = 'Como liberar:\n1. No app Fotos, apague vídeos que você já tem em outro lugar.\n2. Ainda em Fotos, abra Apagados e apague tudo de lá. Sem isso, o espaço não volta.\n3. Feche o Prisma por completo, abra de novo e importe.\n\nNão apague o ícone do Prisma nem os dados do Safari: suas fotos e projetos ficam guardados aqui dentro.';
+async function fullNotice(ok, total) {
+  let mb = ''; try { const e = await navigator.storage?.estimate?.(); if (e && e.usage) mb = ' O Prisma ocupa ' + (e.usage > 1073741824 ? (e.usage / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.round(e.usage / 1048576) + ' MB') + '.'; } catch (_) {}
+  if ($('importProgress').open) $('importProgress').close();
+  $('outNote').style.whiteSpace = 'pre-line';
+  await new Promise(res => overlay(null, 'Falta espaço no celular\n\n' + (ok ? (ok === 1 ? 'Entrou 1 de ' : 'Entraram ' + ok + ' de ') + total + ' fotos.' : 'Nenhuma foto entrou.') + ' O que já estava no Prisma continua guardado.' + mb + '\n\n' + FULL_HELP, [['Entendi', () => res(), 'primary']]));
+  closeOut(); $('outNote').style.whiteSpace = '';
+}
+// cópias de importações interrompidas (app fechado no meio): estão sem registro, não aparecem em tela nenhuma e só ocupam espaço
+async function sweepOrphans() {
+  if (importing) return 0;
+  const n = await DB.sweep(id => { if (!/^s[0-9a-z]{9,14}$/.test(id)) return false; const t = parseInt(id.slice(1, 9), 36); return t > 1.6e12 && t < Date.now() - 3600000; });
+  if (n && window.__plog) __plog('sobras de importação removidas: ' + n); return n;
+}
 async function storageNote() { try { const e = await navigator.storage?.estimate?.(); if (!e || !e.quota) return ''; const free = (e.quota - e.usage) / 1048576; return Math.round(e.usage / 1048576) + ' MB usados, ' + Math.round(free) + ' MB livres para o Prisma'; } catch (_) { return ''; } }
 // mesma foto: mesmo nome de arquivo e mesmo tamanho em pixels, e mesma hora de captura (ou, sem data, o mesmo peso do arquivo)
 function sameShot(a, b) {
@@ -3698,12 +3717,12 @@ async function mergeDupes() {
   await commitProject(removed); return removed.length;
 }
 async function importToProject(files, kind, startA) {
-  const pool = kind === 'D' && !startA, added = [], reused = [], skipped = [], N = files.length, t0 = Date.now();
+  const pool = kind === 'D' && !startA, added = [], reused = [], skipped = [], N = files.length, t0 = Date.now(); let full = false;
   importStop = false; const stopBtn = $('stopImport'); if (stopBtn) stopBtn.hidden = false;
   const skip = (name, err) => { skipped.push((name || 'foto') + ': ' + ((err && err.message) || err)); console.warn('importação', name, err); };
   // 1) originais para o banco do aparelho (a foto deixa de depender do seletor do iPhone)
   const saved = [];
-  for (let i = 0; i < N && !importStop; i++) {
+  for (let i = 0; i < N && !importStop && !full; i++) {
     const f = files[i], id = newId('s');
     $('importCount').textContent = 'Guardando originais ' + (i + 1) + ' de ' + N;
     setStatus('Guardando originais ' + (i + 1) + ' de ' + N, true);
@@ -3714,7 +3733,7 @@ async function importToProject(files, kind, startA) {
       const back = await withTimeout(DB.get('blobs', id), 20000, 'Releitura');
       if (!back || !(back.blob instanceof Blob)) throw new Error('a foto não ficou gravada');
       saved.push({ id, blob: back.blob, name: f.name, type: f.type });
-    } catch (e) { skip(f.name, e); DB.del('blobs', id).catch(() => {}); }
+    } catch (e) { skip(f.name, e); if (isFull(e)) full = true; DB.del('blobs', id).catch(() => {}); }
   }
   // 2) datas de captura lidas da cópia guardada
   const byBlob = new Map(saved.map(x => [x.blob, x]));
@@ -3748,17 +3767,17 @@ async function importToProject(files, kind, startA) {
       await withTimeout(DB.put('shots', rec), 60000, 'Gravação no aparelho');
       Pj.shots.push(rec); added.push(rec);
       if (kind === 'D' && !pool) { const L = antesList(); a = L.find((x, j) => j > L.indexOf(a) && !depOf(x)) || null; }
-    } catch (e) { skip(sv.name, e); DB.del('blobs', sv.id).catch(() => {}); }
+    } catch (e) { skip(sv.name, e); DB.del('blobs', sv.id).catch(() => {}); if (isFull(e)) { full = true; break; } }
     finally { URL.revokeObjectURL(url); if (img) img.src = ''; }
   }
   // originais guardados que não viraram foto (Parar ou fim antecipado) saem do aparelho
   const used = new Set(added.map(r => r.id)); for (const sv of saved) if (!used.has(sv.id)) DB.del('blobs', sv.id).catch(() => {});
   if (stopBtn) stopBtn.hidden = true;
   const stopped = importStop; importStop = false;
-  await touchProj();
+  try { await touchProj(); } catch (e) { if (!isFull(e)) throw e; full = true; }
   const space = skipped.length ? await storageNote() : '';
-  importLog({ pedidas: N, importadas: added.length, puladas: skipped, parou: stopped, segundos: Math.round((Date.now() - t0) / 1000), espaco: space, ua: navigator.userAgent });
-  added.skipped = skipped; added.stopped = stopped; added.space = space; added.reused = reused;
+  importLog({ pedidas: N, importadas: added.length, puladas: skipped, parou: stopped, cheio: full, segundos: Math.round((Date.now() - t0) / 1000), espaco: space, ua: navigator.userAgent });
+  added.full = full; added.skipped = skipped; added.stopped = stopped; added.space = space; added.reused = reused;
   setStatus('Pronto', false);
   detectLater(added);
   return added;
@@ -4535,7 +4554,8 @@ async function selectAngle(name) {
 }
 $('workflow').querySelectorAll('button').forEach(b => { b.onclick = () => selectAngle(b.dataset.angle); });
 let awaitingPhotoFiles = false;
-function cancelImportWait() { if(awaitingPhotoFiles) { awaitingPhotoFiles=false; $('importProgress').close(); } }
+let pickerAt = 0;   // o iPhone cheio devolve o seletor vazio, igual a cancelar: depois de alguns segundos, explica em vez de ficar mudo
+function cancelImportWait() { if(awaitingPhotoFiles) { awaitingPhotoFiles=false; $('importProgress').close(); if (Date.now() - pickerAt > 5000) setStatus('Nenhuma foto chegou ao Prisma. Se você escolheu fotos, o celular pode estar sem espaço: libere em Fotos, esvazie Apagados e tente de novo.', false); } }
 $('cancelImportWait').onclick=cancelImportWait;
 $('stopImport').onclick=()=>{ importStop=true; $('stopImport').disabled=true; $('importCount').textContent='Parando… guardando o que já entrou'; setTimeout(()=>{ $('stopImport').disabled=false; },1500); };
 $('filePool').addEventListener('cancel',cancelImportWait);
@@ -4543,7 +4563,7 @@ $('importProgress').addEventListener('cancel', e => { if(awaitingPhotoFiles) can
 // Caio 06/12/2026 04:29: Adicionar fotos em todas as telas. Na tela do paciente (e nas fotos do paciente) as fotos entram no
 // álbum do paciente; no projeto, nas fotos do projeto e na montagem, entram no projeto (e ficam também no paciente).
 let importTarget = null;   // null = projeto aberto (curComp); 'patient' = só no álbum do paciente
-function addPhotos(target) { if (!Pj) return; importTarget = target; awaitingPhotoFiles = true; $('filePool').click(); }
+function addPhotos(target) { if (!Pj) return; importTarget = target; awaitingPhotoFiles = true; pickerAt = Date.now(); $('filePool').click(); }
 $('pAdd').onclick = () => addPhotos('patient');
 $('folderAdd').onclick = () => addPhotos(curComp);
 $('folderPatient').onclick = () => { if (curComp) openExplorer('photos', curComp, { scope: 'patient', view: 'auto' }); };
@@ -4553,7 +4573,7 @@ $('exSelMode').onclick = () => { const ex = explorer; if (!ex || explorerBusy) r
   const all = ex.visible && ex.visible.length && ex.visible.every(r => ex.selected.has(r.id)); if (all) ex.selected.clear(); else ex.visible.forEach(r => ex.selected.add(r.id));
   if (ex.kind === 'photos') paintTiles(ex); else renderExplorer(); };
 $('importPool').onclick = $('importMore').onclick = () => {
-  importTarget = null; awaitingPhotoFiles=true;
+  importTarget = null; awaitingPhotoFiles=true; pickerAt = Date.now();
   // Keep the picker in the original user gesture (no await or timer before click).
   $('filePool').click();
 };
@@ -4580,7 +4600,8 @@ $('filePool').onchange = async e => {
       await touchProj();
       setStatus(`${added.length} de ${files.length} fotos novas no álbum` + ja + (added.stopped ? ' · importação parada por você' : '') + (added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram` : ''), false);
       if (explorer) { explorer.notice = added.length + ' fotos novas no álbum' + ja + '. Os projetos usam as fotos daqui: abra o projeto, toque em Álbum do paciente e marque Antes ou Depois.'; await renderExplorer(); } else if (screen === 'proj') renderProj();
-      if (added.skipped && added.skipped.length) { $('importProgress').close(); await new Promise(res => overlay(null, 'Não entraram (corrompidas ou travaram ao abrir):\n' + added.skipped.map(x => '• ' + x).join('\n'), [['Ok', () => res(), 'primary']])); closeOut(); }
+      if (added.full) await fullNotice(added.length, files.length);
+      else if (added.skipped && added.skipped.length) { $('importProgress').close(); await new Promise(res => overlay(null, 'Não entraram (corrompidas ou travaram ao abrir):\n' + added.skipped.map(x => '• ' + x).join('\n'), [['Ok', () => res(), 'primary']])); closeOut(); }
       return;
     }
     // dentro do projeto: a foto entra no álbum e o projeto passa a usá-la; a que já estava no álbum só é ligada ao projeto
@@ -4595,7 +4616,8 @@ $('filePool').onchange = async e => {
     const missing = assignments.filter(x => x.side === 'U').length;
     const pulo = added.skipped && added.skipped.length ? ` · ${added.skipped.length} não entraram (${added.skipped[0]}${added.space ? '; ' + added.space : ''})` : '';
     setStatus(`${added.length} de ${files.length} fotos novas no álbum e no projeto` + ja + (added.stopped ? ' · importação parada por você' : '') + pulo + (missing ? ` · ${missing} para classificar` : added.length ? ' · separadas pela data de captura' : ''), false);
-    if (added.skipped && added.skipped.length) {
+    if (added.full) await fullNotice(added.length, files.length);
+    else if (added.skipped && added.skipped.length) {
       $('importProgress').close();
       const lista = added.skipped.map(x => '• ' + x).join('\n');
       $('outNote').style.whiteSpace = 'pre-line';
@@ -4611,7 +4633,7 @@ $('filePool').onchange = async e => {
       explorer.notice = 'Fotos novas separadas por data, em grupo do antes e grupo do depois. Toque em Antes ou Depois no grupo que quer usar, ou em Autoclassificar tudo.';
       await renderExplorer();
     }
-  } catch (err) { setStatus('Não foi possível concluir a importação: ' + err.message, false); }
+  } catch (err) { setStatus('Não foi possível concluir a importação: ' + (isFull(err) ? 'falta espaço no celular' : err.message), false); if (isFull(err)) await fullNotice(0, files.length); }
   finally { importing = false; if (!working && !queue.length) keepAwake(false); $('importProgress').close(); $('importPool').disabled = $('importMore').disabled = false; $('app').inert = $('top').inert = !!explorer; }
 };
 // Caio 19/11: as fotos importadas ficam na biblioteca do paciente; qualquer projeto escolhe os grupos sem importar de novo
@@ -5044,6 +5066,7 @@ show('home'); renderHome().then(() => { window.__pOk = 1; window.__plog && __plo
 // No iPhone, o Safari e o ícone da tela de início guardam os projetos em lugares SEPARADOS,
 // e o Safari pode apagar os dados de sites sem uso depois de alguns dias. Por isso o aviso.
 (async () => {
+  await sweepOrphans().catch(() => {});
   const app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   let pers = false;
   try { if (navigator.storage && navigator.storage.persist) pers = await navigator.storage.persisted() || await navigator.storage.persist(); } catch (e) {}
