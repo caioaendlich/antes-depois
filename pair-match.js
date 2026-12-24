@@ -108,6 +108,39 @@
 
   function grade(cost) { return cost < 1.5 ? 'muito compatível' : cost < 5 ? 'compatível' : cost < 12 ? 'razoável' : 'pouco compatível'; }
 
-  const api = { features, cost, bestPair, grade, autoLayout, LAYOUT, POSE_YAW };
+  // Revisão opcional. Nunca confundir semelhança fotográfica com resultado clínico.
+  function eyeOpening(lm, w, h) {
+    if (!lm || lm.length < 388) return null;
+    const dist = (i,j) => Math.hypot((lm[i][0]-lm[j][0])*w,(lm[i][1]-lm[j][1])*h);
+    const v = (dist(159,145)/dist(33,133) + dist(386,374)/dist(362,263))/2;
+    return Number.isFinite(v) ? v : null;
+  }
+  function reviewPairs(ranked, zoomGroup) {
+    const choices = [];
+    for (const r of ranked) {
+      const {a,d,parts} = r;
+      if (a.id === d.id || !Number.isFinite(r.score)) continue;
+      const warnings = [];
+      const dated = [a,d].every(s => Number.isFinite(s.capturedAt));
+      const reversed = dated && a.capturedAt > d.capturedAt;
+      if (reversed) warnings.push('Depois anterior ao Antes. Corrija os grupos.');
+      else if (!dated) warnings.push('Data incompleta');
+      else if (a.capturedAt === d.capturedAt || (a.captureDay && a.captureDay === d.captureDay)) warnings.push('Mesmo dia');
+      if ([a,d].some(s => zoomGroup(s) === 9)) warnings.push('Zoom presumido');
+      if (![a,d].every(s => Number.isFinite(s._lum))) warnings.push('Luz sem medida');
+      else if (Math.abs(a._lum-d._lum) >= .12) warnings.push('Brilho diferente');
+      if (![a,d].every(s => Number.isFinite(s.eyeOpening))) warnings.push('Confira os olhos');
+      else if (Math.abs(a.eyeOpening-d.eyeOpening) >= .03 || Math.min(a.eyeOpening,d.eyeOpening) < .12) warnings.push('Confira a abertura dos olhos');
+      if (r.yawDiff == null) warnings.push('Giro estimado');
+      if (parts.yaw >= 1) warnings.push('Giro diferente');
+      if (parts.pitch >= 1) warnings.push('Queixo em outra altura');
+      if (parts.roll >= 1) warnings.push('Cabeça inclinada');
+      if (parts.size >= 1) warnings.push('Escala diferente');
+      if (r.score >= 5) warnings.push('Confira a pose');
+      choices.push({...r, warnings, reversed, priority: reversed ? 2 : warnings.length ? 1 : 0});
+    }
+    return choices.sort((a,b) => a.priority-b.priority || a.score-b.score);
+  }
+  const api = { eyeOpening, reviewPairs, features, cost, bestPair, grade, autoLayout, LAYOUT, POSE_YAW };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.PairMatch = api;
 })(typeof self !== 'undefined' ? self : this);

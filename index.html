@@ -224,6 +224,20 @@ input.wide{width:100%}
 .half .hcam{pointer-events:auto;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font:inherit;font-size:12px;font-weight:600;color:#eee;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 12px;cursor:pointer}
 #pickBox{display:grid;gap:12px}
 .pkauto{border-color:#5a4d38;color:var(--accent)}
+#pkReview{width:100%;min-height:42px;margin-top:6px}
+.pairReview{background:#191a1c;color:#f5f5f5;border:1px solid #424348;border-radius:22px;width:min(94vw,480px);max-width:94vw;padding:0;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;text-align:left}
+.pairReview::backdrop{background:#08090be8}
+.pairReview header,.pairReview footer,.pairReview section{padding:14px 16px}
+.pairReview section{border-top:1px solid #414245}
+.pairReview footer,.pairReview nav,.pairReview label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pairReview footer{position:sticky;bottom:0;background:#191a1c;border-top:1px solid #414245}
+.pairReview header b{font-size:21px}
+.pairReview p,.pairReview small{font-size:13px;color:#ccc;line-height:1.4;margin:5px 0}
+.pairReview input{width:22px;height:22px;accent-color:#ded4bd}
+.pairReview .duo{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
+.pairReview img{width:100%;height:min(32vh,260px);object-fit:contain;background:#101113;display:block;border-radius:8px}
+.pairReview .btn{min-height:43px}
+.pairReview .warn{color:#ffd397}
 .pkautos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pkautos .btn{width:100%;min-width:0}
 .scrubs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .scrub{display:flex;gap:1px;height:46px;padding:3px;background:var(--panel);border-radius:8px;touch-action:none;overflow:hidden;align-items:stretch}
@@ -441,6 +455,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <div class="scrubs"><div class="scrub" id="scrA"></div><div class="scrub" id="scrD"></div></div>
       <div class="sclabels"><span id="pkLl"></span><span id="pkRl"></span></div>
       <div class="pkautos"><button class="btn big pkauto" id="pkAuto" type="button">✦ Automático 1x</button><button class="btn big pkauto" id="pkAuto2" type="button">✦ Automático 2x</button></div>
+      <button class="btn" id="pkReview" type="button">Revisar pares · 1x e 2x</button>
       <button class="btn primary big" id="pkGo" type="button">Remover fundo e editar</button>
       <button class="btn big" id="pkOriginal" type="button" hidden>Editar com fundo original</button>
       <p class="note" id="pickHelp" aria-live="polite" hidden></p>
@@ -4346,6 +4361,7 @@ function pkLabels() {
   $('pkLl').textContent = lab(pickA, pickL); $('pkRl').textContent = lab(pickD, pickR);
   const ok = !!(pickA[pickL] && pickD[pickR]);
   const hasZ = (L, z) => L.some(s => zoomOf(s) === z);
+  $('pkReview').disabled = autoBusy || !pickA.length || !pickD.length;
   $('pkAuto').disabled = autoBusy || !(hasZ(pickA, 1) && hasZ(pickD, 1));
   $('pkAuto2').disabled = autoBusy || !(hasZ(pickA, 2) && hasZ(pickD, 2));
   $('pkGo').disabled = $('pkOriginal').disabled = !ok; $('pkGo').textContent = 'Remover fundo e editar';
@@ -4444,12 +4460,14 @@ function sideGeom(s, side) {
   const eye = [(p[0].x + p[1].x) / 2 * s.w, (p[0].y + p[1].y) / 2 * s.h];
   return { ...P, col: COL[side], pts, eye, nose: px(p[2]), yaw: s.yaw };
 }
-async function ensureFaces(list) {
-  const todo = list.filter(s => !s.pyr);
+async function ensureFaces(list, review = false) {
+  const todo = list.filter(s => !s.pyr || (review && s.eyeOpening == null));
   for (let n = 0; n < todo.length; n++) {
     const s = todo[n]; setStatus('Analisando rostos ' + (n + 1) + ' de ' + todo.length, true);
     try {
       const im = await loadImg(s.prev), p = await detectOn(im);
+      s.eyeOpening = p && PairMatch.eyeOpening(p.lm,s.w,s.h);
+      if (s.pyr) { DB.put('shots',s).catch(() => {}); continue; }
       s.pyr = p ? { pts: [...p], oval: p.oval, fore: p.fore, w: s.w, h: s.h, hid: p.hid } : null; s.yaw = p ? p.yaw : null;
       if (!s.poseManual && (s.kind === 'A' || !s.pose || s.pose === '—')) s.pose = poseOf(s.yaw);
       DB.put('shots', s).catch(() => {});
@@ -4463,21 +4481,130 @@ async function ensureFaces(list) {
 // Caio 14/11 03:23: montar com as fotos de 1x ou de 2x (zoom da câmera lido do EXIF; foto sem essa informação conta como 1x).
 function zoomOf(s) { const g = PhotoDates.zoomGroup(s); return g === 9 ? 1 : g; }
 function baseAngle(n) { return (n || '').replace(/ · \d+x$/, ''); }
-async function autoCompare(zoom = 1) {
+// A malha não inclui o cabelo. Medir a silhueta após o recorte, já na rotação do editor.
+function fitReviewedPair() {
+  const canvas = mkCanvas(W/3,H/3), g = canvas.getContext('2d',{willReadFrequently:true});
+  const edges = side => {
+    g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W/3,H/3); g.scale(1/3,1/3);
+    drawSide(g,side);
+    const w = canvas.width, data = g.getImageData(0,0,w,canvas.height).data;
+    let left=w, right=-1;
+    for(let i=3;i<data.length;i+=4) if(data[i]>90) {
+      const x = ((i-3)/4)%w; left=Math.min(x,left); right=Math.max(x,right);
+    }
+    return right < left ? null : [3*left,3*(right+1)];
+  };
+  try {
+    for(const side of ['A','D']) {
+      Object.assign(tf[side],{s:.72,dx:W/2-COL[side],dy:912-place(items[side][sel[side]]).oy});
+    }
+    const a=edges('A'), d=edges('D');
+    if(!a || !d) return false;
+    const gap=25, ratio=Math.min(1.9,(W-52-gap)/(a[1]-a[0]+d[1]-d[0]));
+    const start=(W-gap-ratio*(a[1]-a[0]+d[1]-d[0]))/2;
+    for(const [side,edge,x] of [['A',a,start],['D',d,W-start]]) {
+      const t=tf[side];
+      t.s *= ratio;
+      t.dx=x-COL[side]-(edge[side==='A'?0:1]-W/2)*ratio;
+      t.b={s:t.s,dx:t.dx,dy:t.dy};
+    }
+    return true;
+  } finally { freeCanvas(canvas); }
+}
+function reviewPlan(plan, omitted) {
+  return new Promise(resolve => {
+    const add = (parent, tag, text, cls) => {
+      const el = document.createElement(tag);
+      if (text) el.textContent = text;
+      if (cls) el.className = cls;
+      parent.append(el); return el;
+    };
+    const box = add(document.body,'dialog',null,'pairReview');
+    box.setAttribute('aria-label','Revisar pares');
+    const head = add(box,'header');
+    add(head,'b','Revisar pares');
+    add(head,'p','Confira pessoa, expressão, foco e direção da luz. Pares com alertas começam desmarcados.');
+    if (omitted) add(head,'p',omitted + ' foto(s) sem par comparável. Confira ângulo, zoom e detecção nas miniaturas.','warn');
+    const selected = new Map();
+    const foot = document.createElement('footer');
+    const cancel = add(foot,'button','Cancelar','btn'), go = add(foot,'button',null,'btn primary');
+    const count = () => {
+      go.disabled = !selected.size;
+      go.textContent = 'Montar ' + selected.size + (selected.size === 1 ? ' par' : ' pares');
+    };
+    const dateLabel = s => s.captureDay ? s.captureDay.split('-').reverse().join('/') :
+      Number.isFinite(s.capturedAt) ? new Date(s.capturedAt).toLocaleDateString('pt-BR') : 'sem data';
+    for (const {angle,choices} of plan) {
+      const card = add(box,'section'), label = add(card,'label');
+      add(label,'b',angle);
+      const check = add(label,'input'); check.type = 'checkbox';
+      const duo = add(card,'div',null,'duo');
+      const photos = ['Antes','Depois'].map(title => {
+        const col = add(duo,'div'), img = add(col,'img'); img.alt = title;
+        return {img,title,cap:add(col,'small')};
+      });
+      const desc = add(card,'p'), alert = add(card,'p',null,'warn');
+      const nav = add(card,'nav'), prev = add(nav,'button','Anterior','btn'), pos = add(nav,'small'), next = add(nav,'button','Outra dupla','btn');
+      if (choices.length === 1) nav.remove();
+      let i = 0;
+      const update = () => {
+        const r = choices[i];
+        if (check.checked && !r.reversed) selected.set(angle,{angle,a:r.a,d:r.d});
+        else selected.delete(angle);
+        count();
+      };
+      const draw = () => {
+        const r = choices[i];
+        photos.forEach(({img,title,cap},k) => {
+          const shot = k ? r.d : r.a;
+          img.src = shot.prev; cap.textContent = title + ' · ' + dateLabel(shot);
+        });
+        desc.textContent = 'Encaixe ' + PairMatch.grade(r.score) + (r.yawDiff == null ? '' : ' · diferença de giro ' + r.yawDiff.toFixed(1).replace('.',',') + '°');
+        alert.textContent = r.warnings.join(' · ');
+        pos.textContent = (i+1) + ' de ' + choices.length;
+        prev.disabled = !i; next.disabled = i === choices.length-1;
+        check.disabled = r.reversed; check.checked = !r.warnings.length; update();
+      };
+      prev.onclick = () => { i--; draw(); }; next.onclick = () => { i++; draw(); };
+      check.onchange = update; draw();
+    }
+    box.append(foot); count();
+    cancel.onclick = () => box.close();
+    go.onclick = () => box.close('ok');
+    box.onclose = () => { box.remove(); resolve(box.returnValue === 'ok' ? [...selected.values()] : []); };
+    box.showModal(); box.scrollTop = 0;
+  });
+}
+async function autoCompare(zoom = 1, review = false) {
   const c = curComp;
   if (!c || !Pj || autoBusy) return;
   autoBusy = true; pkLabels();
   try {
     setStatus('Lendo o zoom das fotos', true); await hydrateZoom(c);
     for (let k = 0; k < 100 && projectPhotos(c).some(s => zoomReads.has(s)); k++) await new Promise(r => setTimeout(r, 100));
-    const A = compList(c, 'A').filter(s => zoomOf(s) === zoom), D = compList(c, 'D').filter(s => zoomOf(s) === zoom);
-    if (!A.length || !D.length) { setStatus('Não há antes e depois em ' + zoom + 'x neste projeto', false); return; }
-    await ensureFaces(A.concat(D));
+    if (curComp !== c || !picking) return;
+    const eligible = s => review ? [1,2].includes(zoomOf(s)) : zoomOf(s) === zoom;
+    const A = compList(c,'A').filter(eligible), D = compList(c,'D').filter(eligible);
+    if (!A.length || !D.length) { setStatus('Não há antes e depois em ' + (review ? '1x ou 2x' : zoom + 'x') + ' neste projeto', false); return; }
+    await ensureFaces(A.concat(D),review);
+    if (curComp !== c || !picking) return;
     let plan = [];
-    for (const base of ANGLES) {
-      const angle = base + ' · ' + zoom + 'x', pose = ANGLE_POSE[base], As = A.filter(s => shotPose(s) === pose), Ds = D.filter(s => shotPose(s) === pose);
+    const used = new Set();
+    for (const z of review ? [1,2] : [zoom]) for (const base of ANGLES) {
+      const angle = base + ' · ' + z + 'x', pose = ANGLE_POSE[base];
+      const fits = s => zoomOf(s) === z && shotPose(s) === pose;
+      const As = A.filter(fits), Ds = D.filter(fits);
       if (!As.length || !Ds.length) continue;
-      const r = PairMatch.bestPair(As, Ds, pose); if (r.best) plan.push({ angle, a: r.best.a, d: r.best.d, r: r.best });
+      const r = PairMatch.bestPair(As, Ds, pose);
+      if (!review) { if (r.best) plan.push({angle,a:r.best.a,d:r.best.d}); continue; }
+      const choices = PairMatch.reviewPairs(r.ranked, PhotoDates.zoomGroup);
+      for (const pair of choices) { used.add(pair.a); used.add(pair.d); }
+      if (choices.length) plan.push({angle,choices});
+    }
+    if (review && plan.length) {
+      setStatus('Confira as duplas antes de montar',false);
+      plan = await reviewPlan(plan,c.A.length+c.D.length-used.size);
+      if (curComp !== c || !picking || !plan.length) { setStatus('Revisão cancelada',false); return; }
     }
     if (!plan.length) { setStatus('Não encontrei antes e depois do mesmo ângulo com rosto visível. Escolha o par nas miniaturas.', false); return; }
     const saved = new Set((c.angles || []).map(x => x.name)), already = plan.filter(p => saved.has(p.angle));
@@ -4510,6 +4637,11 @@ async function autoCompare(zoom = 1) {
         if (!(IA.cut && ID.cut)) await new Promise(r => setTimeout(r, 250));
       }
       if (!(IA.cut && ID.cut)) { failed.push(angle); release(IA); release(ID); continue; }
+      if (review && lay) {
+        const initial = cloneValue(tf);
+        if (!fitReviewedPair()) Object.assign(tf,initial);
+        render();
+      }
       savePair();
       const output = makeFile();
       const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(output.blob); });
@@ -4526,6 +4658,7 @@ async function autoCompare(zoom = 1) {
     setStatus((made.length ? made.length + (made.length === 1 ? ' ângulo montado' : ' ângulos montados') + ' · toque em um para ajustar' : 'Não consegui montar nenhum ângulo') + (failed.length ? ' · não recortou: ' + failed.join(', ') : ''), false);
   } catch (e) { console.error(e); setStatus('A montagem automática parou: ' + ((e && e.message) || 'erro') + '. Toque de novo para continuar.', false); } finally { autoBusy = false; if (picking) pkLabels(); }
 }
+$('pkReview').onclick = () => autoCompare(1,true);
 $('pkAuto').onclick = () => autoCompare(1); $('pkAuto2').onclick = () => autoCompare(2);
 $('pkOriginal').onclick = () => startEditing(false);
 $('refineCut').onclick = () => { if (working || !linked || picking) return; const it = items[active][sel[active]]; if (!it) return; it.raw = null; it.cleanedRaw = null; it.cutError = null; it.status = 'fila'; queueIt(it,active); pump(); };

@@ -77,3 +77,26 @@ test('montagem automática: olhos na mesma altura, rostos do mesmo tamanho, cent
   assert.ok(ob.gap < fr.gap - 0.2, 'virado sobrepõe mais que de frente: ' + ob.gap);
   assert.notEqual(ob.front, PM.autoLayout(side(291.6, 55), side(788.4, 55)).front);
 });
+
+test('revisão prefere par verificável e sinaliza cronologia invertida sem alterar o ranking original',()=>{
+  const s=(id,t,y=0)=>({...shot(id,y,0,1,.5),eyeOpening:.28,capturedAt:t});
+  const r=PM.bestPair([s('A',100)],[s('inv',90),s('ok',200,2),s('sem',null)],'Frente');
+  const c=PM.reviewPairs(r.ranked,()=>1);
+  assert.deepEqual(c.map(x=>x.d.id),['ok','sem','inv']);
+  assert.equal(c[2].reversed,true);
+  assert.equal(c[0].warnings.length,0);
+  assert.equal(r.best.d.id,'inv');
+});
+test('revisão avisa sobre luz, giro, zoom e mesma sessão, exclui foto idêntica',()=>{
+  const a={...shot('A',0,0,1,.2),capturedAt:2}, d={...shot('D',10,0,1,.45),capturedAt:2};
+  const c=PM.reviewPairs(PM.bestPair([a],[d,a]).ranked,()=>9);
+  assert.equal(c.length,1);
+  for(const w of ['Giro diferente','Brilho diferente','Zoom presumido','Mesmo dia'])assert.ok(c[0].warnings.includes(w));
+});
+test('mesmo com encaixe perfeito a revisão não recomenda automaticamente olhos diferentes',()=>{
+  const a={...shot('a',0,0,1,.4),capturedAt:1,eyeOpening:.35},d={...a,id:'d',capturedAt:2,eyeOpening:.39};
+  const [r]=PM.reviewPairs(PM.bestPair([a],[d]).ranked,()=>2);
+  assert.equal(r.priority,1);
+  assert.ok(r.warnings.includes('Confira a abertura dos olhos'));
+  assert.equal(PM.eyeOpening(null,1,1),null);
+});
