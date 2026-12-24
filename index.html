@@ -606,8 +606,8 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <script>
 (() => {
 const W = 1080, H = 1920;
-const COL = { A: 0.28 * W, D: 0.72 * W };
-const HEAD_TOP = 0.30 * H, HEAD_W = 0.40 * W, EYE_Y = 0.43 * H, FACE_D = 0.1815 * W;
+const COL = { A: 0.254 * W, D: 0.746 * W };
+const HEAD_TOP = 0.30 * H, HEAD_W = 0.40 * W, EYE_Y = 0.43 * H, FACE_D = 0.174 * W;
 const MAX_SRC = 2200, RES = 1024, CHUNKS = 11, MODEL_SIZE = 44342436;
 const $ = id => document.getElementById(id);
 function updateComparisonTop() {
@@ -1454,11 +1454,11 @@ function drawDisplay(g) {
   const topLim = opts.labels ? (hasProto ? 352 : 303) : (hasProto ? 305 : opts.title ? 233 : IG.topo);
   const dropY = gallery ? 0 : Math.max(0, ...S.map((item, i) => { const side = i ? 'D' : 'A', P = place(item, true), T = displayTf(tf[side]), sh = shapeOf(item);
     const ty = (spectral ? 585 : 415 + (hasProto ? 40 : 0)) + (P.oy - 825) * .8, k0 = P.k0 * T.s * (spectral ? .99 : .86);
-    const mm = new DOMMatrix().translate((i ? 786 : 294) + T.dx, ty).rotate(T.r + P.r0).scale(k0).translate(-P.ax, -P.ay);
+    const mm = new DOMMatrix().translate((i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)) + T.dx, ty).rotate(T.r + P.r0).scale(k0).translate(-P.ax, -P.ay);
     return topLim - mm.transformPoint({ x: sh.neckX, y: sh.top }).y; }));
   const L = S.map((item, i) => {
     const side = i ? 'D' : 'A', P = place(item, true), T = displayTf(tf[side]), face = faceOf(item), sh = shapeOf(item);
-    const cx = gallery ? (i ? 705 : 370) : (i ? 786 : 294), eyeY = gallery ? (i ? 1070 : 505) + (hasProto ? 45 : 0) : (spectral ? 585 : 415 + (hasProto ? 40 : 0));
+    const cx = gallery ? (i ? 731 : 349) : (i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)), eyeY = gallery ? (i ? 1294 : 505) + (hasProto ? 45 : 0) : (spectral ? 585 : 415 + (hasProto ? 40 : 0));
     let targetY = eyeY + (P.oy - 825) * .8 + dropY; const k0 = P.k0 * T.s * (gallery ? 1.22 : spectral ? .99 : .86);
     const at = ty => new DOMMatrix().translate(cx + T.dx, ty + T.dy).rotate(T.r + P.r0).scale(k0).translate(-P.ax, -P.ay);
     // galeria: o cabelo do de cima nunca sai pelo topo
