@@ -374,6 +374,10 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 .gearGrid{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;margin-bottom:14px}.gearGrid input[type=text],.gearGrid select{min-width:0;width:100%}
 #gearClose{width:100%}
 #hint{display:none!important}
+.panel.tight .seg[aria-label="Montagem"] button{font-size:clamp(11px,3.1vw,13px);padding:9px 2px;min-width:0}
+.seg[aria-label="Montagem"]{flex-wrap:wrap}
+.seg[aria-label="Montagem"] button{padding-inline:4px}
+#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
 </style>
 </head>
 <body>
@@ -524,7 +528,11 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     </div>
 
     <div class="panel tight" id="lookPanel">
-      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button></div>
+      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button></div>
+      <div id="morphTools" hidden>
+        <div class="seg"><button id="morphA">Antes</button><button id="morphPlay">▶ Repetir</button><button id="morphD">Depois</button></div>
+        <small id="morphInfo"></small>
+      </div>
       <div class="seg" id="bgSeg" role="group" aria-label="Fundo"><button data-bs="simples" aria-pressed="false">Simples</button><button data-bs="gradiente" aria-pressed="true">Degradê</button><button data-bs="onda" aria-pressed="false">Onda</button><button data-bs="foto" aria-pressed="false">Foto</button></div>
       <div class="swrow" id="bgSw"></div>
       <div class="seg" id="protoSeg" role="group" aria-label="Protocolo"><button data-p="" aria-pressed="true">Sem título</button><button data-p="lt" aria-pressed="false">Light Touch</button><button data-p="neon" aria-pressed="false">NEON</button><button data-p="bodyhd" aria-pressed="false">Body HD</button></div>
@@ -619,6 +627,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <script src="editor-actions.js"></script>
 <script src="mask-refinement.js"></script>
 <script src="pair-match.js"></script>
+<script src="morph.js"></script>
 <script>
 (() => {
 const W = 1080, H = 1920;
@@ -749,7 +758,7 @@ function migrateLook(o) {
 function ltGrad(g, lt, y0, y1) { const gr = g.createLinearGradient(0, y0, 0, y1); lt.bg.forEach((c, i) => gr.addColorStop(lt.at ? lt.at[i] : i / (lt.bg.length - 1), c)); return gr; }
 let entryRaf = 0;
 // Caio 04/12/2026 20:15: a Galeria pede animação mais longa e com mais amplitude de aceleração.
-const animDur = () => opts.layout === 'galeria' ? 2.8 : ['detalhe','espectral'].includes(opts.layout) ? 2.85 : 2.3;   // Caio 06/12/2026: animação composta (cabeça, quadrado, linha e lupa em camadas sobrepostas)
+const animDur = () => opts.layout==='morph' ? 2 : opts.layout === 'galeria' ? 2.8 : ['detalhe','espectral'].includes(opts.layout) ? 2.85 : 2.3;   // Caio 06/12/2026: animação composta (cabeça, quadrado, linha e lupa em camadas sobrepostas)
 function playEntry() { if (recordingAnim) return; cancelAnimationFrame(entryRaf); let t0 = null;   // Caio 17/11 13:33: ao escolher o modo, os rostos sobem do anel
   const step = now => { t0 ??= now; animT = Math.min(1, (now - t0) / (animDur() * 1000)); render(); if (animT < 1 && !recordingAnim) entryRaf = requestAnimationFrame(step); else if (!recordingAnim) { animT = 1; render(); } }; entryRaf = requestAnimationFrame(step); }
 function classicAdvance() { return (opts.avancoClassico || opts.avanco) === 'A' ? 'A' : 'B'; }
@@ -764,8 +773,8 @@ function setLayout(k) { const classic = k === 'classico', gallery = k === 'galer
   $('entradaBox').hidden = !classic && !gallery && k !== 'espectral';
   const original = $('avanco').querySelector('[value="original"]');
   original.hidden = original.disabled = classic || gallery;
-  $('avanco').value = gallery ? galleryAdvance() : classic ? classicAdvance() : (opts.avanco || 'B'); opts.layout = k; syncDiscBase(); [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
-  const fr = typeof document !== 'undefined' && document.getElementById('fadeRow'); if (fr) fr.hidden = k !== 'classico'; const lb = $('lupaBox'); if (lb) lb.hidden = !(k === 'espectral' || k === 'detalhe'); if (typeof syncLupaUI === 'function') syncLupaUI(); if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
+  $('avanco').value = gallery ? galleryAdvance() : classic ? classicAdvance() : (opts.avanco || 'B'); opts.layout = k; syncDiscBase(); [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe'],['lyM','morph']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
+  const mt=$('morphTools'); if(mt)mt.hidden=k!=='morph'; const fr = typeof document !== 'undefined' && document.getElementById('fadeRow'); if (fr) fr.hidden = k !== 'classico'; const lb = $('lupaBox'); if (lb) lb.hidden = !(k === 'espectral' || k === 'detalhe'); if (typeof syncLupaUI === 'function') syncLupaUI(); if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
 // Modos do Video Studio no Prisma (Caio, 08/11/2026 00:55): Espectral, Galeria e Detalhe, em preto ou Light Touch.
 const DISPLAY_TONE = { classico: { bg: '#101013', ink: '#f4f1eb', frame: '#827e78', ring: '#eeedf0', line: '#dcdbe0', glass: '255,255,255', hole: '#000' },
   branco: { bg: '#f6f5f2', ink: '#34302b', frame: '#bab6af', ring: '#8d8881', line: '#6e6963', glass: '70,64,57', hole: '#dedad4' },
@@ -1444,6 +1453,60 @@ function withAutoBase(t, auto) {
   if (t && auto) for (const k of ['A', 'D']) if (t[k] && !t[k].b) t[k].b = { s: t[k].s, dx: t[k].dx, dy: t[k].dy };
   return t;
 }
+function drawMorph(g,S) {
+  ringHits=[];lupaRects=[];
+  const u=PrismaMorph.phase(cleanFrame && !recordingAnim ? 1 : animT);
+  const tone=bgTone(), layers=S.map((it,i)=>{
+    const side=i?'D':'A',P=place(it),T=displayTf(tf[side]);
+    const scale=P.k0*T.s*1.78;
+    const mat=new DOMMatrix().translate(W/2+T.dx,(P.oy===EYE_Y?838:405)+T.dy)
+      .rotate(T.r+P.r0).scale(scale).translate(-P.ax,-P.ay);
+    const pos=p=>mat.transformPoint({x:p.x*it.w,y:p.y*it.h});
+    const pts=it.pyr?.pts?.length===4?it.pyr.pts.map(pos):[];
+    if(pts.length && it.pyr.oval) pts.push(...it.pyr.oval.filter((_,j)=>j%3===0).map(pos));
+    const ax=mat.transformPoint({x:P.ax,y:P.ay}).x;
+    const geo=cutGeo[side]=cutGeom(it,side,ax,scale);
+    return {it,mat,side,pts,geo};
+  });
+  function portrait(q,o) {
+    q.save();q.setTransform(o.mat);q.imageSmoothingQuality='high';
+    q.drawImage(bustSource(o.it,o.side),0,0,o.it.w,o.it.h);
+    q.restore();
+    if(tf[o.side].cut!=null) applyCut(q,o.geo.ax+tf[o.side].cut*o.geo.k,o.geo.keepLeft);
+  }
+  g.save();g.setTransform(1,0,0,1,0,0);paintBg(g);
+  const middle=u>0&&u<1;
+  const points=PrismaMorph.anchors(layers[0].pts,layers[1].pts,u);
+  const info=$('morphInfo');
+  if(info&&!recordingAnim&&!cleanFrame)info.textContent=points.length?'Alinhado pelos pontos do rosto. A foto salva mostra o Depois.':'Fusão simples. Confira o alinhamento dos dois rostos. A foto salva mostra o Depois.';
+  if(!middle){
+    const o=layers[u===0?0:1];
+    if(tf[o.side].cut==null) portrait(g,o);
+    else {const c=layerOf(0),q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,H);portrait(q,o);g.drawImage(c,0,0);}
+  }else{
+    const frames=layers.map((o,i)=>{
+      const c=layerOf(i),q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,H);
+      portrait(q,o);q.save();q.globalCompositeOperation='destination-over';q.drawImage(g.canvas,0,0);q.restore();
+      return c;
+    });
+    if(points.length) {
+      const scale=recordingAnim?1:.5,w=W*scale,h=H*scale;
+      const scratch=mkCanvas(w,h),q=scratch.getContext('2d');
+      try{
+        const data=frames.map(c=>{q.drawImage(c,0,0,w,h);return q.getImageData(0,0,w,h).data});
+        const out=q.createImageData(w,h);
+        PrismaMorph.mix(data[0],data[1],out.data,w,h,points,u,scale);
+        q.putImageData(out,0,0);g.drawImage(scratch,0,0,W,H);
+      }finally{freeCanvas(scratch)}
+    }else{g.drawImage(frames[0],0,0);g.globalAlpha=u;g.drawImage(frames[1],0,0);g.globalAlpha=1;}
+  }
+  drawTexts(g,tone,{nameY:IG.nome,titleY:IG.titulo,lineY:IG.frase,handY:IG.assinatura});
+  if(opts.labels||middle||cleanFrame){
+    g.fillStyle=tone.ink2;g.textAlign='center';g.textBaseline='middle';g.font=txtFont(500,32);
+    spaced(g,middle?'TRANSIÇÃO':u===0?'ANTES':'DEPOIS',W/2,1555,9);
+  }
+  g.restore();return true;
+}
 function drawDisplay(g) {
   // Caio 17/11 13:33: entrada = os rostos sobem de dentro do anel, rápido, suave e fluido (o anel fica parado e a cabeça
   // passa por ele); os dois juntos. Sem quique.
@@ -1452,6 +1515,7 @@ function drawDisplay(g) {
   const prog = cl01((t - .05) / .55);
   const S = [items.A[sel.A], items.D[sel.D]]; if (!S.every(it => it && it.cut && it.src)) return false;
   lupaRects = [];
+  if(opts.layout==='morph') return drawMorph(g,S);
   const style = opts.layout, gallery = style === 'galeria', spectral = style === 'espectral';
   const galleryTime = t*.8, galleryEntry = gallery && galleryTime < .63;
   const disco=spectral && opts.avanco!=='original', sm=x=>x*x*(3-2*x);
@@ -2882,7 +2946,8 @@ function syncSliders() {
   const it = items[active][sel[active]]; const ed = it && it.edge != null ? it.edge : 20; $('edge').value = ed; $('edgeV').textContent = ed;
   if (typeof setTool === 'function' && tool !== 'move') setTool(tool);
 }
-$('segA').onclick = () => setActive('A'); $('segD').onclick = () => setActive('D');
+function chooseSide(side){ if(opts.layout==='morph' && tool==='move')morphStill(side);else setActive(side); }
+$('segA').onclick = () => chooseSide('A'); $('segD').onclick = () => chooseSide('D');
 // Caio 08/11 02:32: zoom e giro pelas barras sem travar nos modos (desenho leve enquanto arrasta, completo ao soltar)
 const quickRender = () => { if (opts.layout && opts.layout !== 'classico') { fastDraw = true; if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; render(); }); } else render(); };
 const fullRender = () => { if (fastDraw) { fastDraw = false; if (rafDraw) { cancelAnimationFrame(rafDraw); rafDraw = 0; } render(); } };
@@ -2939,6 +3004,12 @@ function autoFront() {
 }
 $('frA').onclick = () => setFront('A'); $('frD').onclick = () => setFront('D');
 const lyMove = () => { if (tool !== 'move' && tool !== 'cut') setTool('move'); };   /* Caio 14/12: com Pele ou Touca aberta o modo escolhido não aparecia */
+function morphStill(side){
+  if(recordingAnim)return;
+  cancelAnimationFrame(entryRaf);lyMove();setActive(side);animT=side==='A'?0:1;render();
+}
+$('morphA').onclick=()=>morphStill('A');$('morphD').onclick=()=>morphStill('D');
+$('lyM').onclick=$('morphPlay').onclick=()=>{if(recordingAnim)return;lyMove();setLayout('morph');playEntry();};
 $('lyC').onclick = () => { lyMove(); setLayout('classico'); playEntry(); }; $('lyA').onclick = () => { lyMove(); setLayout('espectral'); playEntry(); }; $('lyB').onclick = () => { lyMove(); setLayout('galeria'); playEntry(); }; $('lyD').onclick = () => { lyMove(); setLayout('detalhe'); playEntry(); };
 document.querySelectorAll('#bgSeg [data-bs]').forEach(b => b.onclick = () => { const st = b.dataset.bs, B = bgOf(), patch = { style: st };
   if (st === 'simples' && !BG_SOLID.some(x => x[1] === B.c1.toLowerCase()) && B.style !== 'simples') patch.c1 = '#0b0b0c';
@@ -2977,7 +3048,7 @@ function setTool(t) {
 document.querySelectorAll('#etools [data-t]').forEach(b => b.onclick = () => { const first = b.dataset.t === 'cut' && tool !== 'cut'; setTool(b.dataset.t); if (first) setActive(cutAutoSide()); render(); if (tool === 'cut') syncCutPanel(); });
 // o corte abre na foto cuja nuca fica atrás do nariz da outra: rostos para a esquerda, o antes (à esquerda); para a direita, o depois
 function cutAutoSide() { const A = items.A[sel.A], D = items.D[sel.D]; if (A) return cutKeepLeft(A, 'A') ? 'A' : 'D'; return D && !cutKeepLeft(D, 'D') ? 'D' : 'A'; }
-document.querySelectorAll('#etools [data-s]').forEach(b => b.onclick = () => { setActive(b.dataset.s); if (tool !== 'move') setTool(tool); });
+document.querySelectorAll('#etools [data-s]').forEach(b => b.onclick = () => { chooseSide(b.dataset.s); if (tool !== 'move') setTool(tool); });
 document.querySelectorAll('#secBar [data-sec]').forEach(b => b.onclick = () => { const t = b.dataset.sec, next = tool === t ? 'move' : t, first = next === 'cut'; setTool(next); if (first) setActive(cutAutoSide()); render(); if (tool === 'cut') syncCutPanel(); });
 $('eUndo').onclick = () => $('undoBrush').click();
 $('eRedo').onclick = () => $('redoBrush').click();
@@ -3101,7 +3172,7 @@ cv.addEventListener('pointerdown', e => {
       lupaTap = now; lupaDrag = { r, p, o: { ...(opts.lupa?.[r.side] || { x: 0, y: 0 }) } }; g0 = null; return;
     }
   }
-  if (ptrs.size === 1 && tool === 'move') setActive(disp && opts.layout === 'galeria' ? (p.y < 760 ? 'A' : 'D') : (p.x < W / 2 ? 'A' : 'D'));
+  if (ptrs.size === 1 && tool === 'move') setActive(opts.layout==='morph' ? (animT<.82?'A':'D') : disp && opts.layout === 'galeria' ? (p.y < 760 ? 'A' : 'D') : (p.x < W / 2 ? 'A' : 'D'));
   g0 = snap();
 });
 function snap() {
@@ -4775,14 +4846,14 @@ function editSavedAngle(c, a) {
 }
 $('folderSelect').onclick = () => openExplorer('angles', curComp);
 // Caio 08/11 00:59: criar Espectral, Galeria e Detalhe a partir dos antes e depois já montados na pasta do paciente.
-const MODE_NAMES = { classico: 'Clássica', espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe' };
+const MODE_NAMES = { classico: 'Clássica', espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe', morph: 'Morph' };
 // Caio 03/12/2026: no modo Selecionar dá para criar os modos só das comparações marcadas (ids); sem ids, de todas.
 function escolherModos(c, ids) {
   if (!c) return;
   const pickLook = layouts => generateModes(c, layouts, null, ids);   // cada modo sai no fundo e protocolo da própria montagem
   overlay(null, (ids ? (ids.length === 1 ? 'Cria os modos só desta comparação' : 'Cria os modos só das ' + ids.length + ' comparações marcadas') : 'Cria ângulos novos nesta pasta a partir dos ângulos salvos') + '. Depois é só tocar em cada um para ajustar. Os ângulos originais não mudam.', [
-    ['Os quatro modos', () => pickLook(['classico', 'espectral', 'galeria', 'detalhe']), 'primary'],
-    ['Os três modos novos', () => pickLook(['espectral', 'galeria', 'detalhe'])],
+    ['Os cinco modos', () => pickLook(Object.keys(MODE_NAMES)), 'primary'],
+    ['Espectral, Galeria e Detalhe', () => pickLook(['espectral', 'galeria', 'detalhe'])],
     ...Object.entries(MODE_NAMES).map(([k, v]) => [v, () => pickLook([k])]), ['Cancelar', closeOut]]);
 }
 $('folderModes').onclick = () => escolherModos(curComp);
@@ -4791,7 +4862,7 @@ async function generateModes(c, layouts, lookArg, ids) {
   // Caio 08/11 01:16: cada modo vira um ângulo novo na pasta do paciente, para abrir e ajustar depois.
   closeOut();
   if (tool !== 'move') setTool('move');   /* Caio 14/12: modos saíam como Clássica quando a última ferramenta usada era Pele ou Touca */
-  const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Clássica|Espectral|Galeria|Detalhe)/.test(a.name)), made = [];
+  const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Clássica|Espectral|Galeria|Detalhe|Morph)/.test(a.name)), made = [];
   if (!angles.length) { setStatus(ids ? 'Marque uma comparação original (não um modo já criado) com as duas fotos' : 'Nenhum ângulo salvo com as duas fotos', false); if (ids) openFolder(c); return; }
   // Caio 17/11 19:48: os modos saem com a cor trocada e a faixa/touca mesmo que o ângulo não tenha sido salvo de novo depois da mudança
   const live = a => { const same = e => e && e.selA === a.selA && e.selD === a.selD; if (c.angle === a.name && same(c) && c.edit) return c.edit; const d = (c.drafts || {})[a.name]; return same(d) ? d.edit : null; };
