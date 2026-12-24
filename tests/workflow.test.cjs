@@ -44,13 +44,14 @@ test('angle selection ignores old automatic drafts and preserves deliberate sele
   assert.equal(ctx.pickIndexForAngle(list,'f','Perfil D'),0);
 });
 test('ghost pyramid is recalculated from the reference photo, then reused',async()=>{
-  const shot={id:'a',pid:'p',prev:'reference.jpg',w:600,h:800,pyr:{pts:['stale']}};
+  const shot={id:'a',pid:'p',prev:'reference.jpg',w:600,h:800,pyrVersion:2,pyr:{pts:['stale']}};
   let detections=0;
   const {ctx}=context({camMode:'D',camA:()=>[shot],curA:0,loadImg:async src=>src,
-    detectOn:async image=>{assert.equal(image,'reference.jpg');detections++;return [{x:.4,y:.3}];},DB:{put:async()=>{}},camDraw(){}});
+    detectOn:async image=>{assert.equal(image,'reference.jpg');detections++;return Object.assign([{x:.4,y:.3}],{yaw:32,hid:1});},DB:{put:async()=>{}},camDraw(){}});
   vm.runInContext(source.slice(source.indexOf('let tgtTok ='),source.indexOf('function toScreen(')),ctx);
   await ctx.camTargetPyr();await ctx.camTargetPyr();
-  assert.equal(detections,1);assert.equal(shot.pyrVersion,2);
+  assert.equal(detections,1);assert.equal(shot.pyrVersion,3);
+  assert.equal(shot.pyr.yaw,32);assert.equal(shot.pyr.hid,1);
   assert.equal(shot.pyr.pts[0].x,.4);
 });
 test('worker reset rejects pending recuts and permits a fresh load',()=>{
@@ -208,7 +209,7 @@ test('import routes two sessions to editor and three sessions to manual routing'
   for (const [count,existing] of [[2,false],[3,false],[2,true]]) {
     const added = Array.from({length:count},(_,i)=>({id:String(i),capturedAt:i*3600000}));
     let opens=0, picks=0;
-    const {ctx,elements}=context({requestAnimationFrame:fn=>fn(),setTimeout:fn=>fn(),curComp:{A:[],D:[],U:[]},PhotoDates:dates,explorer:null,
+    const {ctx,elements}=context({requestAnimationFrame:fn=>fn(),setTimeout:fn=>fn(),Pj:{shots:added},screen:"edit",curComp:{A:[],D:[],U:[]},PhotoDates:dates,explorer:null,
       rememberDraft:()=>{},projectPhotos:()=>existing?[{id:'old'}]:[],importToProject:async()=>added,shotById:id=>added.find(s=>s.id===id),
       DB:{put:async()=>{}},touchProj:async()=>{},saveComp:async()=>{},openPick:()=>picks++,setStatus:()=>{},renderExplorer:async()=>{},
       openExplorer:async()=>{opens++;ctx.explorer={};},keepAwake:on=>awake.push(on),working:false,queue:[],importing:false});
@@ -218,7 +219,12 @@ test('import routes two sessions to editor and three sessions to manual routing'
     ctx.window={}; ctx.__plog=()=>{}; ctx.added=added; await vm.runInContext('receivePool(added,null,curComp)',ctx);
     assert.equal(picks,1); assert.equal(opens,count===2&&!existing?0:1);
     if(count===2&&!existing) { assert.deepEqual(plain(ctx.curComp.A),['0']); assert.deepEqual(plain(ctx.curComp.D),['1']); }
-    else assert.equal(ctx.explorer.view,'auto');
+    else {
+      assert.equal(ctx.explorer.view,'auto');
+      assert.deepEqual(plain(ctx.explorer.onlyIds),added.map(s=>s.id));
+      assert.deepEqual(plain(ctx.curComp.U),added.map(s=>s.id));
+    }
+    assert.equal(elements.app.inert,!!opens);
     assert.equal(elements.importPool.disabled,false);
     assert.equal(importing,false);
     assert.deepEqual(awake,[true,false]); assert.equal(ctx.importing,false);
@@ -230,7 +236,10 @@ test('original background mode preserves the stored automatic mask',()=>{
   ctx.shot={id:'a',w:300,h:400,prev:'test',mask,mc:1};
   vm.runInContext(source.slice(source.indexOf('function itemFromShot('),source.indexOf('function queueIt(')),ctx);
   const it=vm.runInContext("itemFromShot(shot,'A',true)",ctx);
-  assert.equal(ctx.shot.mask[0],42);assert.deepEqual([...it.raw],[255,255,255,255]);assert.equal(it.edge,9);assert.equal(it.savedPaint.plus,'paint');
+  assert.equal(ctx.shot.mask[0],42);assert.deepEqual([...it.raw],[255,255,255,255]);
+  // A borda é fixa desde 06/12, mas a pintura e os dados originais devem sobreviver.
+  assert.equal(it.edge,100);assert.equal(it.savedPaint.plus,'paint');
+  assert.equal(ctx.curComp.edit.A.edge,9);assert.notEqual(it.raw,mask);
 });
 test('paint restores before being discarded from pending state',async()=>{
   const draw=[];
@@ -250,8 +259,20 @@ test('camera close button waits for pending photos and returns to selection',asy
 test('finishing settings restore from saved edit and reset absent legacy values',()=>{
   const {ctx,elements}=context();
   vm.runInContext(source.slice(source.indexOf('const DEFAULT_OPTS'),source.indexOf('function snapshotEdit()')),ctx);
+  const original={};
+  elements.avanco={querySelector(selector){assert.equal(selector,'[value="original"]');return original;}};
+  elements.fontSel={options:[],add(option){this.options.push(option);}};
+  ctx.Option=class {constructor(text,value){this.text=text;this.value=value;}};
+  ctx.document={
+    getElementById:id=>ctx.$(id),querySelectorAll:()=>[],
+    createElement:()=>({style:{},firstChild:{},setAttribute(){}})
+  };
+  elements.bgSw={append(){}};
   vm.runInContext("restoreFinish({opts:{fade:.6,handTxt:'Saved',title:false}})",ctx);
   assert.equal(elements.fade.value,60);assert.equal(elements.handTxt.value,'Saved');assert.equal(elements.titleOn.checked,false);
+  assert.equal(original.disabled,true);
+  vm.runInContext("restoreFinish({opts:{layout:'espectral',avanco:'original'}})",ctx);
+  assert.equal(original.disabled,false);assert.equal(elements.avanco.value,'original');
   vm.runInContext('restoreFinish(null)',ctx);assert.equal(elements.fade.value,80);assert.equal(elements.titleOn.checked,true);
 });
 test('nested selection backup is recognized, missing photos rejected before restore',async()=>{
