@@ -224,7 +224,7 @@ input.wide{width:100%}
 .half .hcam{pointer-events:auto;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font:inherit;font-size:12px;font-weight:600;color:#eee;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 12px;cursor:pointer}
 #pickBox{display:grid;gap:12px}
 .pkauto{border-color:#5a4d38;color:var(--accent)}
-#pkReview{width:100%;min-height:42px;margin-top:6px}
+#pkMixed,#pkReview{min-height:46px;font-size:14px;padding:8px 3px}
 .pairReview{background:#191a1c;color:#f5f5f5;border:1px solid #424348;border-radius:22px;width:min(94vw,480px);max-width:94vw;padding:0;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;text-align:left}
 .pairReview::backdrop{background:#08090be8}
 .pairReview header,.pairReview footer,.pairReview section{padding:14px 16px}
@@ -454,8 +454,9 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     <div id="pickBox" hidden>
       <div class="scrubs"><div class="scrub" id="scrA"></div><div class="scrub" id="scrD"></div></div>
       <div class="sclabels"><span id="pkLl"></span><span id="pkRl"></span></div>
-      <div class="pkautos"><button class="btn big pkauto" id="pkAuto" type="button">✦ Automático 1x</button><button class="btn big pkauto" id="pkAuto2" type="button">✦ Automático 2x</button></div>
-      <button class="btn" id="pkReview" type="button">Revisar pares · 1x e 2x</button>
+      <div class="pkautos"><button class="btn big pkauto" id="pkAuto" type="button">✦ Automático 1x</button><button class="btn big pkauto" id="pkAuto2" type="button">✦ Automático 2x</button>
+        <button class="btn pkauto" id="pkMixed" type="button" aria-label="Automático: Antes 1x e Depois 2x">✦ Auto 1x → 2x</button>
+        <button class="btn" id="pkReview" type="button">Revisar pares</button></div>
       <button class="btn primary big" id="pkGo" type="button">Remover fundo e editar</button>
       <button class="btn big" id="pkOriginal" type="button" hidden>Editar com fundo original</button>
       <p class="note" id="pickHelp" aria-live="polite" hidden></p>
@@ -2920,7 +2921,7 @@ function faceTurn(it) { const q = it && it.pyr && it.pyr.pts; if (!q || q.length
 // Caio 19/11 22:17: de perfil a malha do rosto às vezes não acha os pontos; aí vale o lado do ângulo
 // (no padrão dele, "esquerda" mostra o lado esquerdo do rosto, com o nariz apontando para a direita da foto)
 function poseTurn(it) {
-  const pose = (it && it.shot && it.shot.pose && it.shot.pose !== '—' ? it.shot.pose : null) || ANGLE_POSE_OF[curComp?.angle] || '';
+  const pose = (it && it.shot && it.shot.pose && it.shot.pose !== '—' ? it.shot.pose : null) || ANGLE_POSE_OF[baseAngle(curComp?.angle)] || '';
   return / E$/.test(pose) ? 1 : / D$/.test(pose) ? -1 : 0;
 }
 const ANGLE_POSE_OF = {'Perfil esquerdo':'Perfil E','45° esquerda':'45° E','Frente':'Frente','45° direita':'45° D','Perfil direito':'Perfil D'};
@@ -4363,6 +4364,7 @@ function pkLabels() {
   const hasZ = (L, z) => L.some(s => zoomOf(s) === z);
   $('pkReview').disabled = autoBusy || !pickA.length || !pickD.length;
   $('pkAuto').disabled = autoBusy || !(hasZ(pickA, 1) && hasZ(pickD, 1));
+  $('pkMixed').disabled = autoBusy || !(hasZ(pickA, 1) && hasZ(pickD, 2));
   $('pkAuto2').disabled = autoBusy || !(hasZ(pickA, 2) && hasZ(pickD, 2));
   $('pkGo').disabled = $('pkOriginal').disabled = !ok; $('pkGo').textContent = 'Remover fundo e editar';
   $('pickHelp').textContent = ok ? 'Deslize as miniaturas ou toque em uma foto. Depois escolha como editar.' : (curComp?.U?.length ? 'Há fotos para classificar. Toque em Organizar fotos e defina Antes e Depois.' : 'Importe fotos ou fotografe para preencher Antes e Depois.');
@@ -4479,8 +4481,8 @@ async function ensureFaces(list, review = false) {
 // Caio 14/11 01:49: um toque gera os 5 ângulos (os que tiverem foto de antes e de depois), cada um salvo na pasta
 // do projeto para abrir e ajustar depois. Posição das cabeças: PairMatch.autoLayout (calibrada nas montagens dele).
 // Caio 14/11 03:23: montar com as fotos de 1x ou de 2x (zoom da câmera lido do EXIF; foto sem essa informação conta como 1x).
-function zoomOf(s) { const g = PhotoDates.zoomGroup(s); return g === 9 ? 1 : g; }
-function baseAngle(n) { return (n || '').replace(/ · \d+x$/, ''); }
+function zoomOf(s) { return PhotoDates.comparisonZoom(s); }
+function baseAngle(n) { return PhotoDates.angleBase(n); }
 // A malha não inclui o cabelo. Medir a silhueta após o recorte, já na rotação do editor.
 function fitReviewedPair() {
   const canvas = mkCanvas(W/3,H/3), g = canvas.getContext('2d',{willReadFrequently:true});
@@ -4524,6 +4526,7 @@ function reviewPlan(plan, omitted) {
     const head = add(box,'header');
     add(head,'b','Revisar pares');
     add(head,'p','Confira pessoa, expressão, foco e direção da luz. Pares com alertas começam desmarcados.');
+    if (plan.some(p => p.mixed)) add(head,'p','1x → 2x usa Antes em 1x e Depois em 2x. Confira distância e perspectiva. Com outra opção no mesmo ângulo, o par misto começa desmarcado.');
     if (omitted) add(head,'p',omitted + ' foto(s) sem par comparável. Confira ângulo, zoom e detecção nas miniaturas.','warn');
     const selected = new Map();
     const foot = document.createElement('footer');
@@ -4534,7 +4537,7 @@ function reviewPlan(plan, omitted) {
     };
     const dateLabel = s => s.captureDay ? s.captureDay.split('-').reverse().join('/') :
       Number.isFinite(s.capturedAt) ? new Date(s.capturedAt).toLocaleDateString('pt-BR') : 'sem data';
-    for (const {angle,choices} of plan) {
+    for (const {angle,choices,optional} of plan) {
       const card = add(box,'section'), label = add(card,'label');
       add(label,'b',angle);
       const check = add(label,'input'); check.type = 'checkbox';
@@ -4549,7 +4552,7 @@ function reviewPlan(plan, omitted) {
       let i = 0;
       const update = () => {
         const r = choices[i];
-        if (check.checked && !r.reversed) selected.set(angle,{angle,a:r.a,d:r.d});
+        if (check.checked && !r.reversed) selected.set(angle,{angle,a:r.a,d:r.d,mixed:zoomOf(r.a)!==zoomOf(r.d)});
         else selected.delete(angle);
         count();
       };
@@ -4557,13 +4560,13 @@ function reviewPlan(plan, omitted) {
         const r = choices[i];
         photos.forEach(({img,title,cap},k) => {
           const shot = k ? r.d : r.a;
-          img.src = shot.prev; cap.textContent = title + ' · ' + dateLabel(shot);
+          img.src = shot.prev; cap.textContent = title + ' ' + (PhotoDates.zoomGroup(shot) === 9 ? '?' : zoomOf(shot)+'x') + ' · ' + dateLabel(shot);
         });
         desc.textContent = 'Encaixe ' + PairMatch.grade(r.score) + (r.yawDiff == null ? '' : ' · diferença de giro ' + r.yawDiff.toFixed(1).replace('.',',') + '°');
         alert.textContent = r.warnings.join(' · ');
         pos.textContent = (i+1) + ' de ' + choices.length;
         prev.disabled = !i; next.disabled = i === choices.length-1;
-        check.disabled = r.reversed; check.checked = !r.warnings.length; update();
+        check.disabled = r.reversed; check.checked = !optional && !r.warnings.length; update();
       };
       prev.onclick = () => { i--; draw(); }; next.onclick = () => { i++; draw(); };
       check.onchange = update; draw();
@@ -4583,27 +4586,36 @@ async function autoCompare(zoom = 1, review = false) {
     setStatus('Lendo o zoom das fotos', true); await hydrateZoom(c);
     for (let k = 0; k < 100 && projectPhotos(c).some(s => zoomReads.has(s)); k++) await new Promise(r => setTimeout(r, 100));
     if (curComp !== c || !picking) return;
-    const eligible = s => review ? [1,2].includes(zoomOf(s)) : zoomOf(s) === zoom;
-    const A = compList(c,'A').filter(eligible), D = compList(c,'D').filter(eligible);
-    if (!A.length || !D.length) { setStatus('Não há antes e depois em ' + (review ? '1x ou 2x' : zoom + 'x') + ' neste projeto', false); return; }
-    await ensureFaces(A.concat(D),review);
+    const mixedOnly = zoom === 'mixed', modes = PhotoDates.zoomPairs(zoom,review);
+    const A = compList(c,'A').filter(s => modes.some(([za]) => zoomOf(s) === za));
+    const D = compList(c,'D').filter(s => modes.some(([,zd]) => zoomOf(s) === zd));
+    if (!A.length || !D.length) { setStatus(mixedOnly ? 'Preciso de Antes 1x e Depois 2x.' : 'Não há antes e depois em ' + (review ? '1x ou 2x' : zoom + 'x') + ' neste projeto', false); return; }
+    await ensureFaces(A.concat(D), review || mixedOnly);
     if (curComp !== c || !picking) return;
     let plan = [];
-    const used = new Set();
-    for (const z of review ? [1,2] : [zoom]) for (const base of ANGLES) {
-      const angle = base + ' · ' + z + 'x', pose = ANGLE_POSE[base];
-      const fits = s => zoomOf(s) === z && shotPose(s) === pose;
-      const As = A.filter(fits), Ds = D.filter(fits);
+    const used = new Set(), sameZoom = new Set();
+    for (const [za,zd] of modes) for (const base of ANGLES) {
+      const angle = PhotoDates.angleName(base,za,zd), pose = ANGLE_POSE[base], mixed = za !== zd;
+      const As = A.filter(s => zoomOf(s) === za && shotPose(s) === pose);
+      const Ds = D.filter(s => zoomOf(s) === zd && shotPose(s) === pose);
       if (!As.length || !Ds.length) continue;
       const r = PairMatch.bestPair(As, Ds, pose);
-      if (!review) { if (r.best) plan.push({angle,a:r.best.a,d:r.best.d}); continue; }
+      if (!review && !mixed) { if (r.best) plan.push({angle,a:r.best.a,d:r.best.d}); continue; }
       const choices = PairMatch.reviewPairs(r.ranked, PhotoDates.zoomGroup);
+      if (!choices.length) continue;
+      if (!mixed) sameZoom.add(base);
       for (const pair of choices) { used.add(pair.a); used.add(pair.d); }
-      if (choices.length) plan.push({angle,choices});
+      plan.push({angle,choices,mixed,optional:mixed && sameZoom.has(base)});
+    }
+    if (mixedOnly && !review) {
+      // Não montar automaticamente com zoom presumido ou cronologia invertida.
+      const verified = plan.map(p => p.choices.find(r => !r.reversed && PhotoDates.zoomGroup(r.a) === 1));
+      if (verified.every(Boolean)) plan = plan.map(({angle},i) => ({angle,a:verified[i].a,d:verified[i].d,mixed:true}));
+      else review = true;
     }
     if (review && plan.length) {
       setStatus('Confira as duplas antes de montar',false);
-      plan = await reviewPlan(plan,c.A.length+c.D.length-used.size);
+      plan = await reviewPlan(plan,(mixedOnly ? A.length+D.length : c.A.length+c.D.length)-used.size);
       if (curComp !== c || !picking || !plan.length) { setStatus('Revisão cancelada',false); return; }
     }
     if (!plan.length) { setStatus('Não encontrei antes e depois do mesmo ângulo com rosto visível. Escolha o par nas miniaturas.', false); return; }
@@ -4617,11 +4629,15 @@ async function autoCompare(zoom = 1, review = false) {
       if (!plan.length) { setStatus('Todos os ângulos com foto já estão montados', false); return; }
     }
     const look = { ...(c.edit && c.edit.opts || {}) }, made = [], failed = [];
-    for (const { angle, a, d } of plan) {
+    for (const { angle, a, d, mixed } of plan) {
       setStatus('Montando ' + angle, true);
       try {
-        const old = depOf(a); if (old && old !== d) { old.of = null; await DB.put('shots', old); }
-        d.of = a.id; await DB.put('shots', d);
+        const old = depOf(a);
+        // Um par misto tem seus próprios selA/selD. Preservar vínculos existentes no álbum.
+        if (!mixed || ((!old || old === d) && (d.of == null || d.of === a.id))) {
+          if (old && old !== d) { old.of = null; await DB.put('shots', old); }
+          d.of = a.id; await DB.put('shots', d);
+        }
       } catch (e) { console.error(e); failed.push(angle); continue; }
       const ga = sideGeom(a, 'A'), gd = sideGeom(d, 'D'), lay = ga && gd ? PairMatch.autoLayout(ga, gd) : null;
       c.angle = angle; c.selA = a.id; c.selD = d.id;
@@ -4637,7 +4653,7 @@ async function autoCompare(zoom = 1, review = false) {
         if (!(IA.cut && ID.cut)) await new Promise(r => setTimeout(r, 250));
       }
       if (!(IA.cut && ID.cut)) { failed.push(angle); release(IA); release(ID); continue; }
-      if (review && lay) {
+      if ((review || mixedOnly) && lay) {
         const initial = cloneValue(tf);
         if (!fitReviewedPair()) Object.assign(tf,initial);
         render();
@@ -4658,6 +4674,7 @@ async function autoCompare(zoom = 1, review = false) {
     setStatus((made.length ? made.length + (made.length === 1 ? ' ângulo montado' : ' ângulos montados') + ' · toque em um para ajustar' : 'Não consegui montar nenhum ângulo') + (failed.length ? ' · não recortou: ' + failed.join(', ') : ''), false);
   } catch (e) { console.error(e); setStatus('A montagem automática parou: ' + ((e && e.message) || 'erro') + '. Toque de novo para continuar.', false); } finally { autoBusy = false; if (picking) pkLabels(); }
 }
+$('pkMixed').onclick = () => autoCompare('mixed');
 $('pkReview').onclick = () => autoCompare(1,true);
 $('pkAuto').onclick = () => autoCompare(1); $('pkAuto2').onclick = () => autoCompare(2);
 $('pkOriginal').onclick = () => startEditing(false);
@@ -4703,7 +4720,7 @@ function angleUI() {
   $('workflow').hidden = !curComp || screen !== 'edit';
   $('projectActions').hidden = !curComp || screen !== 'edit';
   if (!curComp) return;
-  $('workflow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.angle === (curComp.angle || 'Frente')));
+  $('workflow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.angle === baseAngle(curComp.angle || 'Frente')));
   const n = (curComp.angles || []).length, u = (curComp.U || []).length;
   $('poolInfo').textContent = `${curComp.A.length} antes · ${curComp.D.length} depois` + (u ? ` · ${u} para classificar` : '') + ` · ${n} ângulo${n === 1 ? '' : 's'} salvo${n === 1 ? '' : 's'}`;
   $('saveAngle').hidden = picking;

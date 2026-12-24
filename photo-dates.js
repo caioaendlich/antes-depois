@@ -126,6 +126,19 @@
     if (unknown.length) out.push({ day: null, count: unknown.length, parts: [{ ids: unknown.map(s => s.id), from: null, to: null, hint: null, role: 'semdata' }] });
     return out;
   }
-  const api = { readExif, parseDate, sessions, split, suggest, compare, zoomGroup, selectorCompare };
+  // A ordem é sempre Antes → Depois. Sem EXIF, o seletor antigo presume 1x.
+  function comparisonZoom(s) {
+    const group = zoomGroup(s);
+    return group === 9 ? 1 : group;
+  }
+  function zoomPairs(zoom, review) {
+    if (zoom === 'mixed') return [[1,2]];
+    return review ? [[1,1],[2,2],[1,2]] : [[zoom,zoom]];
+  }
+  function angleName(base, before, after) {
+    return base + ' · ' + before + 'x' + (before === after ? '' : ' → ' + after + 'x');
+  }
+  function angleBase(name) { return (name || '').replace(/ · \d+x(?: → \d+x)?$/, ''); }
+  const api = { comparisonZoom, zoomPairs, angleName, angleBase, readExif, parseDate, sessions, split, suggest, compare, zoomGroup, selectorCompare };
   if (typeof module !== 'undefined') module.exports = api; else root.PhotoDates = api;
 })(typeof window !== 'undefined' ? window : globalThis);

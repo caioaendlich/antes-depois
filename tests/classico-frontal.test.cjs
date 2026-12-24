@@ -10,7 +10,7 @@ function section(start,end) {
 }
 
 test('Clássica respeita o ângulo declarado e só estima frente em pares sem giro',()=>{
-  const ctx = {curComp:null, faceTurn:it=>it.turn};
+  const ctx = {curComp:null, baseAngle:require('../photo-dates.js').angleBase, faceTurn:it=>it.turn};
   const frontal = vm.runInNewContext(section('poseTurn','autoFront')+
     section('classicFrontal','classicEntry')+';classicFrontal',ctx);
   const face = (pose,turn=0)=>({shot:{pose},turn});
@@ -20,6 +20,8 @@ test('Clássica respeita o ângulo declarado e só estima frente em pares sem gi
   assert.ok(frontal([face('—',.12),face(undefined,-.1)]));
   assert.equal(frontal([face(undefined,.2),face(undefined)]),false);
   ctx.curComp={angle:'Perfil direito'};
+  assert.equal(frontal([face('—'),face('—')]),false);
+  ctx.curComp={angle:'Perfil direito · 1x → 2x'};
   assert.equal(frontal([face('—'),face('—')]),false);
 });
 
