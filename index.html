@@ -733,7 +733,7 @@ function migrateLook(o) {
 function ltGrad(g, lt, y0, y1) { const gr = g.createLinearGradient(0, y0, 0, y1); lt.bg.forEach((c, i) => gr.addColorStop(lt.at ? lt.at[i] : i / (lt.bg.length - 1), c)); return gr; }
 let entryRaf = 0;
 // Caio 04/12/2026 20:15: a Galeria pede animação mais longa e com mais amplitude de aceleração.
-const animDur = () => opts.layout === 'galeria' ? 2.8 : 2.3;   // Caio 06/12/2026: animação composta (cabeça, quadrado, linha e lupa em camadas sobrepostas)
+const animDur = () => opts.layout === 'galeria' ? 2.8 : ['detalhe','espectral'].includes(opts.layout) ? 2.85 : 2.3;   // Caio 06/12/2026: animação composta (cabeça, quadrado, linha e lupa em camadas sobrepostas)
 function playEntry() { if (recordingAnim) return; cancelAnimationFrame(entryRaf); let t0 = null;   // Caio 17/11 13:33: ao escolher o modo, os rostos sobem do anel
   const step = now => { t0 ??= now; animT = Math.min(1, (now - t0) / (animDur() * 1000)); render(); if (animT < 1 && !recordingAnim) entryRaf = requestAnimationFrame(step); else if (!recordingAnim) { animT = 1; render(); } }; entryRaf = requestAnimationFrame(step); }
 function classicAdvance() { return (opts.avancoClassico || opts.avanco) === 'A' ? 'A' : 'B'; }
@@ -1152,6 +1152,30 @@ function syncDiscBase() {
 }
 // Galeria: os dois recortes já acabados viajam juntos do disco até a diagonal.
 // O deslocamento inclui o corte manual, o arco do pescoço e o cabelo.
+// Luz bilateral ligada ao eixo dos olhos. A transformação da Galeria
+// também precisa ser aplicada à fonte durante a saída do disco.
+function portraitLight(o, pose) {
+  const p=o.item.pyr?.pts;
+  if (!p || p.length<2) return;
+  const eyes=p.slice(0,2).map(pt=>o.m.transformPoint({x:pt.x*o.item.w,y:pt.y*o.item.h}));
+  const [a,b]=eyes;
+  let x=(a.x+b.x)/2, y=(a.y+b.y)/2;
+  if(pose) {
+    x=pose.origin+(x-pose.x)*pose.size;
+    y=645+pose.dy+(y-pose.y)*pose.size;
+  }
+  return {x,y,angle:Math.atan2(b.y-a.y,b.x-a.x),unit:Math.max(32,o.faceH*.37*(pose?.size??o.size??1))};
+}
+// A lente nasce no ponto indicado e perde o relevo antes da leitura.
+function lensReveal(g,x,y,w,h,v) {
+  if(v>=1){g.beginPath();g.rect(x,y,w,h);return;}
+  const k=(1-v)**2, r=.49*k*Math.min(w,h);
+  g.beginPath();g.moveTo(x+r,y);
+  g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);
+  g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);
+  g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();
+}
 function galleryPose(t, i, x, y, advance) {
   const smooth = v => { v = Math.max(0, Math.min(1,v)); return v*v*(3-2*v); };
   const side = i ? 1 : -1;
@@ -1335,7 +1359,7 @@ function drawDisplay(g) {
   const backO = (v, k = 1.70158) => 1 + (k + 1) * (v - 1) ** 3 + k * (v - 1) ** 2, cubO = v => 1 - (1 - v) ** 3, quartO = v => 1 - (1 - v) ** 4;
   const headScale = .9 + .1 * cubO(cl01((t - .08) / .58));
   const headRot = i => (i ? -1 : 1) * 3.2 * (1 - backO(cl01((t - .06) / .66), 2.2));
-  const sqIn = cl01((t - .6) / .12), lnIn = easeO(cl01((t - .67) / .17)), bxIn = cl01((t - .79) / .21), lupa = Math.max(sqIn > 0 ? 1e-3 : 0, cl01((t - .6) / .4));
+  const sqIn = cl01((t-.52)/.14), lnIn = easeO(cl01((t-.60)/.17)), bxIn = cl01((t-.735)/.265), lupa = sqIn;
   const labIn = cubO(cl01((t - (gallery ? .57 : .5)) / .3));
   const tone = bgTone(), bg = tone.bg, ink = disco ? '#eeeeee' : tone.ink, hasProto = !!protoTitle();
   const label = (text, x, y, size, ink2) => { g.fillStyle = ink2 || ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = txtFont(500, size); spaced(g, text, x, y, size * .3); };
@@ -1413,6 +1437,7 @@ function drawDisplay(g) {
     o.origin=o.cx+o.dx+dir*36;
     o.size=sc;
     o.m=new DOMMatrix().translate(o.origin,645+o.dy).scale(sc).translate(-o.cx,-645).multiply(o.m0);
+    if(!bothTurned) o.frontal=portraitLight(o);
   });
   for (const i of order) {
     const o = L[i], lay = layerOf(i), q = lay.getContext('2d');
@@ -1568,6 +1593,14 @@ function drawDisplay(g) {
     if (!fastDraw) { q.globalCompositeOperation = 'destination-out'; for (const [x0, x1] of [[0, 70], [W, W - 70]]) { const eg = q.createLinearGradient(x0, 0, x1, 0); eg.addColorStop(0, 'rgba(0,0,0,1)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = eg; q.fillRect(Math.min(x0, x1), 0, 70, H); } q.globalCompositeOperation = 'source-over'; }
     if (spectral) ringHits[i] = { side: o.side, x: o.neckX, y: o.ringY, r: ringR, fh: o.faceH };
     if (galleryEntry) continue;
+    if(style==='detalhe' && t<.60){
+      const face=portraitLight(o);
+      if(face){
+        q.save();q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-atop';
+        frontalLight(q,face,sm(cl01((t-.05)/.49)),sm(cl01((t-.32)/.28)));
+        q.restore();
+      }
+    }
     const portal = half => { if (!spectral || grow <= 0) return; g.save(); g.globalAlpha = grow; drawPortal(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), tone, half); g.restore(); };   /* o anel abre primeiro */
     portal('back');
     g.drawImage(lay, 0, 0);
@@ -1577,7 +1610,9 @@ function drawDisplay(g) {
     const poses = order.map(i => {
       const o = L[i], sh = o.sh;
       const center = o.m0.transformPoint({x:sh.neckX,y:(sh.top+sh.neckY)/2});
-      return galleryPose(galleryTime,i,center.x,center.y,galleryAdvance());
+      const pose=galleryPose(galleryTime,i,center.x,center.y,galleryAdvance());
+      if(!bothTurned) pose.frontal=portraitLight(o,pose);
+      return pose;
     });
     passagem(g,galleryTime,order.map(layerOf),bothTurned ? Math.sign(tA) : 0,poses,true);
   }
@@ -1597,17 +1632,24 @@ function drawDisplay(g) {
     lupaRects[i] = { side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h, rot };
     const end = { x: x + w / 2, y }; g.save(); g.strokeStyle = disco ? 'rgba(255,255,255,.75)' : tone.line; g.lineCap = 'round';
     // 1) quadrado no rosto: cresce com um quique leve e gira de 45° para 0°
-    if (sqIn > 0) { const k = disco ? sm(sqIn) : backO(sqIn, 2.6), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); g.strokeRect(-sz / 2, -sz / 2, sz, sz); g.restore(); }
+    if (sqIn > 0) { const k = sm(sqIn), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); lensReveal(g,-sz/2,-sz/2,sz,sz,sqIn);g.stroke(); g.restore(); }
     // 2) linha: desenha do quadrado até a lupa, com um ponto de luz na ponta e afinando no fim
     if (lnIn > 0) { const sx = focus.x, sy = focus.y + 14, ex2 = sx + (end.x - sx) * lnIn, ey2 = sy + (end.y - sy) * lnIn; g.lineWidth = 2; g.globalAlpha = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex2, ey2); g.stroke();
       if (lnIn < 1) { g.fillStyle = tone.line; g.globalAlpha = .9 * (1 - lnIn * .5); g.beginPath(); g.arc(ex2, ey2, 4.5, 0, 7); g.fill(); g.globalAlpha = 1; } }
     // 3) caixa da lupa: abre na largura a partir da ponta da linha, depois na altura; a imagem entra com zoom que assenta
-    if (bxIn > 0) { const wv = quartO(cl01(bxIn / .55)), hv = quartO(cl01((bxIn - .18) / .82)), bw = Math.max(2, w * wv), bh = Math.max(2, h * hv), bx2 = end.x - bw / 2, by2 = y, cz = 1 + .22 * (1 - cubO(bxIn));
-      g.save(); g.beginPath(); g.rect(bx2, by2, bw, bh); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h);
+    if (bxIn > 0) { const opening=sm(bxIn), bh=2+(h-2)*quartO(bxIn), bw=bh+(w-h)*sm(cl01((bxIn-.16)/.84)), bx2=end.x-bw/2, by2=y, cz=1+.13*(1-opening);
+      g.save(); lensReveal(g,bx2,by2,bw,bh,bxIn); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h);
       { const zx = Math.max(cw / 2, Math.min(item.w - cw / 2, z.x)), zy = z.y, sk = w / cw * cz; g.save(); g.globalAlpha = cl01(bxIn * 1.6);
         g.translate(x + w / 2, y + h / 2); g.rotate(rot + (1 - cubO(bxIn)) * .06 * (i ? -1 : 1)); g.scale(sk, sk); g.translate(-zx, -zy); g.imageSmoothingQuality = 'high';
         for (const L of [skinOf(item, bloodOf(item, rtOf(item, item.rc || item.src, true))), item.headwear && item._hwLayer]) if (L) g.drawImage(L, 0, 0, item.w, item.h); g.restore(); }
-      g.restore(); g.strokeStyle = tone.frame; g.lineWidth = 2; g.strokeRect(bx2, by2, bw, bh);
+      g.restore(); g.strokeStyle = tone.frame; g.lineWidth = 2; lensReveal(g,bx2,by2,bw,bh,bxIn);g.stroke();
+      if (bxIn<1) {
+        g.save();g.globalAlpha=Math.sin(Math.PI*bxIn);
+        const edge=g.createLinearGradient(bx2,by2,bx2+bw,by2+bh);
+        const u=.14+.72*bxIn;
+        edge.addColorStop(u-.14,'transparent');edge.addColorStop(u,'white');edge.addColorStop(u+.14,'transparent');
+        g.strokeStyle=edge;g.shadowColor='white';g.shadowBlur=10;g.lineWidth=4;g.stroke();g.restore();
+      }
       if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; label(title, x + w / 2, y + h + 24 + 10 * (1 - la), 20, disco || lumOf(bgAt((y + h + 24) / H)) < .58 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)'); } }
     g.restore();
   }
