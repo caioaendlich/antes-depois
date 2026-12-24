@@ -17,9 +17,18 @@ test('Pescoço acompanha o eixo cervical e limita largura, altura manual e fallb
  const neck=vm.runInNewContext(html.slice(html.indexOf('function neckEnvelope('),html.indexOf('const bustCache'))+';neckEnvelope',{opts,faceOf:i=>i.face,neckGeo:i=>i.geo,neckOf:()=>null});
  assert.equal(neck(it,'A'),null);
  it.face={chin:[.5,.6],top:[.5,.2],nose:[.4,.4]};
- const v=neck(it,'A');assert.ok(v.x>400 && v.tip>600 && v.half<=88);
+ const v=neck(it,'A');assert.ok(v.x>400 && v.tip>600 && v.half<=107.2);
  it.geo={C:[400,600],fhi:400,R:[430,990],neckW:800};
  opts.neckCut.A=.14;
- assert.equal(neck(it,'A').tip,656);assert.equal(neck(it,'D').tip,736);
- assert.equal(neck(it,'D').half,88);assert.equal(neck(it,'D').x,430);
+ assert.equal(neck(it,'A').tip,656);assert.equal(neck(it,'D').tip,674);
+ assert.equal(neck(it,'D').half,107.2);assert.ok(neck(it,'D').x>400);
+});
+test('Base cervical mantém largura abaixo do queixo e dissolve sem ponta',()=>{
+ const alpha=vm.runInNewContext(html.slice(html.indexOf('function cervicalAlpha('),html.indexOf('function cervicalMatte('))+';cervicalAlpha');
+ for(const depth of [.16,.2,.35]){
+  assert.ok(alpha(.16,depth*.5,.25,depth)>.38);
+  assert.equal(alpha(0,depth,.25,depth),0);
+  assert.equal(alpha(.35,.04,.25,depth),0);
+  assert.ok(alpha(.16,depth*.28,.25,depth)>alpha(.16,depth*.85,.25,depth));
+ }
 });
