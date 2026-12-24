@@ -1121,8 +1121,10 @@ function neckOf(it) {
   } } catch (e) { console.warn('pescoço', e); }
   it._neck = { c: it.cut, n: it._cutVer, v }; return v;
 }
-// Limite anatômico em coordenadas da foto. A mesma máscara acompanha
-// a cabeça no disco, na saída, no repouso e na exportação.
+// Caio 24/12/2026 20:13: fim do corte em V. O pescoço segue o contorno que a foto tem e some na penumbra
+// perto da base, em arco largo. Nada converge para o centro, e o que ele restaurou no pincel sempre vale.
+// "alt" é a altura do fim do pescoço em rostos abaixo do queixo. O ajuste manual manda sobre o automático.
+const PESCOCO_ALT=.32;
 function neckEnvelope(it,side) {
   const face=faceOf(it);
   if(!face) return null;
@@ -1132,22 +1134,40 @@ function neckEnvelope(it,side) {
   const h=geo?.fhi || Math.abs(face.chin[1]-face.top[1])*it.h;
   if(!(h>0))return null;
   const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const ex=face.top[0]*it.w;
-  const rawX=geo?.R[0]??n?.c1[0]??(ex+(ex-face.nose[0]*it.w)*.62);
-  const turn=ex-face.nose[0]*it.w;
-  const behind=Math.abs(turn)>.06*h?ex+turn*.82:rawX;
+  const ex=face.top[0]*it.w, turn=ex-face.nose[0]*it.w, atras=Math.abs(turn)>.06*h?Math.sign(turn):0;
+  const rawX=geo?.R[0]??n?.c1[0]??(ex+turn*.62), behind=atras?ex+turn*.82:rawX;
   const x=limit(rawX*.42+behind*.58,cx-.32*h,cx+.32*h);
-  // Extensão da base, independente do cabelo. O controle manual mantém seu curso.
-  const half=limit((n ? n.b[0]-n.a[0] : geo?.neckW??.51*h)*.49,.19*h,.268*h);
-  const depth=limit(man??.185,.06,.8);
-  return {x,cx,cy,h,half,tip:cy+h*depth};
+  // Meia largura real do pescoço. De lado, a nuca recebe um pouco mais que a garganta.
+  const half=limit((n ? n.b[0]-n.a[0] : geo?.neckW??.51*h)*.5,.21*h,.29*h);
+  const giro=atras?Math.min(1,Math.abs(turn)/(.17*h)):0, lado=s=>Math.max(.13*h,half+(atras===s?.17*h:atras?-.13*h:0)*giro);
+  const l=lado(-1), r=lado(1);
+  return {x,cx,cy,h,l,r,atras,perfil:limit((Math.abs(turn)/h-.22)/.05,0,1),tip:cy+h*limit(man??PESCOCO_ALT,.06,.8)};
 }
 const bustCache=new Map();
-function cervicalAlpha(dx,y,half,depth){
+// d: distância ao eixo, y: abaixo do queixo, borda: meia largura real daquele lado. Tudo em rostos.
+function pescocoNatural(d,y,borda,alt){
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-  const lateral=smooth((half+.025-dx)/(.045+.085*smooth(y/.19)));
-  const end=depth-.028*Math.min(1,(dx/half)**2);
-  return lateral*smooth((end-y)/Math.min(depth,.16));
+  const u=Math.min(1.4,d/borda), fim=alt*(1-.06*u*u);
+  return smooth((borda+.12-d)/.14)*smooth((fim-y)/(alt*.62));
+}
+// Onde há tecido abaixo do queixo (cor longe da pele do próprio rosto). Mapa pequeno e borrado: não abre furo na pele
+// em sombra nem deixa borda de pixel. Devolve a leitura de 0 (pele) a 1 (tecido) em coordenadas de 0 a 1 da foto.
+function tecidoDe(it){
+  if(it._tec && it._tec.c===it.cut && it._tec.n===it._cutVer)return it._tec.v;
+  let v=null; const p=it.pyr?.pts, face=faceOf(it);
+  try{ if(p?.length>=4 && face && it.src){
+    const w=Math.min(240,it.w),h=Math.max(2,Math.round(it.h*w/it.w)),c=mkCanvas(w,h),q=c.getContext('2d',{willReadFrequently:true});
+    q.drawImage(it.src,0,0,w,h);const d=q.getImageData(0,0,w,h).data;
+    let R=0,G=0,B=0;const at=(x,y)=>{for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const i=4*((Math.max(0,Math.min(h-1,Math.round(y*h)+b)))*w+Math.max(0,Math.min(w-1,Math.round(x*w)+a)));R+=d[i];G+=d[i+1];B+=d[i+2]}};
+    at((p[3].x+face.chin[0])/2,(p[3].y+face.chin[1])/2);at((p[0].x+p[3].x)/2,(p[0].y+p[3].y)/2);at((p[1].x+p[3].x)/2,(p[1].y+p[3].y)/2);
+    const S=R+G+B+1,cr=R/S,cg=G/S,sombra=S/75*.42,m=q.createImageData(w,h);
+    for(let i=0;i<d.length;i+=4){const t=d[i]+d[i+1]+d[i+2]+1,e=Math.max(Math.abs(d[i]/t-cr)/.075,Math.abs(d[i+1]/t-cg)/.05);
+      m.data[i+3]=t<sombra?0:Math.max(0,Math.min(1,(e-.8)/.5))*255;}
+    q.putImageData(m,0,0);const o=mkCanvas(w,h),oq=o.getContext('2d',{willReadFrequently:true});oq.filter='blur('+(w*.012).toFixed(1)+'px)';oq.drawImage(c,0,0);
+    const a=oq.getImageData(0,0,w,h).data,f=new Float32Array(w*h);for(let i=0;i<f.length;i++)f[i]=a[4*i+3]/255;
+    freeCanvas(c);freeCanvas(o);v={w,h,f};
+  }}catch(e){console.warn('tecido',e)}
+  it._tec={c:it.cut,n:it._cutVer,v};return v;
 }
 // Preserve a mandíbula até o contorno real. Calcule cabelo e pescoço em separado.
 function cervicalMatte(canvas,it,v){
@@ -1164,7 +1184,8 @@ function cervicalMatte(canvas,it,v){
       jaw[x]=Math.max(jaw[x],(y-v.cy)/v.h);
     }
   }
-  const depth=(v.tip-v.cy)/v.h,half=v.half/v.h;
+  const tec=tecidoDe(it), pano=(X,Y)=>{ if(!tec)return 0; const a=Math.max(0,Math.min(tec.w-1.001,X*tec.w-.5)),b=Math.max(0,Math.min(tec.h-1.001,Y*tec.h-.5)),i=a|0,j=b|0,u=a-i,w0=b-j,f=tec.f,o=j*tec.w+i;return (f[o]*(1-u)+f[o+1]*u)*(1-w0)+(f[o+tec.w]*(1-u)+f[o+tec.w+1]*u)*w0; };
+  const alt=(v.tip-v.cy)/v.h, bE=v.l/v.h, bD=v.r/v.h;
   // Uma mecha deve continuar desde a cabeça. Não reabrir a máscara
   // quando a coluna passa por fundo, ombro ou tecido da roupa.
   const strandRun=new Float32Array(w).fill(1);
@@ -1173,11 +1194,15 @@ function cervicalMatte(canvas,it,v){
     for(let x=0;x<w;x++){
       const i=4*(row*w+x);
       if(!p[i+3]){if(y>-.095)strandRun[x]=0;continue;}
-      const dx=Math.abs(x-v.x*k)/fh, u=Math.abs(x-v.cx*k)/fh;
+      const dx=Math.abs(x-v.x*k)/fh, half=x<v.x*k?bE:bD, u=Math.abs(x-v.cx*k)/fh;
       const chin=oval?jaw[x]:-.15*smooth((u-.1)/.33);
       const head=smooth((chin+.03-y)/.048);
       if(head>=1){if(y>-.095)strandRun[x]=0;continue;}
-      const neck=cervicalAlpha(dx,y,half,depth);
+      const roupa=y>.10?smooth(pano(x/w,(row+y0)/h)*2.4)*smooth((y-.10)/.08):0;
+      const neck=pescocoNatural(dx,y,half,alt)*(1-roupa);
+      // Rosto virado: na frente do pescoço vem a ponta do queixo inteira. A malha não chega ao perfil e cortava um degrau nele.
+      const av=(v.cx-x/k)*v.atras/v.h;
+      const queixo=v.atras && av>-.3 ? smooth((.045+.13*v.perfil-y)/(.05+.05*v.perfil))*smooth((.34-av)/.06)*(1-smooth(pano(x/w,(row+y0)/h)*2.4)) : 0;
       const rear=(x/k-v.cx)*(v.x-v.cx)>0 && Math.abs(v.x-v.cx)>.08*v.h;
       const bridge=rear?smooth((.024-y)/.124)*smooth((half+.12-dx)/.16):0;
       // Fios escuros ou neutros podem descer além da pele. Dissolver antes da roupa.
@@ -1186,9 +1211,9 @@ function cervicalMatte(canvas,it,v){
       if(y>-.095)strandRun[x]=Math.max(0,strandRun[x]-(1-strand)*10/fh);
       const connection=smooth(strandRun[x]*2.5)*smooth((.62-dx)/.14);
       const upper=smooth((-.05-y)/.225);
-      const hair=smooth((.225-y)/.16)*strand*connection*smooth((dx-half+.055)/.09);
+      const hair=smooth((Math.max(.225,alt+.02)-y)/.2)*strand*connection*smooth((dx-half+.055)/.09);
       const soft=smooth((-.018-y)/.16)*smooth((.60-dx)/.15);
-      p[i+3]*=Math.max(head,neck,hair,soft,upper,bridge);
+      p[i+3]*=Math.max(head,neck,hair,soft,upper,bridge,queixo);
     }
   }
   q.putImageData(im,0,y0);
@@ -1204,6 +1229,12 @@ function bustSource(it,side) {
   const canvas=mkCanvas(Math.round(it.w*k),Math.round(it.h*k));
   canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);
   cervicalMatte(canvas,it,v);
+  // O pincel Restaurar manda sobre a máscara automática.
+  if(it.plus && it.edited){
+    const t=mkCanvas(canvas.width,canvas.height),q=t.getContext('2d');
+    q.drawImage(src,0,0,t.width,t.height);q.globalCompositeOperation='destination-in';q.drawImage(it.plus,0,0,t.width,t.height);
+    canvas.getContext('2d').drawImage(t,0,0);freeCanvas(t);
+  }
   bustCache.set(side,{src,key,canvas,oval:it.pyr?.oval});return canvas;
 }
 function shapeOf(it) {
@@ -3162,7 +3193,7 @@ cv.addEventListener('pointerdown', e => {
       const now = Date.now();
       if (now - lupaTap < 320) { const l = { ...(opts.neckCut || {}) }; delete l[rh.side]; opts.neckCut = l; lupaTap = 0; render(); return; }   // dois toques no anel: corte automático de novo
       lupaTap = now; const it = items[rh.side][sel[rh.side]], f = it && faceOf(it);
-      let base = opts.neckCut?.[rh.side]; if (base == null && it.pyr && it.pyr.oval) base = .18; if (base == null && f) { const n = neckOf(it); base = n ? (n.cut / it.h - f.chin[1]) / Math.abs(f.chin[1] - f.top[1]) : .16; }
+      let base = opts.neckCut?.[rh.side]; if (base == null && it.pyr && it.pyr.oval) base = PESCOCO_ALT; if (base == null && f) { const n = neckOf(it); base = n ? (n.cut / it.h - f.chin[1]) / Math.abs(f.chin[1] - f.top[1]) : .16; }
       neckDrag = { side: rh.side, p, base: base ?? .16, fh: rh.fh }; g0 = null; return;
     }
     const r = lupaRects.find(r => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);

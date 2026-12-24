@@ -12,23 +12,28 @@ test('Lupa perde a curva ao chegar ao recorte exato, sem alterar área ou posiç
  lensReveal(g,55,935,970,324,.5);assert.equal(curves,4);
  lensReveal(g,55,935,970,324,1);assert.deepEqual(rect,[55,935,970,324]);
 });
-test('Pescoço acompanha o eixo cervical e limita largura, altura manual e fallback',()=>{
+test('Pescoço acompanha o eixo do rosto, aceita altura manual e tem reserva sem leitura',()=>{
  const opts={neckCut:{}},it={w:800,h:1000};
- const neck=vm.runInNewContext(html.slice(html.indexOf('function neckEnvelope('),html.indexOf('const bustCache'))+';neckEnvelope',{opts,faceOf:i=>i.face,neckGeo:i=>i.geo,neckOf:()=>null});
+ const neck=vm.runInNewContext(html.slice(html.indexOf('const PESCOCO_ALT'),html.indexOf('const bustCache'))+';neckEnvelope',{opts,faceOf:i=>i.face,neckGeo:i=>i.geo,neckOf:()=>null});
  assert.equal(neck(it,'A'),null);
  it.face={chin:[.5,.6],top:[.5,.2],nose:[.4,.4]};
- const v=neck(it,'A');assert.ok(v.x>400 && v.tip>600 && v.half<=107.2);
+ const v=neck(it,'A');assert.ok(v.x>400 && v.tip>700 && v.r>v.l);   // virado: a nuca recebe mais que a garganta
  it.geo={C:[400,600],fhi:400,R:[430,990],neckW:800};
  opts.neckCut.A=.14;
- assert.equal(neck(it,'A').tip,656);assert.equal(neck(it,'D').tip,674);
- assert.equal(neck(it,'D').half,107.2);assert.ok(neck(it,'D').x>400);
+ assert.equal(neck(it,'A').tip,656);assert.ok(neck(it,'D').tip>neck(it,'A').tip);   // o ajuste manual manda
+ it.face={chin:[.5,.6],top:[.5,.2],nose:[.5,.4]};
+ const f=neck(it,'D');assert.equal(f.l,f.r);
 });
-test('Base cervical mantém largura abaixo do queixo e dissolve sem ponta',()=>{
- const alpha=vm.runInNewContext(html.slice(html.indexOf('function cervicalAlpha('),html.indexOf('function cervicalMatte('))+';cervicalAlpha');
- for(const depth of [.16,.2,.35]){
-  assert.ok(alpha(.16,depth*.5,.25,depth)>.38);
-  assert.equal(alpha(0,depth,.25,depth),0);
-  assert.equal(alpha(.35,.04,.25,depth),0);
-  assert.ok(alpha(.16,depth*.28,.25,depth)>alpha(.16,depth*.85,.25,depth));
+test('Pescoço não afunila: a largura do queixo continua até perto da base',()=>{
+ const m=vm.runInNewContext(html.slice(html.indexOf('function pescocoNatural('),html.indexOf('// Onde há tecido abaixo'))+';pescocoNatural');
+ const meia=(y,alt)=>{let d=0;while(d<1 && m(d,y,.25,alt)>=.5*m(0,y,.25,alt))d+=.005;return d};
+ for(const alt of [.2,.32,.5]){
+  assert.ok(meia(alt*.7,alt)>.8*meia(alt*.05,alt),'virou V em '+alt);
+  assert.equal(m(0,alt,.25,alt),0);assert.equal(m(.5,.04,.25,alt),0);
  }
+ assert.ok(!/cervicalAlpha/.test(html));
+});
+test('O pincel Restaurar passa por cima da máscara do pescoço',()=>{
+ const b=html.slice(html.indexOf('function bustSource('),html.indexOf('function shapeOf('));
+ assert.ok(b.indexOf('it.plus')>b.indexOf('cervicalMatte('));
 });
