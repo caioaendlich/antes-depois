@@ -1162,6 +1162,38 @@ function galleryPose(t, i, x, y, advance) {
   const cy = (823 + side*116)*(1-u) + y*u - side*38*arc;
   return { x,y,origin,dy:cy-645,size:.53+.47*u,alpha:smooth((t-.09)/.18) };
 }
+// A frente recebe um banho de luz oval a partir da testa. A abertura
+// acompanha o eixo dos olhos de cada recorte, inclusive nos ajustes manuais.
+function frontalLight(q, face, emerge, reveal, rim=false) {
+  const {x,y,angle,unit} = face;
+  q.save();
+  q.translate(x,y);
+  q.rotate(angle);
+  q.scale(unit,unit*1.28);
+  const smooth = t => { t = Math.max(0, Math.min(1,t)); return t*t*(3-2*t); };
+  if (rim) {
+    // Os dois arcos do disco iluminam a silhueta juntos, de cima para baixo.
+    const center = -.95 + 1.55*emerge;
+    const gate = q.createLinearGradient(0,center-1.6,0,center+1.6);
+    for (const [u,a] of [[0,0],[.25,.35],[.5,1],[.75,.35],[1,0]])
+      gate.addColorStop(u,'rgba(255,255,255,'+a+')');
+    q.fillStyle = gate;
+  } else {
+    const cy = -.61 + .72*emerge;
+    const shade = q.createRadialGradient(0,cy,0,0,cy,1.6+1.65*emerge);
+    for (let i=0; i<=16; i++) {
+      const u = i/16;
+      const delay = .52*smooth(u);
+      const darkness = (1-reveal)*(1-smooth((emerge-delay)/.68));
+      shade.addColorStop(u,'rgba(7,7,7,'+darkness+')');
+    }
+    q.fillStyle = shade;
+  }
+  const span = (W+H+Math.abs(x)+Math.abs(y))/unit;
+  q.fillRect(-span,-span,2*span,2*span);
+  q.restore();
+}
+
 function passagem(g,t,layers,dir,poses,revealBg=false){
  const profile=!!dir;
  const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
@@ -1220,19 +1252,27 @@ function passagem(g,t,layers,dir,poses,revealBg=false){
    lay=tmp;
  }
  const q=lay.getContext('2d');q.save();q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-atop';
+ if (o.frontal) frontalLight(q,o.frontal,emerge,reveal);
+ else {
  const shade=q.createLinearGradient(x-side*300*r,y+90*r,x+side*196*r,y-59*r);
  for(const [u,delay] of [[0,.99],[.24,.89],[.45,.50],[.73,.21],[1,0]]){
  const darkness=(1-reveal)*(1-sm((emerge-delay*.73)/.58));
  shade.addColorStop(u,'rgba(7,7,7,'+darkness+')')}
  q.fillStyle=shade;q.fillRect(0,0,1080,1920);
+ }
  q.restore();
  g.drawImage(lay,0,0);
  const shine=Math.sin(Math.PI*emerge);
  if(shine>.001){
  const edge=layerOf(10),e=edge.getContext('2d');e.clearRect(0,0,1080,1920);e.save();
- e.shadowColor='white';e.shadowBlur=13;e.shadowOffsetX=side*6;e.shadowOffsetY=-3;e.drawImage(lay,0,0);
+ e.shadowColor='white';e.shadowBlur=13;e.shadowOffsetX=o.frontal ? 0 : side*6;e.shadowOffsetY=-3;e.drawImage(lay,0,0);
  e.globalCompositeOperation='destination-out';e.shadowColor='transparent';e.drawImage(lay,0,0);
- e.globalCompositeOperation='destination-in';let gate=e.createLinearGradient(x+side*54*r,0,x+side*156*r,0);gate.addColorStop(0,'transparent');gate.addColorStop(1,'white');e.fillStyle=gate;e.fillRect(0,0,1080,1920);e.restore();
+ e.globalCompositeOperation='destination-in';
+ if (o.frontal) frontalLight(e,o.frontal,emerge,reveal,true);
+ else {
+   let gate=e.createLinearGradient(x+side*54*r,0,x+side*156*r,0);gate.addColorStop(0,'transparent');gate.addColorStop(1,'white');e.fillStyle=gate;e.fillRect(0,0,1080,1920);
+ }
+ e.restore();
  g.save();g.globalAlpha=.63*shine;g.drawImage(edge,0,0);g.restore()}
  });
  g.restore();
@@ -2588,21 +2628,31 @@ function classicPose(t, side, dir, advance) {
   const origin = COL[side] + (side === 'D' ? 1 : -1)*spread - dir*(52-28*(1-v))*(1-u);
   return { origin, dy, size, alpha:smooth((t-.095)/.19), text:smooth((t-.48)/.28) };
 }
+function classicFrontal(pair) {
+  return pair.every(it => {
+    if (poseTurn(it)) return false;
+    const pose = it.shot?.pose;
+    if (pose === 'Frente' || ((!pose || pose === '—') && curComp?.angle === 'Frente')) return true;
+    return Math.abs(faceTurn(it)) <= .15;
+  });
+}
 function classicEntry(g, back) {
   const order = [back, opts.front];
-  const turns = order.map(side => faceTurn(items[side][sel[side]]));
-  const dir = turns.every(v => Math.abs(v) > .15 && Math.sign(v) === Math.sign(turns[0])) ? Math.sign(turns[0]) : 0;
+  const pair = order.map(side => items[side][sel[side]]);
+  const frontal = classicFrontal(pair);
+  const turns = pair.map(faceTurn);
+  const dir = !frontal && turns.every(v => Math.abs(v) > .15 && Math.sign(v) === Math.sign(turns[0])) ? Math.sign(turns[0]) : 0;
   const poses = order.map(side => classicPose(animT, side, dir, classicAdvance()));
   const layers = order.map((side,i) => {
     const layer = layerOf(i), q = layer.getContext('2d');
     q.clearRect(0,0,W,H);
-    drawSide(q,side,poses[i]);
+    drawSide(q,side,poses[i],frontal);
     return layer;
   });
   passagem(g,animT,layers,dir,poses,true);
   return poses[0].text;
 }
-function drawSide(g, side, pose) {
+function drawSide(g, side, pose, frontal=false) {
   const it = items[side][sel[side]]; if (!it) return false;
   if (!it.cut) { drawPending(g, side, it); return true; }
   const t = tf[side];
@@ -2620,6 +2670,14 @@ function drawSide(g, side, pose) {
   dst.translate(COL[side] + t.dx, P.oy + t.dy);
   dst.rotate((t.r + P.r0) * Math.PI / 180);
   dst.scale(k, k);
+  if (frontal && pose) {
+    const m = dst.getTransform();
+    // Com pontos válidos, a origem de place() é o centro dos olhos.
+    const tracked = P.oy === EYE_Y;
+    const center = m.transformPoint({x:0,y:tracked ? 0 : HEAD_W*.56/P.k0});
+    pose.frontal = {x:center.x, y:center.y, angle:Math.atan2(m.b,m.a),
+      unit:Math.max(1,(tracked ? FACE_D : HEAD_W*.4)*t.s*pose.size)};
+  }
   dst.imageSmoothingQuality = 'high';
   dst.drawImage(brushing || fastDraw ? img : cutSuave(it), -P.ax, -P.ay, it.w, it.h);   // Caio 03/12/2026: cabelo que sai da foto não vira reta na Clássica
   dst.restore();
