@@ -309,7 +309,7 @@ test('front photo follows face direction, falls back to the angle side on profil
   const el = id => ({ setAttribute: (k, v) => { press[id] = v; } });
   const pts = nose => ({ pts: [{x:.4,y:.4},{x:.5,y:.4},{x:nose,y:.48},{x:.45,y:.6}], w: 100, h: 100 });
   const run = (A, D, angle, manual) => {
-    const {ctx} = context({ opts: {front: 'D', frontManual: !!manual}, items: {A:[A], D:[D]}, sel: {A:0, D:0}, curComp: {angle}, $: el });
+    const {ctx} = context({ opts: {front: 'D', frontManual: !!manual}, items: {A:[A], D:[D]}, sel: {A:0, D:0}, curComp: {angle}, baseAngle: require('../photo-dates.js').angleBase, $: el });
     const start = source.indexOf('function faceTurn(');
     vm.runInContext(source.slice(start, source.indexOf("$('lyC').onclick", start)), ctx);
     ctx.autoFront(); return ctx.opts.front;
