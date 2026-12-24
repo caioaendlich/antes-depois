@@ -1096,6 +1096,72 @@ function neckOf(it) {
   } } catch (e) { console.warn('pescoço', e); }
   it._neck = { c: it.cut, n: it._cutVer, v }; return v;
 }
+// Limite anatômico em coordenadas da foto. A mesma máscara acompanha
+// a cabeça no disco, na saída, no repouso e na exportação.
+function neckEnvelope(it,side) {
+  const face=faceOf(it);
+  if(!face) return null;
+  const man=opts.neckCut?.[side]??null;
+  const geo=neckGeo(it,man), n=neckOf(it);
+  const [cx,cy]=geo?.C || [face.chin[0]*it.w,face.chin[1]*it.h];
+  const h=geo?.fhi || Math.abs(face.chin[1]-face.top[1])*it.h;
+  if(!(h>0))return null;
+  const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const ex=face.top[0]*it.w;
+  const rawX=geo?.R[0]??n?.c1[0]??(ex+(ex-face.nose[0]*it.w)*.62);
+  const x=limit(rawX,cx-.32*h,cx+.32*h);
+  const half=limit((geo?.neckW??(n?n.b[0]-n.a[0]:.41*h))*.47,.125*h,.22*h);
+  const depth=limit(man??(geo ? (geo.R[1]-cy)/h : .23),.07,.34);
+  return {x,cx,cy,h,half,tip:cy+h*depth};
+}
+const bustCache=new Map();
+function bustSource(it,side) {
+  const src=fastDraw?it.cut:cutSuave(it);
+  const v=neckEnvelope(it,side);
+  if(!v)return src;
+  const key=[it._cutVer,...Object.values(v)].join('|');
+  const cached=bustCache.get(side);
+  if(cached?.src===src && cached.key===key)return cached.canvas;
+  const {x,cx,cy,h,half,tip}=v;
+  const k=Math.min(1,1920/Math.max(it.w,it.h));
+  const canvas=mkCanvas(Math.round(it.w*k),Math.round(it.h*k)),q=canvas.getContext('2d');
+  q.drawImage(src,0,0,canvas.width,canvas.height);
+  q.save();q.scale(canvas.width/it.w,canvas.height/it.h);
+  q.globalCompositeOperation='destination-in';
+  // O arco preserva a mandíbula, as duas diagonais convergem sob o queixo.
+  q.beginPath();q.moveTo(0,0);q.lineTo(it.w,0);
+  const join=cy-.024*h;
+  for(const s of [1,-1]){
+    const edge=s===1?it.w:0;
+    const jaw=x+s*half;
+    if(s===1){
+      q.lineTo(edge,cy-.14*h);
+      q.bezierCurveTo(jaw+.09*h,cy-.14*h,jaw+.052*h,join-.032*h,jaw,join);
+      q.lineTo(x+half,join);q.lineTo(x,tip);
+    }else{
+      q.lineTo(x-half,join);q.lineTo(jaw,join);
+      q.bezierCurveTo(jaw-.052*h,join-.032*h,jaw-.09*h,cy-.14*h,edge,cy-.14*h);
+    }
+  }
+  q.closePath();q.fillStyle='white';q.filter='blur(1.4px)';q.fill();
+  q.filter='none';
+  // Deixar o cabelo entrar na penumbra antes do limite do trapézio.
+  const shade=q.createLinearGradient(0,cy-.39*h,0,cy-.165*h);
+  shade.addColorStop(0,'transparent');shade.addColorStop(1,'black');
+  q.globalCompositeOperation='destination-out';
+  for(const s of [-1,1]){
+    const edge=x+s*half;
+    q.beginPath();q.moveTo(edge+s*.37*h,cy-.42*h);
+    q.quadraticCurveTo(edge+s*.21*h,cy-.13*h,edge,join);
+    q.lineTo(edge+s*it.w,join);q.lineTo(edge+s*it.w,cy-.42*h);q.closePath();
+    q.fillStyle=shade;q.filter='blur('+Math.max(2,k*h*.036)+'px)';q.fill();
+  }
+  q.filter='none';q.globalCompositeOperation='destination-in';
+  const fade=q.createLinearGradient(x,cy-.055*h,x,tip);
+  fade.addColorStop(0,'white');fade.addColorStop(.5,'rgba(255,255,255,.92)');fade.addColorStop(1,'transparent');
+  q.fillStyle=fade;q.fillRect(0,0,it.w,it.h);q.restore();
+  bustCache.set(side,{src,key,canvas});return canvas;
+}
 function shapeOf(it) {
   if (it._shape && it._shape.c === it.cut && it._shape.n === it._cutVer) return it._shape;
   const w0 = Math.min(360, it.w), h0 = Math.max(2, Math.round(it.h * w0 / it.w)), c = document.createElement('canvas'); c.width = w0; c.height = h0;
@@ -1391,6 +1457,7 @@ function drawDisplay(g) {
     else { fh = sh.faceH * k0; chinY = nk.y - fh * .2; chinX = nk.x; neckX = nk.x; }
     let cut = chinY + fh * .16, fadeEnd = cut + fh * .1, ringX = neckX, ringW = null, axis = [0, 1];
     let nkp = neckOf(item);
+    if(nkp && face && nkp.cut < (face.chin[1]+.045*(face.chin[1]-face.top[1]))*item.h) nkp=null;
     // Caio 08/11 02:44: a detecção não sabe onde o pescoço vira colo/busto; arrastar o anel sobe ou desce o corte
     const man = opts.neckCut?.[side] == null ? null : Math.max(.06, opts.neckCut[side]);   // o anel nunca sobe para dentro do rosto
     if (man != null && face) { const cy0 = face.chin[1] * item.h, fhi = Math.abs(face.chin[1] - face.top[1]) * item.h, yc = cy0 + man * fhi;
@@ -1442,7 +1509,7 @@ function drawDisplay(g) {
   for (const i of order) {
     const o = L[i], lay = layerOf(i), q = lay.getContext('2d');
     q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H);
-    q.save(); q.setTransform(o.m); q.globalAlpha = disco ? sm(cl01((t-.095)/.19)) : gallery ? 1 : cl01(prog / (spectral ? .12 : .45)); q.imageSmoothingQuality = 'high'; q.drawImage(brushing || fastDraw ? o.item.cut : cutSuave(o.item), 0, 0, o.item.w, o.item.h); q.restore();   // no pincel e no arraste, o recorte direto (rápido). Caio 03/12/2026: o restore tinha caído dentro do comentário e as máscaras saíam encolhidas (cabeça cortada na testa)
+    q.save(); q.setTransform(o.m); q.globalAlpha = disco ? sm(cl01((t-.095)/.19)) : gallery ? 1 : cl01(prog / (spectral ? .12 : .45)); q.imageSmoothingQuality = 'high'; q.drawImage(brushing ? o.item.cut : bustSource(o.item,o.side), 0, 0, o.item.w, o.item.h); q.restore();   // no pincel e no arraste, o recorte direto (rápido). Caio 03/12/2026: o restore tinha caído dentro do comentário e as máscaras saíam encolhidas (cabeça cortada na testa)
     { const P = place(o.item), a0 = o.m.transformPoint({ x: P.ax, y: P.ay }), kk = Math.hypot(o.m.a, o.m.b); cutGeo[o.side] = cutGeom(o.item, o.side, a0.x, kk);
       if (tf[o.side].cut != null) applyCut(q, a0.x + tf[o.side].cut * kk, cutGeo[o.side].keepLeft); }
     if(disco){if(i===order[1])passagem(g,t,order.map(layerOf),bothTurned?Math.sign(tA):0,order.map(k=>L[k]));continue;}
@@ -2721,7 +2788,7 @@ function drawSide(g, side, pose, frontal=false) {
       unit:Math.max(1,(tracked ? FACE_D : HEAD_W*.4)*t.s*pose.size)};
   }
   dst.imageSmoothingQuality = 'high';
-  dst.drawImage(brushing || fastDraw ? img : cutSuave(it), -P.ax, -P.ay, it.w, it.h);   // Caio 03/12/2026: cabelo que sai da foto não vira reta na Clássica
+  dst.drawImage(brushing ? img : bustSource(it,side), -P.ax, -P.ay, it.w, it.h);   // Caio 03/12/2026: cabelo que sai da foto não vira reta na Clássica
   dst.restore();
   if (cutOn) {
     const x = t.dx + t.cut * k;

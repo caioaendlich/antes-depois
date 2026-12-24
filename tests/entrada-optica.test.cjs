@@ -12,3 +12,14 @@ test('Lupa perde a curva ao chegar ao recorte exato, sem alterar área ou posiç
  lensReveal(g,55,935,970,324,.5);assert.equal(curves,4);
  lensReveal(g,55,935,970,324,1);assert.deepEqual(rect,[55,935,970,324]);
 });
+test('Pescoço acompanha o eixo cervical e limita largura, altura manual e fallback',()=>{
+ const opts={neckCut:{}},it={w:800,h:1000};
+ const neck=vm.runInNewContext(html.slice(html.indexOf('function neckEnvelope('),html.indexOf('const bustCache'))+';neckEnvelope',{opts,faceOf:i=>i.face,neckGeo:i=>i.geo,neckOf:()=>null});
+ assert.equal(neck(it,'A'),null);
+ it.face={chin:[.5,.6],top:[.5,.2],nose:[.4,.4]};
+ const v=neck(it,'A');assert.ok(v.x>400 && v.tip>600 && v.half<=88);
+ it.geo={C:[400,600],fhi:400,R:[430,990],neckW:800};
+ opts.neckCut.A=.14;
+ assert.equal(neck(it,'A').tip,656);assert.equal(neck(it,'D').tip,736);
+ assert.equal(neck(it,'D').half,88);assert.equal(neck(it,'D').x,430);
+});
