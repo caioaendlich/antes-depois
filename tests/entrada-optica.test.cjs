@@ -12,28 +12,36 @@ test('Lupa perde a curva ao chegar ao recorte exato, sem alterar área ou posiç
  lensReveal(g,55,935,970,324,.5);assert.equal(curves,4);
  lensReveal(g,55,935,970,324,1);assert.deepEqual(rect,[55,935,970,324]);
 });
-test('Pescoço acompanha o eixo do rosto, aceita altura manual e tem reserva sem leitura',()=>{
- const opts={neckCut:{}},it={w:800,h:1000};
- const neck=vm.runInNewContext(html.slice(html.indexOf('const PESCOCO_ALT'),html.indexOf('const bustCache'))+';neckEnvelope',{opts,faceOf:i=>i.face,neckGeo:i=>i.geo,neckOf:()=>null});
- assert.equal(neck(it,'A'),null);
- it.face={chin:[.5,.6],top:[.5,.2],nose:[.4,.4]};
- const v=neck(it,'A');assert.ok(v.x>400 && v.tip>700 && v.r>v.l);   // virado: a nuca recebe mais que a garganta
- it.geo={C:[400,600],fhi:400,R:[430,990],neckW:800};
- opts.neckCut.A=.14;
- assert.equal(neck(it,'A').tip,656);assert.ok(neck(it,'D').tip>neck(it,'A').tip);   // o ajuste manual manda
- it.face={chin:[.5,.6],top:[.5,.2],nose:[.5,.4]};
- const f=neck(it,'D');assert.equal(f.l,f.r);
+const P=require('../partes.js');
+// pessoa sintética no quadrado de 256: cabelo, rosto, pescoço mais estreito que o rosto, ombros de pele e roupa
+function pessoa(){
+ const N=256,p=new Uint8Array(N*N*6),põe=(x,y,c)=>{for(let k=0;k<6;k++)p[(y*N+x)*6+k]=k===c?255:0};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  let c=0;const dx=Math.abs(x-128);
+  if(y>205||(y>185&&dx>48))c=dx<95?4:0;else if(y>178&&dx<80)c=2;else if(y>140&&dx<24)c=2;
+  if(y>50&&y<170&&dx<46)c=1;
+  if(y>70&&y<=158&&dx<34*Math.sqrt(Math.max(0,1-((y-110)/50)**2)))c=3;else if(y>140&&y<186&&dx<24)c=2;
+  if(y>150&&y<176&&x>196&&x<214)c=1;   // mecha solta, longe da cabeça
+  põe(x,y,c);
+ }return p;
+}
+const rosto={chin:[.5,158/256],top:[.5,58/256],nose:[.5,.45]},W=512;
+const cinza=new Float32Array(W*W).fill(.5),partes=pessoa(),A=P.amplia(partes,cinza,W,W),colo=P.pescoco(partes,W,W,rosto);
+const vis=(alt,x,y,m=P.mascara(A,W,W,rosto,colo,alt))=>m[Math.round(y*2)*W+Math.round(x*2)]/255;
+test('Largura do pescoço vem da leitura, sem confundir com ombro ou rosto',()=>{
+ assert.ok(colo.r-colo.l<60/256 && colo.r-colo.l>40/256,JSON.stringify(colo));assert.ok(Math.abs((colo.l+colo.r)/2-.5)<.02);
+ assert.equal(P.pescoco(new Uint8Array(256*256*6),W,W,rosto),null);
 });
-test('Pescoço não afunila: a largura do queixo continua até perto da base',()=>{
- const m=vm.runInNewContext(html.slice(html.indexOf('function pescocoNatural('),html.indexOf('// Onde há tecido abaixo'))+';pescocoNatural');
- const meia=(y,alt)=>{let d=0;while(d<1 && m(d,y,.25,alt)>=.5*m(0,y,.25,alt))d+=.005;return d};
- for(const alt of [.2,.32,.5]){
-  assert.ok(meia(alt*.7,alt)>.8*meia(alt*.05,alt),'virou V em '+alt);
-  assert.equal(m(0,alt,.25,alt),0);assert.equal(m(.5,.04,.25,alt),0);
- }
- assert.ok(!/cervicalAlpha/.test(html));
+test('Rosto e cabelo inteiros, roupa fora, pescoço na largura dele até se dissolver',()=>{
+ assert.ok(vis(.23,128,110)>.98);assert.ok(vis(.23,90,120)>.95);          // rosto e cabelo
+ assert.ok(vis(.23,128,215)<.02);assert.ok(vis(.23,60,200)<.02);          // roupa
+ assert.ok(vis(.23,128,163)>.9);assert.ok(vis(.23,128,196)<.05);          // começo e fim do pescoço
+ assert.ok(vis(.23,112,166)>.8*vis(.23,128,166),'virou V');              // borda acompanha o centro
+ assert.ok(vis(.23,70,182)<.05,'sobrou ombro');assert.ok(vis(.23,205,163)<.05,'mecha solta ficou');
+ assert.ok(vis(.5,128,180)>vis(.23,128,180)+.2);                          // ajuste manual desce o fim
 });
-test('O pincel Restaurar passa por cima da máscara do pescoço',()=>{
+test('O recorte antigo do pescoço não existe mais e o pincel Restaurar continua mandando',()=>{
+ assert.ok(!/neckEnvelope|pescocoNatural|cervicalMatte|tecidoDe|neckOf\(/.test(html));
  const b=html.slice(html.indexOf('function bustSource('),html.indexOf('function shapeOf('));
- assert.ok(b.indexOf('it.plus')>b.indexOf('cervicalMatte('));
+ assert.ok(b.indexOf('drawImage(it.plus')>b.indexOf("drawImage(v, 0, 0"));assert.ok(/it\.minus && it\.edited/.test(b));
 });

@@ -4,7 +4,7 @@
 importScripts('ort.wasm.min.js');
 ort.env.wasm.wasmPaths = self.location.href.replace(/[^/]*$/, '');
 ort.env.wasm.numThreads = 1;
-let modnet = null, rmbg = null, RES = 1024, rmbgSize = 0, rmbgChunks = 0;
+let partes = null, modnet = null, rmbg = null, RES = 1024, rmbgSize = 0, rmbgChunks = 0;
 
 async function loadRmbg() {
   if (rmbg) return rmbg;
@@ -57,6 +57,14 @@ onmessage = async e => {
       postMessage({ type: 'prog', p: 0.6 });
       modnet = await ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
       postMessage({ type: 'ready', kind: 'modnet' });
+    } else if (d.type === 'partes') {
+      // cabelo, rosto, pele do corpo e roupa (MediaPipe Selfie Multiclass, Apache 2.0, pesos em meia precisão)
+      if (!partes) { const r = await fetch('partes.onnx'); if (!r.ok) throw new Error('Falha ao baixar a leitura do rosto.');
+        partes = await ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }); }
+      const n = 256 * 256, inp = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) inp[i * 3 + c] = d.px[i * 4 + c] / 255;
+      const y = (await partes.run({ [partes.inputNames[0]]: new ort.Tensor('float32', inp, [1, 256, 256, 3]) }))[partes.outputNames[0]].data, o = new Uint8Array(n * 6);
+      for (let i = 0; i < n; i++) { let m = -1e9, s = 0; for (let c = 0; c < 6; c++) m = Math.max(m, y[i * 6 + c]); for (let c = 0; c < 6; c++) s += Math.exp(y[i * 6 + c] - m); for (let c = 0; c < 6; c++) o[i * 6 + c] = Math.round(255 * Math.exp(y[i * 6 + c] - m) / s); }
+      postMessage({ type: 'out', id: d.id, data: o }, [o.buffer]);
     } else if (d.type === 'run') {
       const px = d.px;
       // 21/12/2026: a foto chegava achatada num quadrado de 1024 e o MODNet abria buracos em perfil (cabelo, orelha, pescoço).

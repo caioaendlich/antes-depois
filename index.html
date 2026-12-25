@@ -628,6 +628,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <script src="mask-refinement.js"></script>
 <script src="pair-match.js"></script>
 <script src="morph.js"></script>
+<script src="partes.js"></script>
 <script>
 (() => {
 const W = 1080, H = 1920;
@@ -816,238 +817,22 @@ function lupaSpot(it, aspect, ei) {
       if (dir > 0 && x + cw / 2 > hi - m) x = Math.max(x - d * .28, hi - m - cw / 2); if (dir < 0 && x - cw / 2 < lo + m) x = Math.min(x + d * .28, lo + m + cw / 2); } }
   return { x, y, w: cw };
 }
-// Caio 08/11 02:24: cada pessoa tem um pescoço. Segue a pele do pescoço linha a linha (bordas do esternocleidomastóideo)
-// a partir do queixo; para quando ele alarga de repente (começo do trapézio/ombro), afina demais ou vira roupa.
-// Os dois pontos onde parou viram o corte, ligados por um arco que desce pelo centro do pescoço.
-// Caio 09/11 00:28 (fotos reais): o pescoço sai da malha do rosto, não da cor da pele.
-// Faixa entre o queixo e o ângulo da mandíbula do lado da orelha, descendo no eixo do pescoço; a largura real
-// na altura do anel vem do próprio recorte, limitada à faixa (ombro, alça e cabelo de trás ficam de fora).
+// Caio 25/12/2026 01:13: o pescoço deixou de ser adivinhado. partes.js diz o que é cabelo, rosto, pele do corpo e roupa.
+// Daqui sai só a medida que o anel usa: centro, eixo e largura do pescoço.
+const PESCOCO_ALT=.23;   // fim do segundo terço do pescoço, em rostos abaixo do queixo
+function coloDe(it) {
+  if (!it.partes) return null; if (it._colo && it._colo.p === it.partes) return it._colo.v;
+  const f = faceOf(it), v = f ? PrismaPartes.pescoco(it.partes, it.w, it.h, f) : null; it._colo = { p: it.partes, v }; return v;
+}
 function neckGeo(it, man) {
   const p = it.pyr; if (!p || !p.oval || !p.fore || !p.pts || p.pts.length < 4 || !it.cut) return null;
-  const key = man + '|' + it.cut.width + 'x' + it.cut.height + '|' + (it._cutVer || 0); if (it._geo && it._geo.k === key) return it._geo.v;   /* Caio 18/12/2026 01:38: o pincel (Apagar/Restaurar) muda o recorte no mesmo canvas; sem a versão, Detalhe e a animação usavam a pele e o contorno de antes da correção */
-  const P = q => [q.x * it.w, q.y * it.h], jaw0 = p.oval.map(P), C = jaw0[10], F = P(p.fore), noseX = p.pts[2].x * it.w;
-  const gi = Math.abs(jaw0[4][0] - noseX) > Math.abs(jaw0[16][0] - noseX) ? 4 : 16, G = jaw0[gi];
-  const fhi = Math.hypot(C[0] - F[0], C[1] - F[1]) * 1.1;
-  let hx = C[0] - F[0], hy = C[1] - F[1]; const hl = Math.hypot(hx, hy) || 1; hx /= hl; hy /= hl;
-  let ax = hx * .5, ay = hy * .5 + .5; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
-  const nx = -ay, ny = ax, M = [(C[0] + G[0]) / 2, (C[1] + G[1]) / 2], mm = Math.max(.12, man == null ? .18 : man);
-  const t = Math.max(fhi * .05, (C[1] + mm * fhi - M[1]) / Math.max(.3, ay));
-  let R = [M[0] + ax * t, M[1] + ay * t]; const half = Math.abs((G[0] - C[0]) * nx + (G[1] - C[1]) * ny) / 2 || fhi * .2;
-  let neckW = half * 1.4;
-  try {
-    const cw = Math.min(260, it.w), k = it.w / cw, ch = Math.max(2, Math.round(it.h / k));
-    const c = document.createElement('canvas'); c.width = cw; c.height = ch; const q = c.getContext('2d', { willReadFrequently: true });
-    q.drawImage(it.cut, 0, 0, cw, ch); const d = q.getImageData(0, 0, cw, ch).data; let rgb = null;
-    if (it.src) { q.clearRect(0, 0, cw, ch); q.drawImage(it.src, 0, 0, cw, ch); rgb = q.getImageData(0, 0, cw, ch).data; }
-    // Caio 09/11 02:06: a largura conta só a pele do pescoço (gola e roupa não), para o anel ficar centrado nele
-    let cr = 0, cg = 0, S0 = 0;
-    if (rgb) { let sr = 0, sg = 0, sb = 0, n = 0; const lip = P(p.pts[3]);
-      for (let dy = -3; dy <= 3; dy++) for (let dx = -4; dx <= 4; dx++) { const X = Math.round(lip[0] / k + dx), Y = Math.round(((lip[1] + C[1]) / 2) / k + dy); if (X < 0 || Y < 0 || X >= cw || Y >= ch) continue; const i = (Y * cw + X) * 4; if (d[i + 3] < 200) continue; sr += rgb[i]; sg += rgb[i + 1]; sb += rgb[i + 2]; n++; }
-      if (n > 10) { S0 = (sr + sg + sb) / n; cr = sr / (sr + sg + sb); cg = sg / (sr + sg + sb); } }
-    const A = (x, y) => { const X = Math.round(x / k), Y = Math.round(y / k); if (X < 0 || Y < 0 || X >= cw || Y >= ch) return 0; const i = (Y * cw + X) * 4; if (!S0 || d[i + 3] < 128) return d[i + 3];
-      const r = rgb[i], g = rgb[i + 1], b = rgb[i + 2], t = r + g + b + 1; return Math.abs(r / t - cr) < .05 && Math.abs(g / t - cg) < .045 && t > S0 * .3 && t < S0 * 1.8 ? 255 : 0; };
-    const lim = half * 1.15, st = Math.max(1, k); let best = null, run = null;
-    for (let s = -lim; s <= lim + st; s += st) {
-      const on = s <= lim && A(R[0] + nx * s, R[1] + ny * s) >= 128;
-      if (on) { if (!run) run = [s, s]; else run[1] = s; } else if (run) { if (!best || run[1] - run[0] > best[1] - best[0]) best = run; run = null; }
-    }
-    if (best && best[1] - best[0] > half * .5) { neckW = Math.min(best[1] - best[0], half * 1.6); const off = (best[0] + best[1]) / 2; R = [R[0] + nx * off, R[1] + ny * off]; }
-  } catch (e) {}
-  // Caio 09/11 12:32: as laterais do pescoço vêm da própria pele (linha a linha), nada de borda reta cortando o pescoço;
-  // a linha da mandíbula fica com o contorno nítido do recorte.
-  let skin = null, sk = 1;
-  try { if (it.src) {
-    const cw = Math.min(900, it.w), k = it.w / cw, ch = Math.max(2, Math.round(it.h / k)); sk = k;
-    const c = document.createElement('canvas'); c.width = cw; c.height = ch; const q = c.getContext('2d', { willReadFrequently: true });
-    q.drawImage(it.cut, 0, 0, cw, ch); const al = q.getImageData(0, 0, cw, ch).data; q.clearRect(0, 0, cw, ch); q.drawImage(it.src, 0, 0, cw, ch); const rgb = q.getImageData(0, 0, cw, ch).data;
-    let sr = 0, sg = 0, sb = 0, n = 0; const lip = P(p.pts[3]), nose = P(p.pts[2]);
-    // Caio 17/11 00:26: de perfil o ponto entre lábio e queixo cai na borda do recorte; a cor da pele também vem da bochecha
-    for (const [cx0, cy0] of [[lip[0], (lip[1] + C[1]) / 2], [(nose[0] + G[0]) / 2, (nose[1] + G[1]) / 2]])
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -4; dx <= 4; dx++) { const X = Math.round(cx0 / k + dx), Y = Math.round(cy0 / k + dy); if (X < 0 || Y < 0 || X >= cw || Y >= ch) continue; const i = (Y * cw + X) * 4; if (al[i + 3] < 200) continue; sr += rgb[i]; sg += rgb[i + 1]; sb += rgb[i + 2]; n++; }
-    if (n > 10) {
-      const S0 = (sr + sg + sb) / n, cr = sr / (sr + sg + sb), cg = sg / (sr + sg + sb);
-      // Caio 17/11 01:12: pele na sombra (borda de baixo do queixo, vinco do pescoço): a mesma cor, mais escura
-      // cabelo atrás do pescoço: qualquer coisa do recorte que não seja pano claro sem cor
-      const hairPx = i => { if (al[i + 3] < 128) return false; const r = rgb[i], g = rgb[i + 1], b = rgb[i + 2], t = r + g + b + 1; const mx = Math.max(r, g, b), sat = (mx - Math.min(r, g, b)) / (mx + 1); return !(t > S0 * .45 && (sat < .3 || (r - g) / t < .055)); };   // Caio 17/11 03:04: roupão na sombra (pouca cor) também sai; cabelo tem cor   // roupão (branco quente, r−g pequeno) e cinza saem; cabelo escuro, castanho e loiro ficam
-      const isSkinD = (X, Y) => { const i = (Y * cw + X) * 4; if (al[i + 3] < 128) return false; const r = rgb[i], g = rgb[i + 1], b = rgb[i + 2], t = r + g + b + 1; return Math.abs(r / t - cr) < .055 && Math.abs(g / t - cg) < .045 && t > S0 * .12 && t < S0 * 1.8; };
-      const isSkin = (X, Y) => { const i = (Y * cw + X) * 4; if (al[i + 3] < 128) return false; const r = rgb[i], g = rgb[i + 1], b = rgb[i + 2], t = r + g + b + 1; return Math.abs(r / t - cr) < .055 && Math.abs(g / t - cg) < .045 && t > S0 * .3 && t < S0 * 1.8; };
-      const ux = (G[0] - C[0]), uy = (G[1] - C[1]), sg2 = Math.sign(ux * nx + uy * ny) || 1, hr = neckW * .5 * 1.3, ext = fhi * .25;
-      const TF = [C[0] - ux * .08, C[1] - uy * .08 - fhi * .12], TB = [G[0] + ux * .4, G[1] + uy * .4 - fhi * .12];
-      const BF = [R[0] - sg2 * nx * hr + ax * ext, R[1] - sg2 * ny * hr + ay * ext], BB = [R[0] + sg2 * nx * hr * 1.3 + ax * ext, R[1] + sg2 * ny * hr * 1.3 + ay * ext];
-      const poly = [TF, TB, BB, BF].map(q => [q[0] / k, q[1] / k]);
-      const out = q.createImageData(cw, ch), od = out.data, back = Math.sign(G[0] - C[0]) || 1, fw = Math.max(2, fhi * .025 / k);   // borda de trás (cabelo) suave, sem degrau
-      const y0 = Math.max(0, Math.floor(Math.min(...poly.map(q => q[1])))), y1 = Math.min(ch - 1, Math.ceil(Math.max(...poly.map(q => q[1]))));
-      // Caio 14/11 11:37 (4ª vez): o pescoço vinha só da cor de pele, linha por linha; barba não é cor de pele, então as linhas
-      // da barba sumiam e sobravam blocos soltos. Agora cada linha usa o contorno do recorte em volta do eixo do pescoço
-      // (barba e pescoço entram), com a largura limitada (da mandíbula, em cima, até o pescoço, embaixo); a pele só decide
-      // quando o contorno abre para ombro ou camiseta. As bordas são suavizadas de uma linha para a outra.
-      // Caio 14/11 11:37: o pescoço é a parte mais estreita do contorno do recorte logo abaixo do rosto/barba (sem depender
-      // de cor de pele, que some na barba). Da mandíbula até ali vale o contorno inteiro; dali para baixo, uma coluna com a
-      // largura e o centro desse ponto mais estreito, até o anel.
-      const yJ = Math.min(jaw0[4][1], jaw0[16][1]), yTop = yJ / k, wTop = Math.abs(jaw0[4][0] - jaw0[16][0]) * 1.12 / k;
-      const A = (X, Y) => al[(Y * cw + X) * 4 + 3];
-      const runs = new Array(ch).fill(null), skn = new Array(ch).fill(false), rows = new Array(ch).fill(null), bounds = new Array(ch).fill(null), exr = new Array(ch).fill(null), wd = new Array(ch).fill(null), ctr = new Array(ch).fill(null);
-      // Caio 17/11 00:26 (perfil): virado, o pescoço fica atrás do queixo, embaixo da mandíbula; a busca começa ali
-      const turnedB = Math.abs(noseX - (p.pts[0].x + p.pts[1].x) / 2 * it.w) > fhi * .08, seek = Math.max(wTop, turnedB ? fhi * .5 / k : 0);
-      let cx = Math.round((turnedB ? C[0] * .35 + G[0] * .65 : C[0]) / k);
-      const Y0 = Math.max(0, Math.floor(yTop)), Yend = Math.min(ch - 1, Math.ceil(y1));
-      for (let Y = Y0; Y <= Yend; Y++) {
-        cx = Math.max(0, Math.min(cw - 1, cx)); let c0 = cx;
-        if (A(c0, Y) < 128) { let found = -1; for (let r = 1; r < seek; r++) { if (c0 + r < cw && A(c0 + r, Y) >= 128) { found = c0 + r; break; } if (c0 - r >= 0 && A(c0 - r, Y) >= 128) { found = c0 - r; break; } } if (found < 0) continue; c0 = found; }
-        let sl = c0, sr = c0; while (sl - 1 >= 0 && A(sl - 1, Y) >= 128) sl--; while (sr + 1 < cw && A(sr + 1, Y) >= 128) sr++;
-        bounds[Y] = [sl, sr];
-        // com pele suficiente na linha, vale a pele (cabelo solto ao lado do pescoço não entra); sem pele (barba), o contorno
-        // Caio 17/11 00:26: a pele vale pelo maior trecho contínuo (pano branco entre o queixo e o pescoço não entra no meio)
-        let f = -1, g = -1; { const gapT = Math.max(2, Math.round(fhi * .012 / k)), rs = []; let a = -1, z = -1, miss = 0;
-          for (let X = sl; X <= sr + 1; X++) { const on = X <= sr && isSkin(X, Y);
-            if (on) { if (a < 0) a = X; z = X; miss = 0; } else if (a >= 0 && ++miss > gapT) { rs.push([a, z]); if (z - a > g - f) { f = a; g = z; } a = -1; miss = 0; } }
-          if (a >= 0) { rs.push([a, z]); if (z - a > g - f) { f = a; g = z; } } runs[Y] = rs; }
-        const okS = f >= 0 && g - f >= (sr - sl) * .25, ex = okS ? [f, g] : [sl, sr]; skn[Y] = okS; exr[Y] = ex; wd[Y] = ex[1] - ex[0]; ctr[Y] = (ex[0] + ex[1]) / 2;
-        if (sr - sl <= Math.max(wTop, turnedB ? fhi * .7 / k : 0)) cx = Math.round((sl + sr) / 2);   // o centro acompanha o contorno enquanto ele é rosto/pescoço
-      }
-      // Caio 17/11 01:12 (perfil, fotos reais): abaixo do queixo a pele de cada linha é a que continua a linha de cima (queixo,
-      // depois pescoço, juntando os pedaços que o brinco ou a sombra separam). O maior trecho de pele sozinho deixava o queixo
-      // cortado reto e, com o brinco cruzando o pescoço, achava um "ponto estreito" falso que cortava a frente do pescoço.
-      if (turnedB) { const yc = Math.max(Y0, Math.round(C[1] / k)); let pv = exr[yc];
-        for (let Y = yc + 1; pv && Y <= Yend; Y++) { let u = null;
-          for (const q of runs[Y] || []) if (q[1] >= pv[0] && q[0] <= pv[1] && q[1] - q[0] >= 2) u = u ? [Math.min(u[0], q[0]), Math.max(u[1], q[1])] : [q[0], q[1]];
-          if (!u) continue; exr[Y] = u; wd[Y] = u[1] - u[0]; ctr[Y] = (u[0] + u[1]) / 2; skn[Y] = true; pv = u; } }
-      // ponto mais estreito: do queixo para baixo, até o contorno voltar a abrir (gola, ombro)
-      let yN = -1, wN = Infinity; const yChin = Math.max(Y0, Math.round(C[1] / k));
-      const yNmax = Math.min(Yend, yChin + Math.round(fhi * .42 / k));   // pescoço tem limite: decote em V afina para baixo e não é pescoço
-      for (let Y = Math.min(yNmax, yChin + Math.round(fhi * .08 / k)); Y <= yNmax; Y++) { if (wd[Y] == null || wd[Y] < fhi * .2 / k) continue; if (wd[Y] < wN) { wN = wd[Y]; yN = Y; } else if (wd[Y] > wN * 1.35 && Y - yN > 3) break; }
-      if (yN < 0) { yN = yChin; wN = neckW / k; }
-      // Caio 17/11 01:12: de perfil o pescoço tem quase a mesma largura de cima a baixo e o ponto mais estreito varia de foto
-      // para foto (antes e depois com anel em alturas diferentes); vale o começo do pescoço: a primeira linha nessa largura
-      if (turnedB && yN > yChin) for (let Y = Math.min(yNmax, yChin + Math.round(fhi * .08 / k)); Y < yN; Y++) if (wd[Y] != null && wd[Y] >= fhi * .2 / k && wd[Y] <= wN * 1.08) { yN = Y; wN = wd[Y]; break; }
-      wN = Math.max(wN, neckW * .6 / k); let nC = ctr[yN] != null ? ctr[yN] : C[0] / k;
-      // Caio 16/11 23:56 (45° e perfil): com o rosto virado, a janela centrada (largura das duas mandíbulas, estreita de lado)
-      // cortava o queixo num degrau. Virado, cada linha vai da borda da frente do recorte (queixo, barba) até uma linha
-      // de trás que desce do ângulo da mandíbula até a borda de trás do pescoço; cabelo e nuca atrás dela ficam de fora.
-      const turnedF = Math.abs(noseX - (p.pts[0].x + p.pts[1].x) / 2 * it.w) > fhi * .08;
-      // Caio 17/11 03:27 (desenho): no 45° o pescoço fecha em U como de frente (atrás desde embaixo da orelha, na frente desde
-      // embaixo do queixo, base curva acima do anel); o perfil (olhos quase sobrepostos) segue com o corte inclinado
-      const semi = turnedF && Math.abs(p.pts[0].x - p.pts[1].x) * it.w / fhi > .34, uShape = !turnedF || semi;
-      // Caio 17/11 01:58: de frente, as laterais do pescoço descem retas dos ângulos da mandíbula (a pele do pescoço continua no
-      // trapézio e no colo, então a largura da pele não serve para medir o pescoço)
-      const jA = Math.min(jaw0[4][0], jaw0[16][0]) / k, jB = Math.max(jaw0[4][0], jaw0[16][0]) / k, jIn = (jB - jA) * .03, cL = jA + jIn, cR = jB - jIn;
-      if (!turnedF && cR - cL > fhi * .15 / k) { nC = (cL + cR) / 2; wN = cR - cL; }
-      const bk = Math.sign(G[0] - C[0]) || 1, gY = G[1] / k, nbX = nC + bk * wN / 2, gLim = (G[0] + bk * fhi * .22) / k;
-      // começa na borda de trás da cabeça na altura do ângulo da mandíbula (sem degrau sob a orelha) e afina até a nuca
-      const bRow = bounds[Math.max(Y0, Math.min(Yend, Math.round(gY)))], gX = bRow ? (bk > 0 ? Math.min(bRow[1], gLim) : Math.max(bRow[0], gLim)) : (G[0] + bk * fhi * .06) / k;
-      const backAt = Y => { const t = Math.max(0, Math.min(1, (Y - gY) / Math.max(2, yN - gY))); return gX + (nbX - gX) * t; };
-      const cutBack = (r, Y) => { const xb = backAt(Y); return bk > 0 ? [r[0], Math.min(r[1], xb)] : [Math.max(r[0], xb), r[1]]; };
-      // Caio 17/11 00:26 (fotos reais da Andreia, roupão branco): acima do queixo a linha fica no contorno do rosto (oval da
-      // mandíbula) e só passa dele por pele ou pelo escuro (barba, cabelo), até um limite; pano e roupa claros ficam de fora.
-      const ov = jaw0.map(q => [q[0] / k, q[1] / k]), mOv = fhi * .02 / k, extOv = fhi * .08 / k;
-      const ovalSpan = Y => { let lo = Infinity, hi = -Infinity; for (let i = 1; i < ov.length; i++) { const [x1, y1] = ov[i - 1], [x2, y2] = ov[i]; if (y1 === y2 || (y1 - Y) * (y2 - Y) > 0) continue; const x = x1 + (Y - y1) * (x2 - x1) / (y2 - y1); lo = Math.min(lo, x); hi = Math.max(hi, x); } return lo <= hi ? [lo, hi] : null; };
-      const okPx = (X, Y) => { if (X < 0 || X >= cw) return false; if (isSkin(X, Y)) return true; const i = (Y * cw + X) * 4; return al[i + 3] >= 128 && rgb[i] + rgb[i + 1] + rgb[i + 2] < S0 * .55; };
-      const faceRow = (b, Y, keepBack) => { const sp = ovalSpan(Y); if (!sp) return b;
-        let L = Math.max(b[0], Math.floor(sp[0] - mOv)), R = Math.min(b[1], Math.ceil(sp[1] + mOv));
-        while (L - 1 >= b[0] && sp[0] - (L - 1) < extOv && okPx(L - 1, Y)) L--; while (R + 1 <= b[1] && (R + 1) - sp[1] < extOv && okPx(R + 1, Y)) R++;
-        if (keepBack) { if (bk > 0) R = b[1]; else L = b[0]; } return L < R ? [L, R] : b; };
-      let xTip = bk > 0 ? Infinity : -Infinity; for (let Y = Math.max(Y0, yChin - Math.round(fhi * .1 / k)); Y < yChin; Y++) { const sp = ovalSpan(Y); if (sp) xTip = bk > 0 ? Math.min(xTip, sp[0] - mOv) : Math.max(xTip, sp[1] + mOv); }
-      if (!isFinite(xTip)) xTip = (C[0] - bk * fhi * .02) / k;
-      // Caio 17/11 03:04: abaixo do ponto estreito, atrás da nuca só cabelo (ombro e trapézio não; roupão claro não)
-      const xNape = exr[yN] ? (bk > 0 ? exr[yN][1] + fhi * .03 / k : exr[yN][0] - fhi * .03 / k) : (bk > 0 ? Infinity : -Infinity);
-      const halfU = wN * .26;
-      const xNuca = bk > 0 ? Math.max(nC + wN * 1.15, G[0] / k + fhi * .04 / k) : Math.min(nC - wN * 1.15, G[0] / k - fhi * .04 / k);   // na borda do anel: só corta cabelo que passa dele
-      for (let Y = Y0; Y <= Yend; Y++) {
-        const b = bounds[Y]; if (!b) continue;
-        // Caio 17/11 00:16 (perfil): abaixo do queixo vale a pele de cada linha (pano branco e gola ficam de fora) e, abaixo
-        // do ponto mais estreito, o pescoço segue o centro da própria pele (inclinado), sem coluna reta ("gola invisível").
-        if (turnedF) { let r;
-          // Caio 17/11 01:44: o cabelo que desce atrás do pescoço até o anel fica (sem linha de corte na nuca); roupa sai pixel a pixel
-          // Caio 17/11 03:04: acima do queixo vale o contorno inteiro do recorte (o canto da boca não é cortado pelo oval); pano sai pixel a pixel
-          if (Y < yChin) r = [b[0], b[1]];
-          // do queixo até o pescoço a linha vai da frente do recorte (queixo inteiro, até a borda de baixo, na sombra) até a nuca;
-          // pano, fundo e roupa saem pixel a pixel mais abaixo (só pele, ou barba bem escura logo abaixo do queixo)
-          else if (Y <= yN) r = bk > 0 ? [Math.min(Math.max(b[0], xTip), exr[Y][0]), Math.max(b[1], exr[Y][1])] : [Math.min(b[0], exr[Y][0]), Math.max(Math.min(b[1], xTip), exr[Y][1])];   // a frente não passa da ponta do queixo
-          else { const e = exr[Y], eN = exr[yN] ? cutBack(exr[yN], yN) : e, sl2 = fhi * .03 / k; r = bk > 0 ? [Math.max(e[0], eN[0] - sl2), Math.max(b[1], e[1])] : [Math.min(b[0], e[0]), Math.min(e[1], eN[1] + sl2)]; }   // abaixo do ponto estreito: na frente a pele (sem peito); atrás, até o fim do cabelo
-          // Caio 17/11 02:33: atrás, o corte é a nuca dentro do anel; cabelo que passa dela sobe cortado em linha reta (vertical),
-          // nunca uma linha horizontal fixa na altura do anel
-          if (r) r = bk > 0 ? [r[0], Math.min(r[1], xNuca)] : [Math.max(r[0], xNuca), r[1]];
-          rows[Y] = r && r[1] - r[0] >= 2 ? r : null; continue; }
-        // Caio 17/11 01:58 (de frente, riscado vermelho): o pescoço é uma coluna reta com a largura da pele no ponto mais estreito,
-        // descendo de logo abaixo da mandíbula até o anel (o arco do anel faz o fundo curvo). Acima do queixo vale o rosto (oval
-        // da mandíbula, com barba); fora da coluna, roupão, ombro e gola não entram, e a borda não ondula seguindo a pele.
-        { let r = [Math.max(b[0], nC - wN / 2), Math.min(b[1], nC + wN / 2)];
-          if (Y < yChin) { const fr = faceRow(b, Y, false); r = r[1] > r[0] ? [Math.min(r[0], fr[0]), Math.max(r[1], fr[1])] : fr; }
-          rows[Y] = r[1] - r[0] > 2 ? r : null; }
-      }
-      // o anel acompanha esse pescoço
-      // Caio 16/11 23:56: o pescoço tem que entrar no anel. Sem ajuste manual, o anel fica logo abaixo do ponto mais estreito
-      // e o pescoço vai inteiro até ele (o arco do anel faz o corte); só então a gola some.
-      // ... mas nunca abaixo de onde a pele acaba (gola alta, camiseta): o anel encosta no fim da pele
-      let ySk = Yend; for (let Y = yN + 1; Y <= Yend; Y++) if (!skn[Y] || wd[Y] < wN * .45) { ySk = Y; break; }
-      R = [nC * k, man == null ? Math.min(Math.max(yN * k + fhi * .05, C[1] + fhi * .22), Math.max(yN * k + fhi * .03, ySk * k)) : Math.max(R[1], (yN + 2) * k)]; neckW = wN * k;
-      // Caio 17/11 02:18: de frente, toda a borda de baixo (laterais do ECM e base) some em degradê, sem borda seca
-      const yRing = R[1] / k, feB = Math.max(3, fhi * .03 / k), fL = Math.max(4, fhi * .09 / k), yFd = yRing - fL, golaH = Math.max(3, fhi * .1 / k),
-        // Caio 17/11 02:20: sem corte seco embaixo; o pescoço some aos poucos (curva suave) e já acabou quando chega no anel
-        gola = Y => { if (Y <= yFd) return 1; const t = Math.min(1, (Y - yFd) / fL); return 1 - t * t * (3 - 2 * t); };
-      // Caio 17/11 02:11: as laterais seguem a borda anterior do ECM: retas sob o ângulo da mandíbula até o queixo e, dali, descem
-      // em diagonal para dentro (como os dois ECM convergindo para a fúrcula) até a metade da largura na base, no anel
-      // Caio 17/11 04:01: de frente e no 45° as laterais são um U contínuo, do ângulo da mandíbula até a base (começam retas e vão
-      // fechando), sem abrir nas laterais; o rosto (oval da mandíbula, com o queixo) fica por cima do corte, inteiro e nítido
-      // abaixo do ponto do queixo, a borda de baixo do queixo desce numa curva até a frente do U (sem degrau reto no queixo)
-      let chF = null; const dC = Math.max(3, fhi * .07 / k);
-      if (uShape && yRing > Y0 + 4) for (let Y = Y0; Y < ch; Y++) { const b = bounds[Y]; if (!b) { rows[Y] = null; continue; }
-        const t = Math.min(1, (Y - Y0) / (yRing - Y0)), hw = halfU + (wN / 2 - halfU) * (1 - t * t); let r = [Math.max(b[0], nC - hw), Math.min(b[1], nC + hw)];
-        const sp = ovalSpan(Y); if (sp) { const o0 = semi && bk > 0 ? b[0] : Math.max(b[0], sp[0] - mOv), o1 = semi && bk < 0 ? b[1] : Math.min(b[1], sp[1] + mOv);   // no 45°, a ponta do queixo que passa do oval entra
-        r = r[1] > r[0] ? [Math.min(r[0], o0), Math.max(r[1], o1)] : [o0, o1]; }
-        if (Y < yChin && sp && r[1] > r[0]) chF = r.slice();
-        else if (Y >= yChin && chF && Y < yChin + dC && r[1] > r[0]) { const e = (Y - yChin) / dC, q2 = Math.sqrt(Math.max(0, 1 - e * e)); const f0 = semi && bk > 0 ? b[0] : chF[0], f1 = semi && bk < 0 ? b[1] : chF[1]; r = [Math.min(r[0], r[0] + (f0 - r[0]) * q2), Math.max(r[1], r[1] + (f1 - r[1]) * q2)]; /* no 45° o queixo continua pelo contorno abaixo do ponto do queixo */ r = [Math.max(b[0], r[0]), Math.min(b[1], r[1])]; }
-        rows[Y] = r[1] - r[0] > 2 ? r : null; }
-      const turned = Math.abs(noseX - (p.pts[0].x + p.pts[1].x) / 2 * it.w) > fhi * .08;   // nuca suave só quando o rosto está virado
-      // linhas sem nada no meio: interpola entre as vizinhas; depois mediana e média para tirar degraus
-      const idx = []; for (let Y = 0; Y < ch; Y++) if (rows[Y]) idx.push(Y);
-      for (let n = 1; n < idx.length; n++) { const a = idx[n - 1], b = idx[n]; for (let Y = a + 1; Y < b; Y++) { const t = (Y - a) / (b - a); rows[Y] = [rows[a][0] + (rows[b][0] - rows[a][0]) * t, rows[a][1] + (rows[b][1] - rows[a][1]) * t]; } }
-      const win = Math.max(2, Math.round(fhi * .025 / k)), jT = turnedF ? fhi * .03 / k : Infinity, smooth = (sel, med) => { const v = rows.map(r => r && r[sel]), o = v.slice();
-        for (let Y = 0; Y < ch; Y++) { if (v[Y] == null) continue; const w = []; for (let d = -win; d <= win; d++) if (v[Y + d] != null && (med || Math.abs(v[Y + d] - v[Y]) < jT)) w.push(v[Y + d]);
-          if (med) { w.sort((a, b) => a - b); o[Y] = w[w.length >> 1]; } else o[Y] = w.reduce((a, b) => a + b, 0) / w.length; } return o; };
-      // Caio 17/11 01:12: a média não atravessa o degrau entre o fim do queixo e a frente do pescoço (virava uma reta cortando o queixo)
-      for (const med of [true, false]) { const F = smooth(0, med), Lr = smooth(1, med); for (let Y = 0; Y < ch; Y++) if (rows[Y]) rows[Y] = [F[Y], Lr[Y]]; }
-      // Caio 17/11 02:33: de perfil e 45°, o pescoço some num corte perpendicular ao próprio pescoço (da cartilagem cricoide, na
-      // frente, até a nuca, atrás), não numa linha horizontal; subindo ou descendo o anel, o mesmo corte sobe ou desce
-      let ux0 = 0, uy0 = 1; if (turnedF && !uShape) { let n = 0, sx = 0, sy = 0, sxy = 0, syy = 0;
-        for (let Y = yN; Y <= Math.min(ch - 1, Math.round(yRing)); Y++) { const r = rows[Y]; if (!r) continue; const xf = bk > 0 ? r[0] : r[1]; n++; sx += xf; sy += Y; sxy += xf * Y; syy += Y * Y; }
-        if (n > 4) { const sl = (n * sxy - sx * sy) / Math.max(1e-6, n * syy - sy * sy), cl = Math.max(-.6, Math.min(.6, sl)), l = Math.hypot(cl, 1); ux0 = cl / l; uy0 = 1 / l; } }
-      // Caio 17/11 03:56: o borrão segue o contorno anatômico em todos os ângulos (laterais do ECM, garganta, nuca e base em U),
-      // nunca uma base reta: monta-se a forma do pescoço (com a base em U no eixo do próprio pescoço) e a borda dela some em
-      // degradê para dentro; o contorno natural do recorte (queixo, garganta contra o fundo) continua nítido
-      const halfB = uShape ? halfU : wN * .5, hcU = Math.max(halfB * 1.3, fhi * .06 / k), Rb = Math.max(2, Math.round(fhi * .055 / k));
-      // base em U: no último trecho antes do anel (medido no eixo do pescoço) cada linha fecha numa curva elíptica até o centro
-      const inOv = (X, Y) => { const sp = ovalSpan(Y); return !!sp && (semi && bk > 0 || X >= sp[0] - mOv) && (semi && bk < 0 || X <= sp[1] + mOv); };
-      const inU = (X, Y, r) => { if (Y < yChin || inOv(X, Y)) return true; const sA = (X - nC) * ux0 + (Y - yRing) * uy0; if (sA >= 0) return false; if (sA <= -hcU) return true;
-        const e = (sA + hcU) / hcU, c = (r[0] + r[1]) / 2, h = (r[1] - r[0]) / 2 * Math.sqrt(Math.max(0, 1 - e * e)); return Math.abs(X - c) <= h; };
-      const yS = uShape ? Y0 : yChin, yA = Math.max(0, yS - Rb), flt = new Uint8Array(cw * ch), inM = new Float32Array(cw * ch), aa = new Float32Array(cw * ch);
-      for (let Y = 0; Y < ch; Y++) {
-        const r = rows[Y], bd = bounds[Y]; if (!r || !bd) continue; const f = Math.max(0, Math.floor(r[0])), l = Math.min(cw - 1, Math.ceil(r[1]));
-        const pxF = turnedF, pxU = Y < yChin, yBeard = yChin + fhi * .1 / k, yRim = yChin + fhi * .06 / k, ex0 = exr[Y]; let keep = null;   // barba só dentro da faixa do pescoço; roupa escura na frente fica de fora
-        if (pxF) { keep = new Uint8Array(l - f + 1); let last = -1; const gapF = Math.max(3, Math.round(uShape ? (l - f) * (pxU ? .25 : .45) : pxU ? fhi * .012 / k : (l - f) * .35));   // perfil: sombra e gola no meio da linha não viram mancha preta   // Caio 03/12/2026: no 45° a sombra e a gola dentro do U viravam manchas pretas; buraco no meio da linha do pescoço é fechado   // brinco e fio de cabelo entre pele: ficam
-          for (let X = f; X <= l; X++) { const i = (Y * cw + X) * 4; const pastNape = Y > yN && (back > 0 ? X > xNape : X < xNape); if ((pxU && (hairPx(i) || inOv(X, Y))) || (!pxU && !pastNape && (Y < yRim ? isSkinD(X, Y) : isSkin(X, Y))) || (pastNape && hairPx(i) && !isSkin(X, Y) && rgb[i] + rgb[i + 1] + rgb[i + 2] < S0 * 1.05) || (!pastNape && ex0 && (back > 0 ? X > ex0[1] : X < ex0[0]) && hairPx(i)) || (Y < yBeard && ex0 && X >= ex0[0] && X <= ex0[1] && al[i + 3] >= 128 && rgb[i] + rgb[i + 1] + rgb[i + 2] < S0 * .35)) { if (last >= 0 && X - last <= gapF) for (let x = last + 1; x < X; x++) keep[x - f] = 1; keep[X - f] = 1; last = X; } } 
-          if (uShape && !pxU) { let bA = -1, bZ = -1, a = -1; for (let x = 0; x <= keep.length; x++) { const on = x < keep.length && keep[x]; if (on && a < 0) a = x; if (!on && a >= 0) { if (x - 1 - a > bZ - bA) { bA = a; bZ = x - 1; } a = -1; } }
-            for (let x = 0; x < keep.length; x++) keep[x] = x >= bA && x <= bZ ? 1 : 0; }   // Caio 03/12/2026: no 45° fica só o pescoço contínuo; pontinhos de pele na gola saem
-        }
-        for (let X = f; X <= l; X++) { if (keep && !keep[X - f]) { if (inU(X, Y, r)) flt[Y * cw + X] = 1; continue; } if (!inU(X, Y, r)) continue; const ed = Math.min(1, X - r[0] + .5, r[1] - X + .5); if (ed <= 0) continue; inM[Y * cw + X] = 1; aa[Y * cw + X] = ed; }
-      }
-      // degradê: média em caixa (duas passadas, horizontal e vertical) da forma, só da altura do queixo para baixo
-      const bl = new Float32Array(cw * ch), tmp = new Float32Array(cw * ch);
-      // fundo transparente e pano/roupão retirados contam como "dentro": contorno natural (queixo contra o fundo ou o roupão) não ganha
-      // degradê; só o corte do pescoço (laterais e base em U)
-      const inB = new Float32Array(cw * ch); for (let j = yA * cw; j < cw * ch; j++) inB[j] = inM[j] || flt[j] || al[j * 4 + 3] < 64 ? 1 : 0;
-      for (let pass = 0; pass < 2; pass++) { const src = pass ? bl : inB;
-        for (let Y = yA; Y < ch; Y++) { let acc = 0; const o = Y * cw; for (let X = -Rb; X < cw; X++) { if (X + Rb < cw) acc += src[o + X + Rb]; if (X - Rb - 1 >= 0) acc -= src[o + X - Rb - 1]; if (X >= 0) tmp[o + X] = acc / (2 * Rb + 1); } }
-        for (let X = 0; X < cw; X++) { let acc = 0; for (let Y = yA - Rb; Y < ch; Y++) { if (Y + Rb < ch && Y + Rb >= yA) acc += tmp[(Y + Rb) * cw + X]; if (Y - Rb - 1 >= yA) acc -= tmp[(Y - Rb - 1) * cw + X]; if (Y >= yA) bl[Y * cw + X] = acc / (2 * Rb + 1); } } }
-      for (let Y = 0; Y < ch; Y++) for (let X = 0; X < cw; X++) { const j = Y * cw + X; if (!inM[j]) continue; const i = j * 4;
-        let F = 1; if (Y >= yS && !inOv(X, Y)) { const t = Math.max(0, Math.min(1, (bl[j] - .5) * 2)), tY = Math.min(1, (Y - yS) / (uShape ? 2 * Rb : Rb)); F = 1 - (1 - t * t * (3 - 2 * t)) * tY; }
-        od[i] = od[i + 1] = od[i + 2] = 255; od[i + 3] = al[i + 3] * aa[j] * F; }
-      q.clearRect(0, 0, cw, ch); q.putImageData(out, 0, 0); skin = c;
-    } } } catch (e) { skin = null; }
-  const Z = [(F[0] + C[0]) / 2, (F[1] + C[1]) / 2], jaw = jaw0.map(q => { const dx = q[0] - Z[0], dy = q[1] - Z[1], l = Math.hypot(dx, dy) || 1; return [q[0] + dx / l * fhi * .025, q[1] + dy / l * fhi * .025]; });
-  const yCut = Math.min(jaw0[4][1], jaw0[16][1]);
-  const v = { C, G, gi, R, axis: [ax, ay], neckW, half, jaw, fhi, skin, sk, cutC: [C[0], Math.min(C[1], yCut)], cutG: [G[0], Math.min(G[1], yCut)] };
-  it._geo = { k: key, v }; return v;
+  const P = q => [q.x * it.w, q.y * it.h], jaw = p.oval.map(P), C = jaw[10], F = P(p.fore), noseX = p.pts[2].x * it.w;
+  const G = jaw[Math.abs(jaw[4][0] - noseX) > Math.abs(jaw[16][0] - noseX) ? 4 : 16], fhi = Math.hypot(C[0] - F[0], C[1] - F[1]) * 1.1;
+  const hl = Math.hypot(C[0] - F[0], C[1] - F[1]) || 1; let ax = (C[0] - F[0]) / hl * .5, ay = (C[1] - F[1]) / hl * .5 + .5; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+  const M = [(C[0] + G[0]) / 2, (C[1] + G[1]) / 2], t = Math.max(fhi * .05, (C[1] + Math.max(.12, man == null ? .18 : man) * fhi - M[1]) / Math.max(.3, ay));
+  const half = Math.abs((G[0] - C[0]) * -ay + (G[1] - C[1]) * ax) / 2 || fhi * .2, colo = coloDe(it), R = [M[0] + ax * t, M[1] + ay * t];
+  if (colo) R[0] = (colo.l + colo.r) / 2 * it.w;
+  return { C, R, axis: [ax, ay], neckW: colo ? Math.max(fhi * .3, Math.min(fhi * .75, (colo.r - colo.l) * it.w)) : half * 1.4, half, fhi };
 }
 // Caio 03/12/2026 (Helena, cabelo comprido): o cabelo que sai pela borda da foto deixava uma reta vertical na montagem;
 // em todas as montagens (Clássica desde a v82) as bordas laterais e de cima da foto somem em degradê.
@@ -1072,170 +857,46 @@ function cutSuave(it) {
   if (it._cs && it._cs.v !== c) it._cs.v.width = 0;
   it._cs = { c: it.cut, n: it._cutVer, v: c }; return c;
 }
-function neckOf(it) {
-  if (it._neck && it._neck.c === it.cut && it._neck.n === it._cutVer) return it._neck.v;
-  let v = null; const face = faceOf(it), pts = it.pyr && it.pyr.pts;
-  try { if (face && pts && it.src && it.cut) {
-    const w0 = Math.min(360, it.w), k = it.w / w0, h0 = Math.max(2, Math.round(it.h / k));
-    const c = document.createElement('canvas'); c.width = w0; c.height = h0; const q = c.getContext('2d', { willReadFrequently: true });
-    q.drawImage(it.src, 0, 0, w0, h0); const rgb = q.getImageData(0, 0, w0, h0).data; q.clearRect(0, 0, w0, h0); q.drawImage(it.cut, 0, 0, w0, h0); const al = q.getImageData(0, 0, w0, h0).data;
-    const nose = [pts[2].x * w0, pts[2].y * h0], lip = [pts[3].x * w0, pts[3].y * h0], ex = (pts[0].x + pts[1].x) / 2 * w0, ey = (pts[0].y + pts[1].y) / 2 * h0;
-    const chin = [face.chin[0] * w0, face.chin[1] * h0], fh = Math.max(20, Math.abs(face.chin[1] - face.top[1]) * h0);
-    let sr = 0, sg = 0, sb = 0, n = 0;
-    const take = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w0 || y >= h0) return; const i = (y * w0 + x) * 4; if (al[i + 3] < 200) return; sr += rgb[i]; sg += rgb[i + 1]; sb += rgb[i + 2]; n++; };
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) { take(lip[0] + dx, (lip[1] + chin[1]) / 2 + dy); take((ex + nose[0]) / 2 + dx, (ey + lip[1]) / 2 + dy); }
-    if (n > 12) {
-      const R = sr / n, G = sg / n, B = sb / n, S = R + G + B, cr = R / S, cg = G / S;
-      const skin = (x, y) => { if (x < 0 || x >= w0 || y < 0 || y >= h0) return false; const i = (y * w0 + x) * 4; if (al[i + 3] < 128) return false; const r = rgb[i], g = rgb[i + 1], b = rgb[i + 2], t = r + g + b + 1; return Math.abs(r / t - cr) < .05 && Math.abs(g / t - cg) < .04 && t > S * .3 && t < S * 1.7; };
-      const dir = Math.sign(ex - nose[0]) || 0; let cx = chin[0] + dir * fh * .12; const rows = [];
-      // Caio 14/11 11:37: barba não é cor de pele; antes a linha da barba parava o pescoço e o corte saía em blocos.
-      const inside = (x, y) => x >= 0 && x < w0 && y >= 0 && y < h0 && al[(y * w0 + x) * 4 + 3] >= 128;
-      for (let y = Math.round(chin[1] + fh * .02); y < Math.min(h0 - 1, chin[1] + fh * 1.3); y++) {
-        let x = Math.round(cx);
-        if (!inside(x, y)) { let f = -1; for (let r = 1; r < fh * .2; r++) { if (inside(x + r, y)) { f = x + r; break; } if (inside(x - r, y)) { f = x - r; break; } } if (f < 0) break; x = f; }
-        let sl = x, sr = x; while (inside(sl - 1, y)) sl--; while (inside(sr + 1, y)) sr++;
-        let f = -1, g = -1; for (let X = sl; X <= sr; X++) if (skin(X, y)) { if (f < 0) f = X; g = X; }
-        const useSkin = f >= 0 && g - f >= (sr - sl) * .25;
-        const l = useSkin ? f : sl, r = useSkin ? g : sr;
-        rows.push([y, l, r]); cx = (l + r) / 2;
-      }
-      if (rows.length > fh * .12) {
-        const win = rows.filter(r => r[0] < chin[1] + fh * .5); let mi = 0; win.forEach((r, i) => { if (r[2] - r[1] < win[mi][2] - win[mi][1]) mi = i; });
-        // do queixo até o ponto mais estreito o contorno só afina: gola e ombro não abrem abas dos lados
-        for (let i = 1; i <= mi; i++) { const pw = rows[i - 1][2] - rows[i - 1][1], w = rows[i][2] - rows[i][1]; if (w > pw) { const m = (rows[i][1] + rows[i][2]) / 2; rows[i] = [rows[i][0], m - pw / 2, m + pw / 2]; } }
-        const wmin = Math.max(3, rows[mi][2] - rows[mi][1]); let end = mi;
-        // Caio 08/11 02:41: no antes a pele do colo continuava e o corte descia até o peito; no depois as bordas pulavam.
-        // Agora o pescoço tem limite de comprimento (até 0,4 rosto abaixo do queixo), só pode alargar 20% e as bordas
-        // são suavizadas (média móvel e nunca voltando para dentro de repente).
-        for (let i = mi + 1; i < rows.length; i++) {
-          const [y, l, r] = rows[i], w = r - l, [, pl, pr] = rows[i - 1];
-          if (y > chin[1] + fh * .3 || w > wmin * 1.2 || w < wmin * .75 || Math.abs(l - pl) > fh * .03 || Math.abs(r - pr) > fh * .03) break;
-          end = i;
-        }
-        const raw = rows.slice(0, end + 1), sm = (j, c) => { let a = 0, n2 = 0; for (let t = Math.max(0, j - 4); t <= Math.min(raw.length - 1, j + 4); t++) { a += raw[t][c]; n2++; } return a / n2; };
-        const use = raw.map((r, j) => [r[0], Math.round(sm(j, 1)), Math.round(sm(j, 2))]), last = use[use.length - 1];
-        if (last[0] - use[0][0] > fh * .08) v = { left: use.map(r => [r[1] * k, r[0] * k]), right: use.map(r => [(r[2] + 1) * k, r[0] * k]), top: use[0][0] * k, cut: last[0] * k, a: [last[1] * k, last[0] * k], b: [(last[2] + 1) * k, last[0] * k],
-          c0: [(use[0][1] + use[0][2] + 1) / 2 * k, use[0][0] * k], c1: [(last[1] + last[2] + 1) / 2 * k, last[0] * k] };   // eixo do pescoço (centro de cima → centro de baixo)
-      }
-    }
-  } } catch (e) { console.warn('pescoço', e); }
-  it._neck = { c: it.cut, n: it._cutVer, v }; return v;
-}
-// Caio 24/12/2026 20:13: fim do corte em V. O pescoço segue o contorno que a foto tem e some na penumbra
-// perto da base, em arco largo. Nada converge para o centro, e o que ele restaurou no pincel sempre vale.
-// "alt" é a altura do fim do pescoço em rostos abaixo do queixo. O ajuste manual manda sobre o automático.
-const PESCOCO_ALT=.32;
-function neckEnvelope(it,side) {
-  const face=faceOf(it);
-  if(!face) return null;
-  const man=opts.neckCut?.[side]??null;
-  const geo=neckGeo(it,man), n=neckOf(it);
-  const [cx,cy]=geo?.C || [face.chin[0]*it.w,face.chin[1]*it.h];
-  const h=geo?.fhi || Math.abs(face.chin[1]-face.top[1])*it.h;
-  if(!(h>0))return null;
-  const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const ex=face.top[0]*it.w, turn=ex-face.nose[0]*it.w, atras=Math.abs(turn)>.06*h?Math.sign(turn):0;
-  const rawX=geo?.R[0]??n?.c1[0]??(ex+turn*.62), behind=atras?ex+turn*.82:rawX;
-  const x=limit(rawX*.42+behind*.58,cx-.32*h,cx+.32*h);
-  // Meia largura real do pescoço. De lado, a nuca recebe um pouco mais que a garganta.
-  const half=limit((n ? n.b[0]-n.a[0] : geo?.neckW??.51*h)*.5,.21*h,.29*h);
-  const giro=atras?Math.min(1,Math.abs(turn)/(.17*h)):0, lado=s=>Math.max(.13*h,half+(atras===s?.17*h:atras?-.13*h:0)*giro);
-  const l=lado(-1), r=lado(1);
-  return {x,cx,cy,h,l,r,atras,perfil:limit((Math.abs(turn)/h-.22)/.05,0,1),tip:cy+h*limit(man??PESCOCO_ALT,.06,.8)};
-}
-const bustCache=new Map();
-// d: distância ao eixo, y: abaixo do queixo, borda: meia largura real daquele lado. Tudo em rostos.
-function pescocoNatural(d,y,borda,alt){
-  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-  const u=Math.min(1.4,d/borda), fim=alt*(1-.06*u*u);
-  return smooth((borda+.12-d)/.14)*smooth((fim-y)/(alt*.62));
-}
-// Onde há tecido abaixo do queixo (cor longe da pele do próprio rosto). Mapa pequeno e borrado: não abre furo na pele
-// em sombra nem deixa borda de pixel. Devolve a leitura de 0 (pele) a 1 (tecido) em coordenadas de 0 a 1 da foto.
-function tecidoDe(it){
-  if(it._tec && it._tec.c===it.cut && it._tec.n===it._cutVer)return it._tec.v;
-  let v=null; const p=it.pyr?.pts, face=faceOf(it);
-  try{ if(p?.length>=4 && face && it.src){
-    const w=Math.min(240,it.w),h=Math.max(2,Math.round(it.h*w/it.w)),c=mkCanvas(w,h),q=c.getContext('2d',{willReadFrequently:true});
-    q.drawImage(it.src,0,0,w,h);const d=q.getImageData(0,0,w,h).data;
-    let R=0,G=0,B=0;const at=(x,y)=>{for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const i=4*((Math.max(0,Math.min(h-1,Math.round(y*h)+b)))*w+Math.max(0,Math.min(w-1,Math.round(x*w)+a)));R+=d[i];G+=d[i+1];B+=d[i+2]}};
-    at((p[3].x+face.chin[0])/2,(p[3].y+face.chin[1])/2);at((p[0].x+p[3].x)/2,(p[0].y+p[3].y)/2);at((p[1].x+p[3].x)/2,(p[1].y+p[3].y)/2);
-    const S=R+G+B+1,cr=R/S,cg=G/S,sombra=S/75*.42,m=q.createImageData(w,h);
-    for(let i=0;i<d.length;i+=4){const t=d[i]+d[i+1]+d[i+2]+1,e=Math.max(Math.abs(d[i]/t-cr)/.075,Math.abs(d[i+1]/t-cg)/.05);
-      m.data[i+3]=t<sombra?0:Math.max(0,Math.min(1,(e-.8)/.5))*255;}
-    q.putImageData(m,0,0);const o=mkCanvas(w,h),oq=o.getContext('2d',{willReadFrequently:true});oq.filter='blur('+(w*.012).toFixed(1)+'px)';oq.drawImage(c,0,0);
-    const a=oq.getImageData(0,0,w,h).data,f=new Float32Array(w*h);for(let i=0;i<f.length;i++)f[i]=a[4*i+3]/255;
-    freeCanvas(c);freeCanvas(o);v={w,h,f};
-  }}catch(e){console.warn('tecido',e)}
-  it._tec={c:it.cut,n:it._cutVer,v};return v;
-}
-// Preserve a mandíbula até o contorno real. Calcule cabelo e pescoço em separado.
-function cervicalMatte(canvas,it,v){
-  const w=canvas.width,h=canvas.height,k=w/it.w,fh=k*v.h;
-  const y0=Math.max(0,Math.floor(k*v.cy-.29*fh));
-  if(y0>=h || fh<2)return;
-  const q=canvas.getContext('2d'),im=q.getImageData(0,y0,w,h-y0),p=im.data;
-  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-  const oval=it.pyr?.oval, jaw=new Float32Array(w).fill(-.25);
-  if(oval)for(let j=1;j<oval.length;j++){
-    const a=oval[j-1],b=oval[j],x0=a.x*w,x1=b.x*w;
-    for(let x=Math.max(0,Math.ceil(Math.min(x0,x1)));x<=Math.min(w-1,Math.max(x0,x1));x++){
-      const y=(a.y+(b.y-a.y)*(x-x0)/(x1-x0||1))*it.h;
-      jaw[x]=Math.max(jaw[x],(y-v.cy)/v.h);
-    }
+const bustCache = new Map();
+// Quanto da pessoa aparece abaixo do queixo. Roupa sai, cabelo fica inteiro até sumir, o pescoço termina em degradê.
+function vistaDe(it, side) {
+  const face = faceOf(it); if (!face || !it.src) return null;
+  const alt = opts.neckCut?.[side] ?? PESCOCO_ALT, k = Math.min(1, 860 / Math.max(it.w, it.h)), w = Math.max(2, Math.round(it.w * k)), h = Math.max(2, Math.round(it.h * k));
+  if (!it.partes) return null;
+  if (!it._amp || it._amp.p !== it.partes) {
+    const c = mkCanvas(w, h), q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(it.src, 0, 0, w, h); const d = q.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+    for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * .3 + d[4 * i + 1] * .59 + d[4 * i + 2] * .11) / 255; freeCanvas(c);
+    it._amp = { p: it.partes, v: PrismaPartes.amplia(it.partes, g, w, h) };
   }
-  const tec=tecidoDe(it), pano=(X,Y)=>{ if(!tec)return 0; const a=Math.max(0,Math.min(tec.w-1.001,X*tec.w-.5)),b=Math.max(0,Math.min(tec.h-1.001,Y*tec.h-.5)),i=a|0,j=b|0,u=a-i,w0=b-j,f=tec.f,o=j*tec.w+i;return (f[o]*(1-u)+f[o+1]*u)*(1-w0)+(f[o+tec.w]*(1-u)+f[o+tec.w+1]*u)*w0; };
-  const alt=(v.tip-v.cy)/v.h, bE=v.l/v.h, bD=v.r/v.h;
-  // Uma mecha deve continuar desde a cabeça. Não reabrir a máscara
-  // quando a coluna passa por fundo, ombro ou tecido da roupa.
-  const strandRun=new Float32Array(w).fill(1);
-  for(let row=0;row<im.height;row++){
-    const y=(row+y0-v.cy*k)/fh;
-    for(let x=0;x<w;x++){
-      const i=4*(row*w+x);
-      if(!p[i+3]){if(y>-.095)strandRun[x]=0;continue;}
-      const dx=Math.abs(x-v.x*k)/fh, half=x<v.x*k?bE:bD, u=Math.abs(x-v.cx*k)/fh;
-      const chin=oval?jaw[x]:-.15*smooth((u-.1)/.33);
-      const head=smooth((chin+.03-y)/.048);
-      if(head>=1){if(y>-.095)strandRun[x]=0;continue;}
-      const roupa=y>.10?smooth(pano(x/w,(row+y0)/h)*2.4)*smooth((y-.10)/.08):0;
-      const neck=pescocoNatural(dx,y,half,alt)*(1-roupa);
-      // Rosto virado: na frente do pescoço vem a ponta do queixo inteira. A malha não chega ao perfil e cortava um degrau nele.
-      const av=(v.cx-x/k)*v.atras/v.h;
-      const queixo=v.atras && av>-.3 ? smooth((.045+.13*v.perfil-y)/(.05+.05*v.perfil))*smooth((.34-av)/.06)*(1-smooth(pano(x/w,(row+y0)/h)*2.4)) : 0;
-      const rear=(x/k-v.cx)*(v.x-v.cx)>0 && Math.abs(v.x-v.cx)>.08*v.h;
-      const bridge=rear?smooth((.024-y)/.124)*smooth((half+.12-dx)/.16):0;
-      // Fios escuros ou neutros podem descer além da pele. Dissolver antes da roupa.
-      const r=p[i],g=p[i+1],b=p[i+2],l=(r+2*g+b)/4;
-      const strand=smooth((160-l)/80)*(1-smooth((r-g-5)/14));
-      if(y>-.095)strandRun[x]=Math.max(0,strandRun[x]-(1-strand)*10/fh);
-      const connection=smooth(strandRun[x]*2.5)*smooth((.62-dx)/.14);
-      const upper=smooth((-.05-y)/.225);
-      const hair=smooth((Math.max(.225,alt+.02)-y)/.2)*strand*connection*smooth((dx-half+.055)/.09);
-      const soft=smooth((-.018-y)/.16)*smooth((.60-dx)/.15);
-      p[i+3]*=Math.max(head,neck,hair,soft,upper,bridge,queixo);
-    }
-  }
-  q.putImageData(im,0,y0);
+  const m = PrismaPartes.mascara(it._amp.v, w, h, face, coloDe(it), alt), c = mkCanvas(w, h), q = c.getContext('2d'), im = q.createImageData(w, h);
+  for (let i = 0; i < m.length; i++) im.data[4 * i + 3] = m[i]; q.putImageData(im, 0, 0);
+  const f = PrismaPartes.miolo(it._amp.v, w, h), z = mkCanvas(w, h), zq = z.getContext('2d'); for (let i = 0; i < f.length; i++) im.data[4 * i + 3] = f[i]; zq.putImageData(im, 0, 0); c._miolo = z; return c;
 }
-function bustSource(it,side) {
-  const src=fastDraw?it.cut:cutSuave(it);
-  const v=neckEnvelope(it,side);
-  if(!v)return src;
-  const key=[it._cutVer,...Object.values(v)].join('|');
-  const cached=bustCache.get(side);
-  if(cached?.src===src && cached.key===key && cached.oval===it.pyr?.oval)return cached.canvas;
-  const k=Math.min(1,1920/Math.max(it.w,it.h));
-  const canvas=mkCanvas(Math.round(it.w*k),Math.round(it.h*k));
-  canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);
-  cervicalMatte(canvas,it,v);
+function bustSource(it, side) {
+  const src = fastDraw ? it.cut : cutSuave(it), face = faceOf(it); if (!face) return src;
+  const alt = opts.neckCut?.[side] ?? PESCOCO_ALT, key = [it._cutVer, alt, it.partes ? 1 : 0, fastDraw ? 1 : 0, face.chin, face.top].join('|'), guardado = bustCache.get(side);
+  if (guardado?.src === src && guardado.partes === it.partes && guardado.key === key) return guardado.canvas;
+  const k = Math.min(1, 1920 / Math.max(it.w, it.h)), canvas = mkCanvas(Math.round(it.w * k), Math.round(it.h * k)), g = canvas.getContext('2d');
+  g.drawImage(src, 0, 0, canvas.width, canvas.height);
+  const v = vistaDe(it, side); g.imageSmoothingQuality = 'high';
+  if (v?._miolo && !(it.minus && it.edited)) {   // só por baixo e só no miolo; se Caio apagou algo com o pincel, o apagado fica
+    const t = mkCanvas(canvas.width, canvas.height), q = t.getContext('2d'); q.drawImage(it.src, 0, 0, t.width, t.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(v._miolo, 0, 0, t.width, t.height);
+    g.globalCompositeOperation = 'destination-over'; g.drawImage(t, 0, 0); freeCanvas(t); freeCanvas(v._miolo);
+  }
+  g.globalCompositeOperation = 'destination-in';
+  if (v) { g.drawImage(v, 0, 0, canvas.width, canvas.height); freeCanvas(v); }
+  else {   // a leitura das partes ainda não chegou: só um degradê reto e largo, sem inventar contorno
+    const cy = face.chin[1] * canvas.height, fh = Math.abs(face.chin[1] - face.top[1]) * canvas.height, d = g.createLinearGradient(0, cy, 0, cy + fh * alt);
+    d.addColorStop(0, '#000'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  g.globalCompositeOperation = 'source-over';
   // O pincel Restaurar manda sobre a máscara automática.
-  if(it.plus && it.edited){
-    const t=mkCanvas(canvas.width,canvas.height),q=t.getContext('2d');
-    q.drawImage(src,0,0,t.width,t.height);q.globalCompositeOperation='destination-in';q.drawImage(it.plus,0,0,t.width,t.height);
-    canvas.getContext('2d').drawImage(t,0,0);freeCanvas(t);
+  if (it.plus && it.edited) {
+    const t = mkCanvas(canvas.width, canvas.height), q = t.getContext('2d');
+    q.drawImage(src, 0, 0, t.width, t.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(it.plus, 0, 0, t.width, t.height);
+    g.drawImage(t, 0, 0); freeCanvas(t);
   }
-  bustCache.set(side,{src,key,canvas,oval:it.pyr?.oval});return canvas;
+  bustCache.set(side, { src, key, canvas, partes: it.partes }); return canvas;
 }
 function shapeOf(it) {
   if (it._shape && it._shape.c === it.cut && it._shape.n === it._cutVer) return it._shape;
@@ -1586,20 +1247,9 @@ function drawDisplay(g) {
       neckX = chinX + dir * fh * .13; }
     else { fh = sh.faceH * k0; chinY = nk.y - fh * .2; chinX = nk.x; neckX = nk.x; }
     let cut = chinY + fh * .16, fadeEnd = cut + fh * .1, ringX = neckX, ringW = null, axis = [0, 1];
-    let nkp = neckOf(item);
-    if(nkp && face && nkp.cut < (face.chin[1]+.045*(face.chin[1]-face.top[1]))*item.h) nkp=null;
     // Caio 08/11 02:44: a detecção não sabe onde o pescoço vira colo/busto; arrastar o anel sobe ou desce o corte
     const man = opts.neckCut?.[side] == null ? null : Math.max(.06, opts.neckCut[side]);   // o anel nunca sobe para dentro do rosto
-    if (man != null && face) { const cy0 = face.chin[1] * item.h, fhi = Math.abs(face.chin[1] - face.top[1]) * item.h, yc = cy0 + man * fhi;
-      if (nkp) { const keep = nkp.left.map((pt, j) => j).filter(j => nkp.left[j][1] <= yc); let L2 = keep.map(j => nkp.left[j]), R2 = keep.map(j => nkp.right[j]);
-        if (!L2.length) { L2 = [nkp.left[0]]; R2 = [nkp.right[0]]; }
-        const ll = L2[L2.length - 1], rr = R2[R2.length - 1]; if (ll[1] < yc) { L2.push([ll[0], yc]); R2.push([rr[0], yc]); }
-        const a2 = L2[L2.length - 1], b2 = R2[R2.length - 1]; nkp = { ...nkp, left: L2, right: R2, a: a2, b: b2, cut: yc, c1: [(a2[0] + b2[0]) / 2, yc] }; } }
-    if (nkp) { const A = m0.transformPoint({ x: nkp.a[0], y: nkp.a[1] }), Bp = m0.transformPoint({ x: nkp.b[0], y: nkp.b[1] });
-      const C0 = m0.transformPoint({ x: nkp.c0[0], y: nkp.c0[1] }), C1 = m0.transformPoint({ x: nkp.c1[0], y: nkp.c1[1] });
-      let ux = C1.x - C0.x, uy = C1.y - C0.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul; if (uy < .5) { uy = .5; ux = Math.sign(ux) * Math.sqrt(.75); }
-      const dip = Math.hypot(Bp.x - A.x, Bp.y - A.y) * .22; cut = Math.min(A.y, Bp.y); fadeEnd = Math.max(A.y, Bp.y) + dip * uy; ringX = (A.x + Bp.x) / 2 + dip * ux * .5; ringW = Math.hypot(Bp.x - A.x, Bp.y - A.y); axis = [ux, uy]; }
-    else if (man != null) { cut = chinY + man * fh; fadeEnd = cut + fh * .1; }
+    if (man != null) { cut = chinY + man * fh; fadeEnd = cut + fh * .1; }
     const sink = 65 * rise;   // na entrada, tudo desce junto com a cabeça
     const geo = face ? neckGeo(item, man) : null;   // Caio 14/11: o mesmo corte de pescoço (contorno, sem blocos) nos três modos
     if (face && item.prev && !(item.pyr && item.pyr.oval) && !item._ovalTry) {   /* Caio 17/11 04:30: também na Galeria e no Detalhe (sem o contorno não há corte de pescoço) */   // fotos antigas: busca o contorno da mandíbula uma vez
@@ -1608,8 +1258,8 @@ function drawDisplay(g) {
       // o anel não se mexe; a cabeça começa toda abaixo dele e sobe até o lugar
       const topY = m0.transformPoint({ x: sh.neckX, y: sh.top }).y; m = new DOMMatrix().translate(0, (spectral ? Math.max(0, Rm.y - topY) + fh * .1 : fh * .3) * rise).multiply(m0);   /* Caio 03/12 04:13: na Galeria os rostos também saem de dentro de um círculo */   /* Galeria e Detalhe não têm anel: sobe pouco e aparece em fade, sem linha reta */
       const al = Math.hypot(Am.x - Rm.x, Am.y - Rm.y) || 1;
-      return { item, side, face, sh, cx, m, m0, k0, nkp: null, geo, neck: Rm.y, cut: Cm.y, ringY: Rm.y, neckX: Rm.x, ringW: geo.neckW * sc * 1.35, neckHalf: geo.neckW * sc / 2, axis: [(Am.x - Rm.x) / al, (Am.y - Rm.y) / al], faceH: fh, chinY: chinY + sink, chin0: chinY, facingRight }; }
-    return { item, side, face, sh, cx, m, m0, k0, nkp, neck: fadeEnd + sink, cut: cut + sink, ringY: nkp ? (cut + fadeEnd) / 2 : cut + fh * .03, neckX: ringX - 18 * rise, ringW, axis, faceH: fh, chinY: chinY + sink, facingRight };
+      return { item, side, face, sh, cx, m, m0, k0, geo, neck: Rm.y, cut: Cm.y, ringY: Rm.y, neckX: Rm.x, ringW: geo.neckW * sc * 1.35, neckHalf: geo.neckW * sc / 2, axis: [(Am.x - Rm.x) / al, (Am.y - Rm.y) / al], faceH: fh, chinY: chinY + sink, chin0: chinY, facingRight }; }
+    return { item, side, face, sh, cx, m, m0, k0, neck: fadeEnd + sink, cut: cut + sink, ringY: cut + fh * .03, neckX: ringX - 18 * rise, ringW, axis, faceH: fh, chinY: chinY + sink, facingRight };
   });
   if (!gallery && t < 1) L.forEach((o, i) => { const f = o.face, it = o.item, c = f ? o.m.transformPoint({ x: (f.top[0] + f.chin[0]) / 2 * it.w, y: (f.top[1] + f.chin[1]) / 2 * it.h }) : o.m.transformPoint({ x: o.sh.neckX, y: o.sh.neckY });
     o.m = new DOMMatrix().translate(c.x, c.y).rotate(headRot(i)).scale(headScale).translate(-c.x, -c.y).multiply(o.m); });
@@ -1850,21 +1500,33 @@ function resetModel(error) {
   for (const pending of wwait.values()) pending.rej(error);
   wwait.clear();
 }
+function ligaWorker() {
+  if (worker) return worker;
+  worker = new Worker('aiw.js');
+  worker.onmessage = e => { const d = e.data;
+    if (d.type === 'prog') setStatus('Preparando recorte ' + Math.round(d.p * 100) + '%', true);
+    else if (d.type === 'ready') { session = true; sessionOk?.(true); }
+    else if (d.type === 'out' || d.type === 'err') { const w = wwait.get(d.id);
+      if (w) { wwait.delete(d.id); d.type === 'out' ? w.res(d.data) : w.rej(new Error(d.msg)); } else if (d.type === 'err') sessionNo?.(new Error(d.msg)); } };
+  worker.onerror = () => { const error = new Error('O processamento do recorte foi interrompido. Toque em Tentar recorte novamente.'), no = sessionNo; resetModel(error); no?.(error); };
+  return worker;
+}
+let sessionOk = null, sessionNo = null;
+// cabelo, rosto, pele do corpo e roupa. Uma leitura por foto, em menos de um segundo.
+function lerPartes(it) {
+  if (it.partes || it._lendo || !it.src || !it.src.width) return it._lendo || Promise.resolve();
+  it._lendo = (async () => {
+    const n = PrismaPartes.N, q = PrismaPartes.quadro(it.w, it.h), c = mkCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); g.drawImage(it.src, q.x * n, q.y * n, q.w * n, q.h * n); const px = g.getImageData(0, 0, n, n).data; freeCanvas(c);
+    const data = await new Promise((res, rej) => { const id = ++wseq; ligaWorker(); wwait.set(id, { res, rej }); worker.postMessage({ type: 'partes', id, px }); });
+    it.partes = data;
+  })();
+  return it._lendo.catch(e => { it._partesErro = (it._partesErro || 0) + 1; console.warn('partes', e); }).finally(() => { it._lendo = null; render(); });
+}
 function loadModel() {
   if (sessionP) return sessionP;
   sessionP = new Promise((res, rej) => {
-    try { worker = new Worker('aiw.js'); } catch (e) { rej(new Error('Não consegui iniciar o recorte.')); return; }
-    worker.onmessage = e => {
-      const d = e.data;
-      if (d.type === 'prog') setStatus('Preparando recorte ' + Math.round(d.p * 100) + '%', true);
-      else if (d.type === 'ready') { session = true; res(true); }
-      else if (d.type === 'out' || d.type === 'err') {
-        const w = wwait.get(d.id);
-        if (w) { wwait.delete(d.id); d.type === 'out' ? w.res(d.data) : w.rej(new Error(d.msg)); }
-        else if (d.type === 'err') rej(new Error(d.msg));
-      }
-    };
-    worker.onerror = () => { const error = new Error('O processamento do recorte foi interrompido. Toque em Tentar recorte novamente.'); resetModel(error); rej(error); };
+    sessionOk = res; sessionNo = rej; try { ligaWorker(); } catch (e) { rej(new Error('Não consegui iniciar o recorte.')); return; }
     setStatus('Preparando recorte…', true);
     worker.postMessage({ type: 'load', res: RES, size: MODEL_SIZE, chunks: CHUNKS });
   });
@@ -1991,7 +1653,7 @@ async function cutout(it) {
   it.cleanedRaw = cleanMask(u8);
   it.edge = 100;   // Caio 06/12/2026: borda sempre no máximo (imagem mais limpa, sem aura); a barra saiu
   it.meta = analyse(it.cleanedRaw || it.raw, it.w, it.h);
-  if (isSelected(it)) { if (it.src !== src) freeCanvas(it.src); it.src = src; buildBase(it); await restorePaint(it); composeCut(it); }
+  if (isSelected(it)) { if (it.src !== src) freeCanvas(it.src); it.src = src; buildBase(it); await restorePaint(it); composeCut(it); await lerPartes(it); }
   it.cutError = null;
   } finally { if (src !== it.src) freeCanvas(src); }
 }
@@ -2002,7 +1664,7 @@ function cleanMask(m) { return MaskRefinement.cleanMask(m, RES); }
 function isSelected(it) { return items.A[sel.A] === it || items.D[sel.D] === it; }
 function freeCanvas(c) { if (c) { c.width = c.height = 0; } }
 function release(it) {
-  ['src', 'cut', 'base', 'fin', 'dsrc', 'rc', '_plusSrc'].forEach(k => { freeCanvas(it[k]); it[k] = null; }); if (it._rcMask) { freeCanvas(it._rcMask.c); freeCanvas(it._rcMask.b); freeCanvas(it._rcMask.core); } it._rcMask = null; freeCanvas(it._hwLayer); freeCanvas(it._hwMask); freeCanvas(it._hwErase); it._hwLayer = it._hwMask = it._hwErase = null;
+  ['src', 'cut', 'base', 'fin', 'dsrc', 'rc', '_plusSrc'].forEach(k => { freeCanvas(it[k]); it[k] = null; }); it._amp = null; if (it._rcMask) { freeCanvas(it._rcMask.c); freeCanvas(it._rcMask.b); freeCanvas(it._rcMask.core); } it._rcMask = null; freeCanvas(it._hwLayer); freeCanvas(it._hwMask); freeCanvas(it._hwErase); it._hwLayer = it._hwMask = it._hwErase = null;
   if (!it.edited) { freeCanvas(it.plus); freeCanvas(it.minus); it.plus = it.minus = null; }
 }
 async function ensureLive(it) {
@@ -2010,6 +1672,7 @@ async function ensureLive(it) {
   it._live = (async () => {
     if (!it.src) it.src = await itemCanvas(it);
     if (it.raw && (!it.cut || !it.fin)) { it.cut = null; buildBase(it); await restorePaint(it); composeCut(it); }
+    if (it.raw && !it.partes && (it._partesErro || 0) < 3) await lerPartes(it);
   })();
   try { await it._live; } catch (e) { console.error(e); it._liveErr = (it._liveErr || 0) + 1; if (it._liveErr > 2) it.status = 'erro'; } finally { it._live = null; }
   render(); updateSave();
@@ -3193,8 +2856,8 @@ cv.addEventListener('pointerdown', e => {
       const now = Date.now();
       if (now - lupaTap < 320) { const l = { ...(opts.neckCut || {}) }; delete l[rh.side]; opts.neckCut = l; lupaTap = 0; render(); return; }   // dois toques no anel: corte automático de novo
       lupaTap = now; const it = items[rh.side][sel[rh.side]], f = it && faceOf(it);
-      let base = opts.neckCut?.[rh.side]; if (base == null && it.pyr && it.pyr.oval) base = PESCOCO_ALT; if (base == null && f) { const n = neckOf(it); base = n ? (n.cut / it.h - f.chin[1]) / Math.abs(f.chin[1] - f.top[1]) : .16; }
-      neckDrag = { side: rh.side, p, base: base ?? .16, fh: rh.fh }; g0 = null; return;
+      const base = opts.neckCut?.[rh.side] ?? PESCOCO_ALT;
+      neckDrag = { side: rh.side, p, base, fh: rh.fh }; g0 = null; return;
     }
     const r = lupaRects.find(r => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
     if (r) {
