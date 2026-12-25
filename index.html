@@ -1386,7 +1386,7 @@ function drawDisplay(g) {
     const center = [z.x / item.w, z.y / item.h], focus = o.m.transformPoint({ x: z.x, y: z.y });
     // Caio 06/12/2026 04:29: zoom de cada lupa (igual nas duas por padrão) e a imagem gira junto com a cabeça, mais o giro feito na lupa
     const zm = lupaZoomOf(o.side), cw = z.w / zm, ch = cw * h / w, rot = Math.atan2(o.m.b, o.m.a) + (opts.lupaR?.[o.side] || 0) * Math.PI / 180;
-    lupaRects[i] = { side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h, rot };
+    lupaRects[i] = { side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h, rot, cx: center[0], cy: center[1], giro: (opts.lupaR?.[o.side] || 0) * Math.PI / 180 };
     const end = { x: x + w / 2, y }; g.save(); g.strokeStyle = disco ? 'rgba(255,255,255,.75)' : tone.line; g.lineCap = 'round';
     // 1) quadrado no rosto: cresce com um quique leve e gira de 45° para 0°
     if (sqIn > 0) { const k = sm(sqIn), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); lensReveal(g,-sz/2,-sz/2,sz,sz,sqIn);g.stroke(); g.restore(); }
@@ -3055,13 +3055,15 @@ function entregarAnim(blob, mime, ext, nome) {
 // ---------- Feixe de luz (Caio 25/12/2026): a mesma luz aprovada no estudo, calculada no próprio aparelho por feixe.js ----------
 const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado' };
 const fxDia = it => { const s = it?.shot; return s ? s.captureDay || (Number.isFinite(s.capturedAt) ? localDay(s.capturedAt) : '') : ''; };
+// ponto, zoom e giro da lupa que está na montagem, para o Feixe mostrar a mesma pele
+const fxLupa = side => { const q = ['espectral', 'detalhe'].includes(opts.layout) && lupaRects.find(q => q && q.side === side); return q ? { x: q.cx, y: q.cy, s: q.iw / q.k, giro: q.giro } : null; };
 async function fxFoto(side) {
   const it = items[side][sel[side]]; if (!it?.cut || !it.src?.width) throw new Error('Espere o recorte das duas fotos terminar.');
   await lerPartes(it); if (!it.partes) throw new Error('Não consegui separar cabelo, pele e roupa nesta foto.');
   const p = await detectOn(it.src); if (!p?.lm) throw new Error('Não encontrei o rosto na foto do ' + (side === 'A' ? 'Antes' : 'Depois') + '.');
   const k = it.skin, mexeu = it.recolor || it.headwear || it.retouch?.length || it.blood?.m || (k && (k.t || k.w || k.s || k.l)); let src = it.src;
   if (mexeu) { src = mkCanvas(it.src.width, it.src.height); const g = src.getContext('2d'); g.drawImage(it.src, 0, 0); g.drawImage(it.cut, 0, 0, src.width, src.height); }   // tom, limpeza e touca feitos à mão entram na luz
-  return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null };
+  return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: fxLupa(side) };
 }
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
 function fxBotoes() {
@@ -3071,7 +3073,7 @@ function fxBotoes() {
 function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); $('fxTempo').value = Math.round(1000 * Fx.t / f.dura); }
 function fxToca() { cancelAnimationFrame(Fx.raf); if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
 async function fxAbrir() {
-  const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); cancelAnimationFrame(entryRaf); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
+  const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); cancelAnimationFrame(entryRaf); animT = 1; render(); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
   let fotos = null; try {
     fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return; } Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = !Fx.dias.some(Boolean);
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}

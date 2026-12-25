@@ -19,3 +19,13 @@ test('O módulo entra no pacote sem internet e na página, e o botão não troca
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');assert.match(fs.readFileSync(require.resolve('../sw.js'),'utf8'),/"feixe.js"/);assert.match(html,/<script src="feixe.js">/);for(const m of ['classico','espectral','galeria','detalhe','morph'])assert.match(html,new RegExp("'"+m+"'"));
  for(const id of ['feixeTop','feixeBottom','fxFoto','fxVideo'])assert.match(html,new RegExp('id="'+id+'"'));
 });
+test('Lado a lado: margens iguais, sem sobra de um lado só, e nenhuma cabeça cobre o rosto da outra',()=>{
+ const cab=(cx,larg)=>{const gw=120,gh=200,a=new Float32Array(gw*gh),f=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){if(((x-cx)/larg)**2+((y-90)/80)**2<1)a[y*gw+x]=1;if(((x-60)/28)**2+((y-100)/50)**2<1)f[y*gw+x]=1}return new F.Sil({gw,gh,kg:1,o:[60,70],sil:{a,f,c:a}},0)};
+ const A=cab(60,34),D=cab(48,46),c=F.enquadra('espectral',A,D);
+ const la=c.olho.A[0]-34*c.esc/90,rd=c.olho.D[0]+(48+46-60)*c.esc/90;assert.ok(Math.abs(la-(1080-rd))<24,la+' e '+(1080-rd));assert.ok(c.olho.D[0]-c.olho.A[0]>200);
+});
+test('O Feixe herda o ponto, o zoom e o giro da lupa escolhida na montagem',()=>{
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8'),i=html.indexOf('const fxLupa = '),cod=html.slice(i,html.indexOf('\n',i)).replace('const fxLupa =','return');
+ const f=(layout,rects)=>new Function('opts','lupaRects',cod)({layout},rects),q=[{side:'A',cx:.4,cy:.5,k:2,iw:1500,giro:.1}];
+ assert.deepEqual(f('espectral',q)('A'),{x:.4,y:.5,s:750,giro:.1});assert.ok(!f('espectral',q)('D'));assert.ok(!f('classico',q)('A'));
+});

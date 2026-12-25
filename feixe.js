@@ -111,6 +111,10 @@ async function cabeca(e,esp){
     else{   // a pele se dissolve para baixo, medindo a distância vertical até a roupa
       const di=new Float32Array(mw*mh);for(let x=0;x<mw;x++){let p=1e6;for(let y=mh-1;y>=0;y--){const i=y*mw+x;if(roupa[i]>.5)p=y;di[i]=Math.min(.6,(p-y)/lq)}}
       const d=gauss(di,mw,mh,.045*lq);for(let y=0;y<mh;y++){const bx=S((y-qy+.22*lq)/(.4*lq));if(bx>0)for(let x=0;x<mw;x++){const i=y*mw+x;vis[i]*=1-bx*(1-S((d[i]-.02)/.3))}}}}
+  // cabelo que a própria foto cortou (à esquerda ou em cima) se dissolve, em vez de acabar em linha reta
+  {const ca=pontos(e.cut,mw,mh,esp),fx0=Math.min(...lm.map(p=>p[0]))*km,fy0=Math.min(...lm.map(p=>p[1]))*km,beira=(n,alc,at,mul)=>{const t=new Float32Array(n);let s=0;for(let i=0;i<n;i++)if(at(i)>.35){t[i]=1;s++}if(s<n*.02||alc<4)return;const f=gauss(t,n,1,.12*lq).map(v=>Math.min(1,v*1.8));mul(f,alc)};
+    beira(mh,Math.min(.34*lq,.7*fx0),y=>ca[4*(y*mw+1)+3]/255*vis[y*mw+1],(f,q)=>{for(let y=0;y<mh;y++)if(f[y]>.01)for(let x=0;x<q*1.3&&x<mw;x++)vis[y*mw+x]*=1-f[y]*(1-S((x+q*.12*Math.sin(y/lq*5))/q))});
+    beira(mw,Math.min(.2*lq,.7*fy0),x=>ca[4*(mw+x)+3]/255*vis[mw+x],(f,q)=>{for(let y=0;y<q*1.3&&y<mh;y++)for(let x=0;x<mw;x++)vis[y*mw+x]*=1-f[x]*(1-S((y+q*.12*Math.sin(x/lq*5))/q))})}
   if(e.plus){const d=pontos(e.plus,mw,mh,esp);for(let i=0;i<vis.length;i++){vis[i]=Math.max(vis[i],d[4*i+3]/255)}}
   await respira();
   // recorte: a parede que aparece entre os cachos volta a ser fundo
@@ -176,9 +180,11 @@ function empilha(A,D,ol,emax){
     let d=D.a([ol.D[0],900],E),[L,R]=lados(d,900+E);const xd=ol.D[0]-CLR(R-1066,0,90)+CLR(14-L,0,60);d=D.a([xd,900],E);const b=lados(d)[3];let yd=Math.round(ya+E),dd=null;for(;yd<ya+E*2.4;yd+=8){dd=desce(d,Math.round((yd-900)/Q));if(!cruza(dd,f))break}
     if(b+yd-900<=1880)return {E,oa:[Math.round(xa),Math.round(ya)],od:[Math.round(xd),yd],a,d:dd}}
   return null}
-function ladeado(A,D,ol,emax,teto,chao){
-  for(let E=emax|0;E>180;E-=4){let y=ol.A[1];const [l,r,t,b]=lados(A.a([ol.A[0],y],E),y+E),[L,R,T,B]=lados(D.a([ol.D[0],y],E),y+E),dy=Math.max(0,teto-Math.min(t,T));y+=dy;if(Math.max(b,B)+dy>chao)continue;
-    const xa=ol.A[0]+(l<14?CLR(14-l,0,70):0),xd=ol.D[0]-CLR(R-1066,0,80),a=A.a([xa,y],E),d=D.a([xd,y],E);if(!cruza(d,A.f([xa,y],E))&&!cruza(a,D.f([xd,y],E)))return {E,oa:[Math.round(xa),Math.round(y)],od:[Math.round(xd),Math.round(y)],a,d}}
+function ladeado(A,D,ol,emax,teto,chao){   // lado a lado: margens iguais, as cabeças ocupam a largura e nenhuma cobre o rosto da outra
+  const M=26,VAO=64;
+  for(let E=emax|0;E>180;E-=4){let y=ol.A[1];const [l,r,t,b]=lados(A.a([540,y],E),y+E),[L,R,T,B]=lados(D.a([540,y],E),y+E);y+=Math.max(0,teto-Math.min(t,T));if(Math.max(b,B)+y-ol.A[1]>chao)continue;
+    let xa=540+M-l,xd=540+W-M-R;const sobra=(xd+L)-(xa+r)-VAO;if(sobra>0){xa+=sobra/2;xd-=sobra/2}
+    const a=A.a([xa,y],E),d=D.a([xd,y],E);if(xd>xa&&!cruza(d,A.f([xa,y],E))&&!cruza(a,D.f([xd,y],E)))return {E,oa:[Math.round(xa),Math.round(y)],od:[Math.round(xd),Math.round(y)],a,d}}
   return null}
 function enquadra(nome,A,D){
   const c={...BASE,...JSON.parse(JSON.stringify(CENAS[nome]))},P=c.perto;c.nome=nome;
@@ -293,8 +299,10 @@ class Filme{
     if(c.janelas){if(this.vista==='frente')c.janelas.pele=[280,425,266];if(this.esp)c.janelas.pele=c.janelas.pele.map(i=>({280:50,352:123,425:205,266:36})[i]);c.janelas.caixas.forEach((j,i)=>this.janela(j,i))}
     this.sombra();this.NU=1600;this.P=new Float32Array(this.NU*NV*3);this.T=new Float32Array(this.P.length);this.fim=2.5+c.mais;this.dv=null;
     this.t0=this.toque();this.dura=c.perto?6.4:5.2;this.parado={}}
-  janela(j,i){   // pedaço de pele tirado da foto original, no mesmo nível do rosto
-    const r=this.R[j.k],g=this.K[j.k].g,s=this.c.janelas.esc/r.l,P=this.c.janelas.pele.map(i=>r.lm[i]),px=P.reduce((q,v)=>q+v[0],0)/3,py=P.reduce((q,v)=>q+v[1],0)/3,src=this.fotos[j.k].src,cv=tela(j.w,j.h),x=cv.getContext('2d');x.imageSmoothingQuality='high';x.translate(j.w/2,j.h/2);x.rotate(g);x.scale(s,s);x.translate(-px,-py);if(this.esp){x.translate(r.w,0);x.scale(-1,1)}x.drawImage(src,0,0,r.w,r.h);
+  janela(j,i){   // pedaço de pele tirado da foto original, no mesmo nível do rosto; se a montagem tem lupa escolhida, vale o ponto dela
+    const r=this.R[j.k],L=this.fotos[j.k].lupa,P=this.c.janelas.pele.map(i=>r.lm[i]);let s=this.c.janelas.esc/r.l,g=this.K[j.k].g,px=P.reduce((q,v)=>q+v[0],0)/3,py=P.reduce((q,v)=>q+v[1],0)/3;
+    if(L){s=L.s/r.w;g+=(this.esp?-1:1)*L.giro;px=(this.esp?1-L.x:L.x)*r.w;py=L.y*r.h}
+    const mx=Math.min(r.w/2,j.w/2/s);px=CLR(px,mx,r.w-mx);j.pt=[px,py];const src=this.fotos[j.k].src,cv=tela(j.w,j.h),x=cv.getContext('2d');x.imageSmoothingQuality='high';x.translate(j.w/2,j.h/2);x.rotate(g);x.scale(s,s);x.translate(-px,-py);if(this.esp){x.translate(r.w,0);x.scale(-1,1)}x.drawImage(src,0,0,r.w,r.h);
     const G=this.gl.g;this.gl.textura('j'+i,G.SRGB8_ALPHA8,j.w,j.h,G.RGBA,G.UNSIGNED_BYTE,x.getImageData(0,0,j.w,j.h).data);solta(cv)}
   olho(k,q){const o=this.c.olho[k],p=this.c.perto;return p&&q>0?[o[0]*(1-q)+p.olho[k][0]*q,o[1]*(1-q)+p.olho[k][1]*q]:o}
   matriz(k,q=0){   // quadro para foto, em coluna, com a foto de 0 a 1
@@ -329,7 +337,7 @@ class Filme{
     const o=this.o2;o.setTransform(1,0,0,1,0,0);o.globalAlpha=1;if(this.esp)o.setTransform(-1,0,0,1,W,0);o.drawImage(gl.cv,0,0);this.escreve(t,qz);return this.out}
   escreve(t,qz){
     const c=this.c,o=this.o2,PX=c.perto,MO=c.morph,JN=c.janelas,a0=su(t,2.05+c.mais,2.45+c.mais),cor=v=>`rgba(238,238,238,${v})`;
-    if(JN)for(const j of JN.caixas){const k=su(t,JN.t0+j.d+.05,JN.t0+j.d+.5);if(k<=0)continue;const r=this.R[j.k],K=this.K[j.k],P=JN.pele.map(i=>r.lm[i]),x=(P.reduce((q,v)=>q+v[0],0)/3-r.o[0])*K.s,y=(P.reduce((q,v)=>q+v[1],0)/3-r.o[1])*K.s,X=c.olho[j.k][0]+Math.cos(K.g)*x-Math.sin(K.g)*y,Y=c.olho[j.k][1]+Math.sin(K.g)*x+Math.cos(K.g)*y;
+    if(JN)for(const j of JN.caixas){const k=su(t,JN.t0+j.d+.05,JN.t0+j.d+.5);if(k<=0)continue;const r=this.R[j.k],K=this.K[j.k],x=(j.pt[0]-r.o[0])*K.s,y=(j.pt[1]-r.o[1])*K.s,X=c.olho[j.k][0]+Math.cos(K.g)*x-Math.sin(K.g)*y,Y=c.olho[j.k][1]+Math.sin(K.g)*x+Math.cos(K.g)*y;
       o.strokeStyle=cor(.66*Math.min(1,2*k));o.lineWidth=1.4;o.strokeRect(X-13,Y-13,26,26);const L=[[X,Y+13],...(j.via||[[j.x+j.w*j.fx,j.y]])];let T=0;for(let i=1;i<L.length;i++)T+=dist(L[i],L[i-1]);T*=k;o.beginPath();o.moveTo(...L[0]);for(let i=1;i<L.length&&T>0;i++){const d=dist(L[i],L[i-1]),g=Math.min(d,T);T-=g;o.lineTo(L[i-1][0]+(L[i][0]-L[i-1][0])*g/d,L[i-1][1]+(L[i][1]-L[i-1][1])*g/d)}o.stroke()}
     o.setTransform(1,0,0,1,0,0);o.textBaseline='alphabetic';
     const esp=(s,x,y,e,dir)=>{let w=0;const m=[...s].map(q=>{const v=o.measureText(q).width+e;w+=v;return v});let X=dir?x-w+e:x;o.textAlign='left';[...s].forEach((q,i)=>{o.fillText(q,X,y);X+=m[i]})};
