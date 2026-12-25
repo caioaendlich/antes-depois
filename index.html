@@ -574,7 +574,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   <div class="feixePe">
     <input type="range" id="fxTempo" min="0" max="1000" value="0" aria-label="Momento da animação">
     <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button></div>
-    <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><button class="btn small" id="fxRepetir" type="button">↻ Repetir</button></div>
+    <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><label class="check" id="fxSeloL"><input type="checkbox" id="fxSelo" checked aria-label="Assinatura e título do protocolo"> @</label><button class="btn small" id="fxRepetir" type="button" aria-label="Repetir">↻</button></div>
     <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
   </div>
 </section>
@@ -3070,10 +3070,11 @@ async function fxFoto(side) {
   if (mexeu) { src = mkCanvas(it.src.width, it.src.height); const g = src.getContext('2d'); g.drawImage(it.src, 0, 0); g.drawImage(it.cut, 0, 0, src.width, src.height); }   // tom, limpeza e touca feitos à mão entram na luz
   return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: fxLupa(side) };
 }
+const fxSelo = () => $('fxSelo').checked ? [protoTitle(), opts.hand ? opts.handTxt.trim() : ''] : [];   // o mesmo título e @ da montagem
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
 function fxBotoes() {
   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
-  $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas'].forEach(id => { $(id).disabled = !pronto; });
+  $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo'].forEach(id => { $(id).disabled = !pronto; });
 }
 function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); $('fxTempo').value = Math.round(1000 * Fx.t / f.dura); }
 function fxToca() { cancelAnimationFrame(Fx.raf); if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
@@ -3082,7 +3083,7 @@ async function fxAbrir() {
   let fotos = null; try {
     fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return; } Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = !Fx.dias.some(Boolean);
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
-    const f = await PrismaFeixe.Filme.cria({ fotos, modo: Fx.modo, luz: Fx.luz, datas: $('fxDatas').checked ? Fx.dias : [], aviso: t => vez === Fx.abre && fxAviso(t + '…') });
+    const f = await PrismaFeixe.Filme.cria({ fotos, modo: Fx.modo, luz: Fx.luz, datas: $('fxDatas').checked ? Fx.dias : [], selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
     if (vez !== Fx.abre) { f.fecha(); return; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; $('fxTela').prepend(f.out); fxAviso(''); fxBotoes(); fxToca();
   } catch (e) { if (vez !== Fx.abre) return; console.warn('feixe', e); fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); }
 }
@@ -3109,15 +3110,17 @@ $('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').o
 $('fxTempo').oninput = () => { cancelAnimationFrame(Fx.raf); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
 document.querySelectorAll('#fxModo button').forEach(b => b.onclick = () => fxMuda(b.dataset.m, Fx.luz)); document.querySelectorAll('#fxLuz button').forEach(b => b.onclick = () => fxMuda(Fx.modo, b.dataset.l));
 $('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = $('fxDatas').checked ? Fx.dias : []; fxMostra(Fx.t); };
+$('fxSelo').onchange = () => { try { localStorage.setItem('prisma.fxSelo', $('fxSelo').checked ? '1' : '0'); } catch (_) {} if (Fx.f) { Fx.f.selo = fxSelo(); fxMostra(Fx.t); } };
+try { $('fxSelo').checked = localStorage.getItem('prisma.fxSelo') !== '0'; } catch (_) {}
 const fxNome = ext => { const d = new Date(), pad = x => String(x).padStart(2, '0'); return (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'feixe-' + Fx.modo + '-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext; };
 $('fxFoto').onclick = async () => {   // salva o instante que está na tela
   if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.f.ult = null; fxMostra(Fx.t); const blob = await new Promise(r => Fx.f.out.toBlob(r, 'image/jpeg', .95)), file = new File([blob], fxNome('jpg'), { type: 'image/jpeg' });
   overlay(URL.createObjectURL(blob), 'Foto pronta, no instante que estava na tela.', [['Salvar foto', async () => { if (await shareFiles([file]) === false) download(blob, file.name); }, 'primary'], ['Fechar', closeOut]]);
 };
 $('fxVideo').onclick = async () => {
-  if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = true; let r = null, erro = null; const f = Fx.f; f.ult = null;
+  if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = true; await keepAwake(true); let r = null, erro = null; const f = Fx.f; f.ult = null;
   try { r = await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; $('fxTempo').value = Math.round(1000 * t / f.dura); }, aviso: fxAviso }); } catch (e) { erro = e; }
-  Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; fxAviso(r ? '' : erro ? 'Não consegui gerar o vídeo: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.'); fxBotoes(); updateSave(); if (r) entregarAnim(r.blob, r.mime, r.ext, fxNome(r.ext));
+  Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; if (!working && !queue.length && !importing) keepAwake(false); fxAviso(r ? '' : erro ? 'Não consegui gerar o vídeo: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.'); fxBotoes(); updateSave(); if (r) entregarAnim(r.blob, r.mime, r.ext, fxNome(r.ext));
 };
 $('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? '4:5' : '9:16'; };
 
