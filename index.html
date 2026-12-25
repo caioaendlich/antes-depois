@@ -48,7 +48,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prisma">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#111215">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Prisma</title>
@@ -59,8 +59,8 @@
 <style>
 /* Layout: estúdio de foto escuro. Prévia 9:16 em cima (ou à esquerda no Mac), faixas de miniaturas e ajustes embaixo. */
 :root{
-  --bg:#111214; --panel:#1a1b1e; --line:#2a2c30; --fg:#ecebe8; --muted:#9a9a9e;
-  --accent:#d8c3a0; --accent-ink:#1a1610; --warn:#e0a46a;
+  --bg:#111215; --panel:#1a1b1e; --line:#2a2c30; --fg:#ecebe8; --muted:#9a9a9e;
+  --accent:#e8ebf3; --accent-ink:#11131a; --warn:#e0a46a;
   --ui:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:dark;
 }
@@ -75,7 +75,7 @@ header{min-height:0;padding-block:0}header .chip{font-size:11.5px;padding:3px 9p
 /* faixa opaca atrás do relógio: nada passa por cima da prévia ao rolar */
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30;pointer-events:none}
 .chip{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-variant-numeric:tabular-nums}
-.chip.busy{color:var(--accent);border-color:#4a4234}
+.chip.busy{color:var(--accent);border-color:#51535d}
 .chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .pyr{width:16px;height:16px;display:none}
 .chip.busy .pyr{display:inline-block}
@@ -223,7 +223,7 @@ input.wide{width:100%}
 .half .plus{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;font-size:40px;font-weight:300;line-height:1;cursor:pointer}
 .half .hcam{pointer-events:auto;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font:inherit;font-size:12px;font-weight:600;color:#eee;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 12px;cursor:pointer}
 #pickBox{display:grid;gap:12px}
-.pkauto{border-color:#5a4d38;color:var(--accent)}
+.pkauto{border-color:#51535d;color:var(--accent)}
 #pkMixed,#pkReview{min-height:46px;font-size:14px;padding:8px 3px}
 .pairReview{background:#191a1c;color:#f5f5f5;border:1px solid #424348;border-radius:22px;width:min(94vw,480px);max-width:94vw;padding:0;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;text-align:left}
 .pairReview::backdrop{background:#08090be8}
@@ -233,7 +233,7 @@ input.wide{width:100%}
 .pairReview footer{position:sticky;bottom:0;background:#191a1c;border-top:1px solid #414245}
 .pairReview header b{font-size:21px}
 .pairReview p,.pairReview small{font-size:13px;color:#ccc;line-height:1.4;margin:5px 0}
-.pairReview input{width:22px;height:22px;accent-color:#ded4bd}
+.pairReview input{width:22px;height:22px;accent-color:var(--accent)}
 .pairReview .duo{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
 .pairReview img{width:100%;height:min(32vh,260px);object-fit:contain;background:#101113;display:block;border-radius:8px}
 .pairReview .btn{min-height:43px}
@@ -421,6 +421,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   #mountOutput{padding-top:6px}
 }
 </style>
+<link rel="stylesheet" href="prata.css">
 </head>
 <body>
 
@@ -634,13 +635,13 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
   </div>
 </section>
-<dialog id="importProgress" aria-labelledby="importTitle" style="background:#191a1d;color:#eee;border:1px solid #d8c3a0;border-radius:20px;padding:32px;text-align:center">
+<dialog id="importProgress" aria-labelledby="importTitle" style="background:#191a1d;color:#eee;border:1px solid #e8ebf3;border-radius:20px;padding:32px;text-align:center">
   <div class="importSpinner" aria-hidden="true">◇</div><h2 id="importTitle">Importando fotos, aguarde</h2><p id="importCount" role="status">Preparando suas fotos…</p>
   <p id="importExplanation" hidden></p>
   <button class="btn" id="cancelImportWait" type="button" hidden>Voltar</button>
   <button class="btn" id="stopImport" type="button" hidden>Parar e ficar com as que já entraram</button>
 </dialog>
-<style>@keyframes importSpin{to{transform:rotate(360deg)}}.importSpinner{font-size:44px;color:#d8c3a0;animation:importSpin 1.4s linear infinite}#importProgress::backdrop{background:rgba(0,0,0,.8)}</style>
+<style>@keyframes importSpin{to{transform:rotate(360deg)}}.importSpinner{font-size:44px;color:#e8ebf3;animation:importSpin 1.4s linear infinite}#importProgress::backdrop{background:rgba(0,0,0,.8)}</style>
 <div id="cam" hidden>
   <video id="camVid" playsinline muted autoplay></video>
   <img id="camGhost" alt="" hidden>
@@ -701,7 +702,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <div class="exRow" id="exGoRow" hidden><span id="exSummary"></span><button class="btn primary" id="exGo" type="button">Ir para a montagem</button></div>
 <div class="exRow" id="exClassify"><button class="btn" id="exBefore">Antes</button><button class="btn" id="exAfter">Depois</button><button class="btn" id="exUnknown">Classificar</button></div>
 </div></div></section>
-<canvas id="brushLoupe" width="240" height="240" aria-label="Lupa de precisão" hidden style="position:fixed;width:120px;height:120px;border:2px solid #d8c3a0;border-radius:50%;z-index:60;pointer-events:none;background:#222;box-shadow:0 2px 12px #0008"></canvas>
+<canvas id="brushLoupe" width="240" height="240" aria-label="Lupa de precisão" hidden style="position:fixed;width:120px;height:120px;border:2px solid #e8ebf3;border-radius:50%;z-index:60;pointer-events:none;background:#222;box-shadow:0 2px 12px #0008"></canvas>
 <script src="photo-dates.js"></script>
 <script src="import-tools.js"></script>
 <script src="editor-actions.js"></script>
@@ -1565,8 +1566,8 @@ function spin() {
     });
     g.clearRect(0, 0, 48, 48);
     g.lineWidth = 1.2;
-    for (const [i, j] of E) { const z = (P[i][2] + P[j][2]) / 2; g.strokeStyle = 'rgba(216,195,160,' + (0.18 + (1 - z) * 0.18) + ')'; g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.stroke(); }
-    [...P].sort((p, q) => q[2] - p[2]).forEach(p => { g.fillStyle = 'rgba(216,195,160,' + (0.45 + (1 - p[2]) * 0.4) + ')'; g.beginPath(); g.arc(p[0], p[1], 4.2 * p[3], 0, 7); g.fill(); });
+    for (const [i, j] of E) { const z = (P[i][2] + P[j][2]) / 2; g.strokeStyle = 'rgba(232,235,243,' + (0.18 + (1 - z) * 0.18) + ')'; g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.stroke(); }
+    [...P].sort((p, q) => q[2] - p[2]).forEach(p => { g.fillStyle = 'rgba(232,235,243,' + (0.45 + (1 - p[2]) * 0.4) + ')'; g.beginPath(); g.arc(p[0], p[1], 4.2 * p[3], 0, 7); g.fill(); });
     requestAnimationFrame(f);
   })(t0);
 }
@@ -2394,9 +2395,9 @@ function tetraAt(g, cx, cy, r, t) {
   const a = 1 / Math.sqrt(3), V = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(v => v.map(x => x * a));
   const ay = t * 4.6, ax = 0.6 + Math.sin(t * 1.8) * 0.35;
   const P = V.map(([x, y, z]) => { let X = x * Math.cos(ay) + z * Math.sin(ay), Z = -x * Math.sin(ay) + z * Math.cos(ay); let Y = y * Math.cos(ax) - Z * Math.sin(ax); Z = y * Math.sin(ax) + Z * Math.cos(ax); const k = 2.6 / (2.6 + Z); return [cx + X * r * k, cy + Y * r * k, Z, k]; });
-  g.lineWidth = 2; g.strokeStyle = 'rgba(216,195,160,.35)';
+  g.lineWidth = 2; g.strokeStyle = 'rgba(232,235,243,.35)';
   [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].forEach(([i, j]) => { g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.stroke(); });
-  P.forEach(p => { g.fillStyle = 'rgba(216,195,160,' + (0.5 + (1 - p[2]) * 0.35) + ')'; g.beginPath(); g.arc(p[0], p[1], 6 * p[3], 0, 7); g.fill(); });
+  P.forEach(p => { g.fillStyle = 'rgba(232,235,243,' + (0.5 + (1 - p[2]) * 0.35) + ')'; g.beginPath(); g.arc(p[0], p[1], 6 * p[3], 0, 7); g.fill(); });
 }
 let pendAnim = false;
 function animPending() { if (pendAnim) return; pendAnim = true; setTimeout(() => requestAnimationFrame(() => { pendAnim = false; if (!$('app').hidden && ['A', 'D'].some(s => items[s][sel[s]] && !items[s][sel[s]].cut)) render(); }), 70); }
@@ -3195,7 +3196,12 @@ function fxBotoes() {
   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
   $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo'].forEach(id => { $(id).disabled = !pronto; });
 }
-function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); $('fxTempo').value = Math.round(1000 * Fx.t / f.dura); }
+function fxProgresso(t, duracao) {
+  const faixa = $('fxTempo');
+  faixa.value = Math.round(faixa.max * t / duracao);
+  faixa.style.setProperty('--tempo', (100 * faixa.value / faixa.max) + '%');
+}
+function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); fxProgresso(Fx.t, f.dura); }
 function fxToca() { cancelAnimationFrame(Fx.raf); if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
 async function fxAbrir(tocar = true) {
   const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
@@ -3238,7 +3244,7 @@ $('fxFoto').onclick = async () => {   // salva o instante que está na tela
 };
 async function fxGravar() {
   cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = !Fx.lote; const f = Fx.f; f.ult = null; await keepAwake(true);
-  try { return await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (Fx.parar && Fx.lote) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; $('fxTempo').value = Math.round(1000 * t / f.dura); }, aviso: fxAviso }); }
+  try { return await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (Fx.parar && Fx.lote) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; fxProgresso(t, f.dura); }, aviso: fxAviso }); }
   finally { Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; if (!Fx.lote && !working && !queue.length && !importing) keepAwake(false); fxBotoes(); }
 }
 $('fxVideo').onclick = async () => {
@@ -3580,7 +3586,7 @@ function camDraw() {
     const L = live.map(p => toScreen(p, r)), ok = T ? fitScore(L, T) : null;
     if (T) { const hints = camGuide(g, L, T, live.hid, live.tracked ? .75 : 1);
       $('camFit').textContent = ok >= 92 ? 'Alinhamento ' + ok + '% · pode fotografar' : 'Alinhamento ' + ok + '%' + (hints.length ? ' · ' + hints.join(' · ') : ''); }
-    else { drawPyr(g, L, 'rgba(216,195,160,.95)', false, live.hid, live.tracked ? 0.75 : 1);
+    else { drawPyr(g, L, 'rgba(232,235,243,.95)', false, live.hid, live.tracked ? 0.75 : 1);
       const pz = poseOf(live.yaw); $('camFit').textContent = live.tracked ? 'Seguindo pelos pontos' : 'Rosto encontrado' + (pz !== '—' ? ' · ' + pz : ''); }
   } else $('camFit').textContent = fm ? 'Procurando o rosto… comece de frente' : 'Carregando a pirâmide…';
 }
@@ -5474,6 +5480,31 @@ if(mediaPortal){openFree();setLayout('espectral');render();}
 })();
 </script>
 
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update();});});let r0=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r0){const go=()=>window.__ocupado?setTimeout(go,2000):location.reload();go();}r0=true;});}</script>
+<script>
+if ('serviceWorker' in navigator) {
+  // A cópia em cache permanece utilizável sem rede. Revalidar ao reconectar.
+  let registro, consultando = false, controlado = !!navigator.serviceWorker.controller;
+  async function atualizarPrisma() {
+    if (consultando || document.hidden || navigator.onLine === false) return;
+    consultando = true;
+    try {
+      if (!registro) registro = await navigator.serviceWorker.register('sw.js', {updateViaCache:'none'});
+      else await registro.update();
+    } catch (erro) {
+      if (window.__plog) window.__plog('Consulta de versão indisponível · ' + erro.name);
+    } finally { consultando = false; }
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (controlado) {
+      const recarregar = () => window.__ocupado ? setTimeout(recarregar, 2000) : location.reload();
+      recarregar();
+    }
+    controlado = true;
+  });
+  window.addEventListener('online', atualizarPrisma);
+  document.addEventListener('visibilitychange', atualizarPrisma);
+  atualizarPrisma();
+}
+</script>
 </body>
 </html>
