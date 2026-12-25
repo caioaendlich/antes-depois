@@ -370,6 +370,9 @@ body[data-screen="edit"] #top h1{display:none}
 .exHead .btn{padding:7px 10px;font-size:13px;white-space:nowrap;flex:none}
 #exDescription:empty{display:none}
 .pmore{margin-top:12px;padding-top:10px}
+#feixe{position:fixed;inset:0;z-index:99;background:#0b0b0c;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);gap:8px;color:#ecebe8}#feixe[hidden]{display:none}
+.feixeTopo{display:flex;align-items:center;justify-content:space-between;gap:10px}.feixeTopo strong{font-weight:400;letter-spacing:.02em}.feixeTela{position:relative;min-height:0;overflow:hidden}.feixeTela canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:10px;background:#111;display:block}.feixeTela p{position:absolute;left:0;right:0;bottom:18px;text-align:center;margin:0;font-size:14px;text-shadow:0 1px 8px #000;pointer-events:none}
+.feixePe{display:grid;gap:8px;width:100%;max-width:520px;margin-inline:auto}.feixePe .seg button{padding:8px 4px;font-size:13px}.feixePe input[type=range]{accent-color:#d9d9d9}.feixeLinha{display:flex;gap:8px;align-items:center}.feixeLinha>.seg{flex:1}.feixeLinha>.seg[hidden]{display:none}.feixeBtn{width:100%;margin:2px 0 6px}
 dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-radius:18px;padding:16px;width:min(94vw,460px)}dialog.sheet::backdrop{background:rgba(0,0,0,.6)}
 .gearGrid{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;margin-bottom:14px}.gearGrid input[type=text],.gearGrid select{min-width:0;width:100%}
 #gearClose{width:100%}
@@ -467,6 +470,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     </div>
     <div id="projectActions" hidden>
       <div class="saveDuo"><button class="btn primary" id="saveAngle" disabled>Salvar ângulo</button><button class="btn primary" id="saveTop" type="button" disabled>Salvar na galeria</button><button class="btn animBtn" id="animTop" type="button" hidden disabled>▶ Vídeo</button></div>
+      <button class="btn feixeBtn" id="feixeTop" type="button" disabled>✦ Feixe de luz</button>
       <p class="note" id="angleSaveHelp" hidden></p>
       <div class="flex" id="cutRecovery" hidden><button class="btn" id="retryCut">Tentar recorte novamente</button><button class="btn" id="useOriginal">Continuar com fundo original</button></div>
 
@@ -549,6 +553,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     </div>
 
     <div class="saveDuo" id="saveDuoBottom"><button class="btn primary" id="saveAngleBottom" type="button" disabled>Salvar ângulo</button><button class="btn primary" id="save" disabled>Salvar na galeria</button><button class="btn animBtn" id="saveAnim" hidden disabled>▶ Vídeo</button></div>
+    <button class="btn feixeBtn" id="feixeBottom" type="button" disabled>✦ Feixe de luz</button>
     <p class="note" id="animHelp" hidden></p>
     <div class="save-row row3">
       <button class="btn small" id="saveAll">Salvar todos os pares</button>
@@ -564,6 +569,16 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <input type="file" id="fileProj" accept="image/*" multiple hidden>
 <input type="file" id="fileAlbum" accept="image/*" multiple hidden>
 <input type="file" id="fileZip" accept=".zip,application/zip" hidden>
+<section id="feixe" role="dialog" aria-modal="true" aria-label="Feixe de luz" hidden>
+  <div class="feixeTopo"><strong>Feixe de luz</strong><button class="btn small" id="fxFechar" type="button">Fechar</button></div>
+  <div class="feixeTela" id="fxTela"><p id="fxAviso" aria-live="polite"></p></div>
+  <div class="feixePe">
+    <input type="range" id="fxTempo" min="0" max="1000" value="0" aria-label="Momento da animação">
+    <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button></div>
+    <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><button class="btn small" id="fxRepetir" type="button">↻ Repetir</button></div>
+    <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
+  </div>
+</section>
 <dialog id="importProgress" aria-labelledby="importTitle" style="background:#191a1d;color:#eee;border:1px solid #d8c3a0;border-radius:20px;padding:32px;text-align:center">
   <div class="importSpinner" aria-hidden="true">◇</div><h2 id="importTitle">Importando fotos, aguarde</h2><p id="importCount" role="status">Preparando suas fotos…</p>
   <p id="importExplanation" hidden></p>
@@ -629,6 +644,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <script src="pair-match.js"></script>
 <script src="morph.js"></script>
 <script src="partes.js"></script>
+<script src="feixe.js"></script>
 <script>
 (() => {
 const W = 1080, H = 1920;
@@ -2933,7 +2949,7 @@ $('appVer').onclick = () => { const el = $('appVer'), t0 = el.textContent; windo
 function updateSave() {
   const ok = ['A', 'D'].every(s => items[s][sel[s]]?.cut && !items[s][sel[s]]._live && !items[s][sel[s]].savedPaint);
   $('save').disabled = !ok; $('saveFile').disabled = !ok; $('saveAngle').disabled = !ok || savingAngle;
-  $('saveAnim').hidden = false; $('saveAnim').disabled = !ok || recordingAnim;
+  $('saveAnim').hidden = false; $('saveAnim').disabled = !ok || recordingAnim; ['feixeTop','feixeBottom'].forEach(id => $(id).disabled = !ok || recordingAnim);
   $('cutRecovery').hidden = !linked || picking || ok || !['A','D'].some(side => items[side][sel[side]]?.status === 'erro');
 }
 let downloads = null;
@@ -3000,9 +3016,9 @@ function quadroSRGB() {
   try { const q = document.createElement('canvas'); q.width = cv.width; q.height = cv.height; const g = q.getContext('2d', { colorSpace: 'srgb' }); if (!g) return cv; g.drawImage(cv, 0, 0); return q; }
   catch (_) { return cv; }
 }
-async function animQuadroAQuadro(ANIM, HOLD) {
+async function animQuadroAQuadro(ANIM, HOLD, alvo) {   // alvo: { cv, desenha(segundos) }, para o Feixe; sem ele, a montagem do app
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
-  const FPS = 60, N = Math.round((ANIM + HOLD) * FPS), w = cv.width, h = cv.height;   // Caio 06/12/2026: 60 quadros por segundo
+  const FPS = 60, N = Math.round((ANIM + HOLD) * FPS), tela = alvo ? alvo.cv : cv, w = tela.width, h = tela.height;   // Caio 06/12/2026: 60 quadros por segundo
   let cfg = null;
   for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4d0033', 'avc1.4d0028', 'avc1.42e033', 'avc1.42e028']) {
     const c = { codec, width: w, height: h, bitrate: 24e6, framerate: FPS, avc: { format: 'avc' } };
@@ -3013,9 +3029,10 @@ async function animQuadroAQuadro(ANIM, HOLD) {
   const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
   let falha = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, corDoVideo(m)), error: e => { falha = e; } }); ve.configure(cfg);
   for (let i = 0; i < N && !falha; i++) {
-    const tt = Math.min(1, i / FPS / ANIM), bgA = bgMoves(); bgTime = i / FPS; if (tt < 1 || animT < 1 || bgA) { animT = tt; render(); }   /* parado no fim: o mesmo quadro, sem redesenhar */
-    const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: i % FPS === 0 }); fr.close();
-    if (i % 6 === 0) setStatus('Gerando a animação… ' + Math.round(100 * i / N) + '%', true);
+    if (alvo) alvo.desenha(i / FPS); else {
+    const tt = Math.min(1, i / FPS / ANIM), bgA = bgMoves(); bgTime = i / FPS; if (tt < 1 || animT < 1 || bgA) { animT = tt; render(); } }   /* parado no fim: o mesmo quadro, sem redesenhar */
+    const fr = new VideoFrame(tela, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: i % (alvo ? 210 : FPS) === 0 }); fr.close();
+    if (i % 6 === 0) (alvo?.aviso || (t => setStatus(t, true)))('Gerando a animação… ' + Math.round(100 * i / N) + '%');
     while (ve.encodeQueueSize > 3 && !falha) await new Promise(r => setTimeout(r, 5));
     await new Promise(r => setTimeout(r, 0));
   }
@@ -3024,9 +3041,9 @@ async function animQuadroAQuadro(ANIM, HOLD) {
   return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', ext: 'mp4' };
 }
 const mediaPortal = window.parent!==window && new URLSearchParams(location.search).get('studio')==='disco';
-function entregarAnim(blob, mime, ext) {
+function entregarAnim(blob, mime, ext, nome) {
   const d = new Date(), pad = x => String(x).padStart(2, '0');
-  const name = (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'animacao-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext;
+  const name = nome || (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'animacao-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext;
   const file = new File([blob], name, { type: mime }); setStatus('Animação pronta', false);
   overlay(null, 'Animação pronta (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1024) + ' KB).', [
     ...(mediaPortal ? [['Usar no Media Studio', () => {
@@ -3034,6 +3051,55 @@ function entregarAnim(blob, mime, ext) {
       closeOut();
     },'primary']] : []), ['Salvar animação', async () => { if (await shareFiles([file]) === false) download(blob, name); }, 'primary'], ['Baixar arquivo', () => download(blob, name)], ['Fechar', closeOut]]);
 }
+
+// ---------- Feixe de luz (Caio 25/12/2026): a mesma luz aprovada no estudo, calculada no próprio aparelho por feixe.js ----------
+const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado' };
+const fxDia = it => { const s = it?.shot; return s ? s.captureDay || (Number.isFinite(s.capturedAt) ? localDay(s.capturedAt) : '') : ''; };
+async function fxFoto(side) {
+  const it = items[side][sel[side]]; if (!it?.cut || !it.src?.width) throw new Error('Espere o recorte das duas fotos terminar.');
+  await lerPartes(it); if (!it.partes) throw new Error('Não consegui separar cabelo, pele e roupa nesta foto.');
+  const p = await detectOn(it.src); if (!p?.lm) throw new Error('Não encontrei o rosto na foto do ' + (side === 'A' ? 'Antes' : 'Depois') + '.');
+  const k = it.skin, mexeu = it.recolor || it.headwear || it.retouch?.length || it.blood?.m || (k && (k.t || k.w || k.s || k.l)); let src = it.src;
+  if (mexeu) { src = mkCanvas(it.src.width, it.src.height); const g = src.getContext('2d'); g.drawImage(it.src, 0, 0); g.drawImage(it.cut, 0, 0, src.width, src.height); }   // tom, limpeza e touca feitos à mão entram na luz
+  return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null };
+}
+const fxAviso = t => { $('fxAviso').textContent = t || ''; };
+function fxBotoes() {
+  document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
+  $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas'].forEach(id => { $(id).disabled = !pronto; });
+}
+function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); $('fxTempo').value = Math.round(1000 * Fx.t / f.dura); }
+function fxToca() { cancelAnimationFrame(Fx.raf); if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
+async function fxAbrir() {
+  const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); cancelAnimationFrame(entryRaf); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
+  let fotos = null; try {
+    fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return; } Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = !Fx.dias.some(Boolean);
+    try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
+    const f = await PrismaFeixe.Filme.cria({ fotos, modo: Fx.modo, luz: Fx.luz, datas: $('fxDatas').checked ? Fx.dias : [], aviso: t => vez === Fx.abre && fxAviso(t + '…') });
+    if (vez !== Fx.abre) { f.fecha(); return; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; $('fxTela').prepend(f.out); fxAviso(''); fxBotoes(); fxToca();
+  } catch (e) { if (vez !== Fx.abre) return; console.warn('feixe', e); fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); }
+}
+function fxSolta() { if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; } (Fx.copias || []).forEach(c => c && freeCanvas(c)); Fx.copias = null; }
+function fxFechar() { if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; render(); }
+async function fxMuda(modo, luz) {
+  if (Fx.gravando) return; Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); return; } cancelAnimationFrame(Fx.raf); fxBotoes(); fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30));
+  if (!Fx.f) return; try { Fx.f.monta(modo, luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
+}
+['feixeTop', 'feixeBottom'].forEach(id => $(id).onclick = () => { Fx.modo = ['espectral', 'detalhe', 'morph'].includes(opts.layout) ? opts.layout : 'transversal'; fxAbrir(); });
+$('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = fxToca;
+$('fxTempo').oninput = () => { cancelAnimationFrame(Fx.raf); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
+document.querySelectorAll('#fxModo button').forEach(b => b.onclick = () => fxMuda(b.dataset.m, Fx.luz)); document.querySelectorAll('#fxLuz button').forEach(b => b.onclick = () => fxMuda(Fx.modo, b.dataset.l));
+$('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = $('fxDatas').checked ? Fx.dias : []; fxMostra(Fx.t); };
+const fxNome = ext => { const d = new Date(), pad = x => String(x).padStart(2, '0'); return (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'feixe-' + Fx.modo + '-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext; };
+$('fxFoto').onclick = async () => {   // salva o instante que está na tela
+  if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.f.ult = null; fxMostra(Fx.t); const blob = await new Promise(r => Fx.f.out.toBlob(r, 'image/jpeg', .95)), file = new File([blob], fxNome('jpg'), { type: 'image/jpeg' });
+  overlay(URL.createObjectURL(blob), 'Foto pronta, no instante que estava na tela.', [['Salvar foto', async () => { if (await shareFiles([file]) === false) download(blob, file.name); }, 'primary'], ['Fechar', closeOut]]);
+};
+$('fxVideo').onclick = async () => {
+  if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = true; let r = null, erro = null; const f = Fx.f; f.ult = null;
+  try { r = await animQuadroAQuadro(f.dura, 0, { cv: f.out, desenha: t => { if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; $('fxTempo').value = Math.round(1000 * t / f.dura); }, aviso: fxAviso }); } catch (e) { erro = e; }
+  Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; fxAviso(r ? '' : erro ? 'Não consegui gerar o vídeo: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.'); fxBotoes(); updateSave(); if (r) entregarAnim(r.blob, r.mime, r.ext, fxNome(r.ext));
+};
 $('saveAnim').onclick = async () => {
   if (recordingAnim) return;
   cancelAnimationFrame(entryRaf);
