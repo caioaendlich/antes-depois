@@ -373,6 +373,9 @@ body[data-screen="edit"] #top h1{display:none}
 #feixe{position:fixed;inset:0;z-index:99;background:#0b0b0c;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);gap:8px;color:#ecebe8}#feixe[hidden]{display:none}
 .feixeTopo{display:flex;align-items:center;justify-content:space-between;gap:10px}.feixeTopo strong{font-weight:400;letter-spacing:.02em}.feixeTela{position:relative;min-height:0;overflow:hidden}.feixeTela canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:10px;background:#111;display:block}.feixeTela p{position:absolute;left:0;right:0;bottom:18px;text-align:center;margin:0;font-size:14px;text-shadow:0 1px 8px #000;pointer-events:none}
 .feixePe{display:grid;gap:8px;width:100%;max-width:520px;margin-inline:auto}.feixePe .seg button{padding:8px 4px;font-size:13px}.feixePe input[type=range]{accent-color:#d9d9d9}.feixeLinha{display:flex;gap:8px;align-items:center}.feixeLinha>.seg{flex:1}.feixeLinha>.seg[hidden]{display:none}.feixeBtn{width:100%;margin:2px 0 6px}
+#comboDlg{width:min(94vw,520px);max-height:92dvh;overflow:auto;padding:16px}#comboDlg[open]{display:grid;gap:10px}.cbTopo{display:flex;align-items:center;justify-content:space-between;gap:10px}.cbTopo h3{margin:0;font-size:18px;font-weight:500}.cbPar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cbPar figure{margin:0;display:grid;gap:4px;font-size:12.5px;color:var(--muted)}.cbPar img{width:100%;height:150px;object-fit:cover;object-position:50% 30%;border-radius:10px;background:#111}
+.cbFaixa{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.cbFaixa button{flex:none;width:84px;padding:0;border:0;background:none;color:var(--fg);font:inherit;font-size:12px;display:grid;gap:4px}.cbFaixa img{width:84px;height:112px;object-fit:cover;border-radius:8px;display:block}#comboDlg h4{margin:6px 0 0;font-size:13px;font-weight:500}#comboDlg .seg button{padding:9px 2px;font-size:12.5px}.angleOpen .cbModos{color:var(--muted);font-size:12px;text-align:center;margin-top:-4px}
+#feixe.lote .feixePe>.seg,#feixe.lote .feixeLinha,#feixe.lote .feixePe .saveDuo{display:none}
 dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-radius:18px;padding:16px;width:min(94vw,460px)}dialog.sheet::backdrop{background:rgba(0,0,0,.6)}
 .gearGrid{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;margin-bottom:14px}.gearGrid input[type=text],.gearGrid select{min-width:0;width:100%}
 #gearClose{width:100%}
@@ -622,7 +625,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <input type="file" id="fileAlbum" accept="image/*" multiple hidden>
 <input type="file" id="fileZip" accept=".zip,application/zip" hidden>
 <section id="feixe" role="dialog" aria-modal="true" aria-label="Feixe de luz" hidden>
-  <div class="feixeTopo"><strong>Feixe de luz</strong><button class="btn small" id="fxFechar" type="button">Fechar</button></div>
+  <div class="feixeTopo"><strong id="fxNomeTela">Feixe de luz</strong><button class="btn small" id="fxFechar" type="button">Fechar</button></div>
   <div class="feixeTela" id="fxTela"><p id="fxAviso" aria-live="polite"></p></div>
   <div class="feixePe">
     <input type="range" id="fxTempo" min="0" max="1000" value="0" aria-label="Momento da animação">
@@ -662,6 +665,16 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     <p class="note" id="camMsg" style="color:#ccc;text-align:center" hidden></p>
   </div>
 </div>
+<dialog id="comboDlg" class="sheet" aria-labelledby="cbTitulo">
+  <div class="cbTopo"><h3 id="cbTitulo"></h3><button class="btn small" id="cbFechar" type="button">Fechar</button></div>
+  <div class="cbPar"><figure><img id="cbA" alt="Foto do Antes"><figcaption id="cbAd"></figcaption></figure><figure><img id="cbD" alt="Foto do Depois"><figcaption id="cbDd"></figcaption></figure></div>
+  <button class="btn small" id="cbTrocar" type="button">Trocar as fotos desta combinação</button>
+  <h4>Guardadas · toque para ajustar</h4><div class="cbFaixa" id="cbSalvas"></div>
+  <h4>Gerar comparações em foto</h4><div class="seg" id="cbFotos" role="group" aria-label="Comparações em foto"><button type="button" data-k="classico">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="galeria">Galeria</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button></div>
+  <h4>Gerar animações em vídeo</h4><div class="seg" id="cbVideos" role="group" aria-label="Animações em vídeo"><button type="button" data-k="transversal">Transversal</button><button type="button" data-k="classica">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button></div>
+  <p class="note" id="cbNota" aria-live="polite"></p>
+  <button class="btn primary" id="cbGerar" type="button">Gerar</button><button class="btn" id="cbVer" type="button">▶ Só ver a animação</button>
+</dialog>
 <dialog id="gearDlg" class="sheet" aria-label="Configurações">
   <div class="gearGrid">
     <label class="check"><input type="checkbox" id="titleOn" checked> Nome no topo</label><input type="text" id="titleTxt" value="DR. CAIO ENDLICH" aria-label="Nome no topo" maxlength="40">
@@ -1588,6 +1601,8 @@ function lerPartes(it) {
   })();
   return it._lendo.catch(e => { it._partesErro = (it._partesErro || 0) + 1; console.warn('partes', e); }).finally(() => { it._lendo = null; render(); });
 }
+// a foto só vai para o arquivo depois da leitura de cabelo, pele e roupa; antes dela a camisa ainda aparece no pescoço
+async function comPartes(...its) { for (const it of its) for (let k = 0; k < 3 && !it.partes && it.src?.width; k++) await Promise.resolve(lerPartes(it)).catch(() => {}); }
 function loadModel() {
   if (sessionP) return sessionP;
   sessionP = new Promise((res, rej) => {
@@ -3158,17 +3173,21 @@ function entregarAnim(blob, mime, ext, nome) {
 }
 
 // ---------- Feixe de luz (Caio 25/12/2026): a mesma luz aprovada no estudo, calculada no próprio aparelho por feixe.js ----------
-const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado' };
+const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado', volta: null, lote: false, parar: false };
 const fxDia = it => { const s = it?.shot; return s ? s.captureDay || (Number.isFinite(s.capturedAt) ? localDay(s.capturedAt) : '') : ''; };
 // ponto, zoom e giro da lupa que está na montagem, para o Feixe mostrar a mesma pele
 const fxLupa = side => { const q = ['espectral', 'detalhe'].includes(opts.layout) && lupaRects.find(q => q && q.side === side); return q ? { x: q.cx, y: q.cy, s: q.iw / q.k, giro: q.giro } : null; };
+function fxLupas(fotos, modo) {   // a lupa que a montagem teria neste modo, mesmo quando ela está aberta em outro
+  const antes = opts.layout, at = animT; fotos.A.lupa = fotos.D.lupa = null; if (!['espectral', 'detalhe'].includes(modo)) return;
+  try { opts.layout = modo; animT = 1; render(); for (const s of ['A', 'D']) fotos[s].lupa = fxLupa(s); } finally { opts.layout = antes; animT = at; render(); }
+}
 async function fxFoto(side) {
   const it = items[side][sel[side]]; if (!it?.cut || !it.src?.width) throw new Error('Espere o recorte das duas fotos terminar.');
   await lerPartes(it); if (!it.partes) throw new Error('Não consegui separar cabelo, pele e roupa nesta foto.');
   const p = await detectOn(it.src); if (!p?.lm) throw new Error('Não encontrei o rosto na foto do ' + (side === 'A' ? 'Antes' : 'Depois') + '.');
   const k = it.skin, mexeu = it.recolor || it.headwear || it.retouch?.length || it.blood?.m || (k && (k.t || k.w || k.s || k.l)); let src = it.src;
   if (mexeu) { src = mkCanvas(it.src.width, it.src.height); const g = src.getContext('2d'); g.drawImage(it.src, 0, 0); g.drawImage(it.cut, 0, 0, src.width, src.height); }   // tom, limpeza e touca feitos à mão entram na luz
-  return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: fxLupa(side) };
+  return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: null };
 }
 const fxSelo = () => $('fxSelo').checked ? [protoTitle(), opts.hand ? opts.handTxt.trim() : ''] : [];   // o mesmo título e @ da montagem
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
@@ -3178,20 +3197,20 @@ function fxBotoes() {
 }
 function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); $('fxTempo').value = Math.round(1000 * Fx.t / f.dura); }
 function fxToca() { cancelAnimationFrame(Fx.raf); if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
-async function fxAbrir() {
+async function fxAbrir(tocar = true) {
   const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
   let fotos = null; try {
-    fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return; } Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = !Fx.dias.some(Boolean);
+    fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = !Fx.dias.some(Boolean);
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
     const f = await PrismaFeixe.Filme.cria({ fotos, modo: Fx.modo, luz: Fx.luz, datas: $('fxDatas').checked ? Fx.dias : [], selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
-    if (vez !== Fx.abre) { f.fecha(); return; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; $('fxTela').prepend(f.out); fxAviso(''); fxBotoes(); fxToca();
-  } catch (e) { if (vez !== Fx.abre) return; console.warn('feixe', e); fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); }
+    if (vez !== Fx.abre) { f.fecha(); return false; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; $('fxTela').prepend(f.out); fxAviso(''); fxBotoes(); if (tocar) fxToca(); return true;
+  } catch (e) { if (vez !== Fx.abre) return false; console.warn('feixe', e); fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); return false; }
 }
 function fxSolta() { if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; } (Fx.copias || []).forEach(c => c && freeCanvas(c)); Fx.copias = null; }
-function fxFechar() { if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; render(); }
+function fxFechar() { if (Fx.lote) { Fx.parar = true; fxAviso('Parando…'); return; } if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; const volta = Fx.volta; Fx.volta = null; if (volta && curComp === volta) { openFolder(volta); return; } render(); }
 async function fxMuda(modo, luz) {
   if (Fx.gravando) return; Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); return; } cancelAnimationFrame(Fx.raf); fxBotoes(); fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30));
-  if (!Fx.f) return; try { Fx.f.monta(modo, luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
+  if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.monta(modo, luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
 }
 function modoDoFeixe(layout) {
   switch (layout) {
@@ -3217,10 +3236,14 @@ $('fxFoto').onclick = async () => {   // salva o instante que está na tela
   if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.f.ult = null; fxMostra(Fx.t); const blob = await new Promise(r => Fx.f.out.toBlob(r, 'image/jpeg', .95)), file = new File([blob], fxNome('jpg'), { type: 'image/jpeg' });
   overlay(URL.createObjectURL(blob), 'Foto pronta, no instante que estava na tela.', [['Salvar foto', async () => { if (await shareFiles([file]) === false) download(blob, file.name); }, 'primary'], ['Fechar', closeOut]]);
 };
+async function fxGravar() {
+  cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = !Fx.lote; const f = Fx.f; f.ult = null; await keepAwake(true);
+  try { return await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (Fx.parar && Fx.lote) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; $('fxTempo').value = Math.round(1000 * t / f.dura); }, aviso: fxAviso }); }
+  finally { Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; if (!Fx.lote && !working && !queue.length && !importing) keepAwake(false); fxBotoes(); }
+}
 $('fxVideo').onclick = async () => {
-  if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = true; await keepAwake(true); let r = null, erro = null; const f = Fx.f; f.ult = null;
-  try { r = await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; $('fxTempo').value = Math.round(1000 * t / f.dura); }, aviso: fxAviso }); } catch (e) { erro = e; }
-  Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; if (!working && !queue.length && !importing) keepAwake(false); fxAviso(r ? '' : erro ? 'Não consegui gerar o vídeo: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.'); fxBotoes(); updateSave(); if (r) entregarAnim(r.blob, r.mime, r.ext, fxNome(r.ext));
+  if (!Fx.f || Fx.gravando) return; let r = null, erro = null; try { r = await fxGravar(); } catch (e) { erro = e; }
+  fxAviso(r ? '' : erro ? 'Não consegui gerar o vídeo: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.'); updateSave(); if (r) entregarAnim(r.blob, r.mime, r.ext, fxNome(r.ext));
 };
 $('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? '4:5' : '9:16'; };
 
@@ -4587,6 +4610,7 @@ async function autoCompare(zoom = 1, review = false) {
         if (!(IA.cut && ID.cut)) await new Promise(r => setTimeout(r, 250));
       }
       if (!(IA.cut && ID.cut)) { failed.push(angle); release(IA); release(ID); continue; }
+      await comPartes(IA, ID);
       if ((review || mixedOnly) && lay) {
         const initial = cloneValue(tf);
         if (!fitReviewedPair()) Object.assign(tf,initial);
@@ -4679,14 +4703,15 @@ function renderFolder() {
   $('folderAlbum').hidden = false; $('folderPhotos').hidden = true; $('folderPatient').hidden = !Pj.shots.length; $('folderPatient').textContent = 'Álbum';
   $('folderPoolCount').textContent = projectPhotos(c).length ? 'Este projeto usa ' + projectPhotos(c).length + ' de ' + Pj.shots.length + ' fotos do álbum' : 'Projeto sem fotos ainda';
   box.replaceChildren();
-  angles.forEach(a => {
+  combinacoes(c).forEach(g => {
     const tile = document.createElement('div'); tile.className = 'angleTile';
     const b = document.createElement('button'); b.className = 'angleOpen'; b.type = 'button';
-    const im = document.createElement('img'); im.src = a.out; im.alt = ''; im.loading = 'lazy';
-    const name = document.createElement('span'); name.textContent = a.name; b.append(im, name);
-    const menu = () => itemMenu('angles', c, a.id, a.name);
-    bindCard(b, () => editSavedAngle(c, a), menu);
-    tile.append(b, menuButton(menu, a.name)); box.append(tile);
+    const im = document.createElement('img'); im.src = g.base.out; im.alt = ''; im.loading = 'lazy';
+    const name = document.createElement('span'); name.textContent = g.nome;
+    const modos = document.createElement('small'); modos.className = 'cbModos'; modos.textContent = g.itens.map(modoDe).map(k => MODE_NAMES[k]).join(', '); b.append(im, name, modos);
+    const menu = () => comboMenu(c, g);
+    bindCard(b, () => abrirCombinacao(c, g), menu);
+    tile.append(b, menuButton(menu, g.nome)); box.append(tile);
   });
   const add = document.createElement('button'); add.type = 'button'; add.className = 'angleOpen angleAdd'; add.setAttribute('aria-label', 'Criar novo ângulo');
   add.innerHTML = '<span aria-hidden="true">+</span><small>Novo ângulo</small>';
@@ -4745,6 +4770,7 @@ async function generateModes(c, layouts, lookArg, ids) {
       if (!(A.cut && D.cut)) await new Promise(r => setTimeout(r, 250));
     }
     if (!(A.cut && D.cut)) { release(A); release(D); continue; }
+    await comPartes(A, D);
     // Caio 17/11 19:48: a cor trocada e a faixa/touca do ângulo salvo entram nos modos; a touca é feita em segundo plano, então espera ela ficar pronta
     for (const it of [A, D]) { if (it.recolor) { applyRecolor(it); if (it.fin) composeCut(it); }
       if (it.headwear) { if (!it._hwLayer && !it._hwBusy) applyHeadwear(it); for (let k = 0; k < 120 && (it._hwBusy || !it._hwLayer) && !it._hwFail; k++) await new Promise(r => setTimeout(r, 150)); if (it.fin) composeCut(it); } }
@@ -4769,6 +4795,104 @@ async function generateModes(c, layouts, lookArg, ids) {
   }
   openFolder(c);
   setStatus(made.length ? '' : 'Não consegui montar nenhum ângulo', false);
+}
+
+// ---------- Combinações de fotos (Caio 25/12/2026 17:02): um cartão por par de fotos do ângulo; dele saem de novo as comparações e as animações ----------
+const MODO_FIM = / · (Clássica|Espectral|Galeria|Detalhe|Morph)$/;
+const modoDe = a => { const m = MODO_FIM.exec(a.name || ''); return (m && Object.keys(MODE_NAMES).find(k => MODE_NAMES[k] === m[1])) || a.edit?.opts?.layout || 'classico'; };
+function combinacoes(c) {
+  const G = new Map(); for (const a of c.angles || []) { const nome = (a.name || '').replace(MODO_FIM, ''), k = [nome, a.selA, a.selD].join('|'); if (!G.has(k)) G.set(k, { nome, selA: a.selA, selD: a.selD, itens: [] }); G.get(k).itens.push(a); }
+  const ordem = n => { const i = ANGLES.indexOf(baseAngle(n)); return i < 0 ? 9 : i; };
+  return [...G.values()].map(g => ({ ...g, base: g.itens.find(a => !MODO_FIM.test(a.name)) || g.itens[0] })).sort((x, y) => ordem(x.nome) - ordem(y.nome) || x.nome.localeCompare(y.nome, 'pt', { numeric: true }));
+}
+// a montagem de onde cada modo sai: a dele mesmo, com os ajustes feitos nela, ou a principal da combinação
+const fonteDoModo = (g, ly) => g.itens.find(a => a !== g.base && modoDe(a) === ly) || g.base;
+const nomeLivre = (c, nome) => { const m = MODO_FIM.exec(nome), fim = m ? m[0] : '', raiz = nome.slice(0, nome.length - fim.length).replace(/ \(\d+\)$/, ''), usados = new Set((c.angles || []).map(a => a.name.replace(MODO_FIM, ''))); let n = 2; while (usados.has(raiz + ' (' + n + ')')) n++; return raiz + ' (' + n + ')' + fim; };
+function comboMenu(c, g) {
+  const ids = g.itens.map(a => a.id), marca = async () => { closeOut(); await openExplorer('angles', c); ids.forEach(id => explorer.selected.add(id)); };
+  overlay(null, g.nome + ' · ' + g.itens.length + (g.itens.length === 1 ? ' montagem' : ' montagens'), [['Deletar', async () => { await marca(); exCounts(); await $('exDelete').onclick(); closeExplorer(); }, 'danger'], ['Selecionar vários', async () => { await marca(); renderExplorer(); }], ['Cancelar', closeOut]]);
+}
+let Cb = null;
+const cbMarcados = id => [...$(id).querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.k);
+function cbConta() {
+  const f = cbMarcados('cbFotos'), v = cbMarcados('cbVideos'), tem = !!(shotById(Cb.g.selA) && shotById(Cb.g.selD)), refeitas = f.filter(k => modoDe(fonteDoModo(Cb.g, k)) === k).length;
+  $('cbGerar').textContent = f.length + v.length ? 'Gerar ' + [f.length && f.length + (f.length === 1 ? ' foto' : ' fotos'), v.length && v.length + (v.length === 1 ? ' vídeo' : ' vídeos')].filter(Boolean).join(' e ') : 'Gerar';
+  $('cbGerar').disabled = !tem || !(f.length + v.length); $('cbVer').disabled = $('cbTrocar').disabled = !tem;
+  $('cbNota').textContent = !tem ? 'Uma das fotos originais foi excluída. As montagens guardadas continuam aqui, mas não dá para gerar novas.' : refeitas ? (refeitas === 1 ? '1 comparação já existe e será refeita' : refeitas + ' comparações já existem e serão refeitas') + ' com os ajustes que você fez nela' + (refeitas === 1 ? '.' : 's.') : '';
+}
+function abrirCombinacao(c, g) {
+  Cb = { c, g }; $('cbTitulo').textContent = g.nome;
+  for (const [s, id] of [['A', g.selA], ['D', g.selD]]) { const f = shotById(id), dia = f && fxDia({ shot: f }); $('cb' + s).src = f ? f.prev : g.base.out; $('cb' + s + 'd').textContent = (s === 'A' ? 'Antes' : 'Depois') + (dia ? ' · ' + dia.split('-').reverse().join('/') : ''); }
+  $('cbSalvas').replaceChildren(...g.itens.map(a => { const b = document.createElement('button'); b.type = 'button'; const im = document.createElement('img'); im.src = a.out; im.alt = ''; const t = document.createElement('span'); t.textContent = MODE_NAMES[modoDe(a)]; b.append(im, t); b.onclick = () => { $('comboDlg').close(); editSavedAngle(c, a); }; return b; }));
+  document.querySelectorAll('#cbFotos button,#cbVideos button').forEach(b => b.setAttribute('aria-pressed', 'false')); cbConta(); $('comboDlg').showModal(); $('comboDlg').scrollTop = 0;
+}
+document.querySelectorAll('#cbFotos button,#cbVideos button').forEach(b => b.onclick = () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); cbConta(); });
+$('cbFechar').onclick = () => $('comboDlg').close();
+$('cbTrocar').onclick = () => { const { c, g } = Cb, a = g.base; $('comboDlg').close(); c.angle = a.name; c.selA = a.selA; c.selD = a.selD; c.tf = withAutoBase(cloneValue(a.tf), a.auto); c.edit = cloneValue(a.edit); c.selectionTouched = true; openPick(c); };
+$('cbVer').onclick = async () => { const { c, g } = Cb, modo = cbMarcados('cbVideos')[0] || 'transversal'; $('comboDlg').close(); await verAnimacao(c, g, modo); };
+$('cbGerar').onclick = async () => { const { c, g } = Cb, f = cbMarcados('cbFotos'), v = cbMarcados('cbVideos'); $('comboDlg').close(); await gerarDaCombinacao(c, g, f, v); };
+// abre o par no editor com recorte, cor, limpeza e touca prontos; devolve null se saiu da tela ou não recortou
+async function prepararPar(c, a0, nota) {
+  const live = a => { const same = e => e && e.selA === a.selA && e.selD === a.selD; if (c.angle === a.name && same(c) && c.edit) return c.edit; const d = (c.drafts || {})[a.name]; return same(d) ? d.edit : null; };
+  const a = { ...a0, edit: cloneValue(a0.edit) || {} }, L = live(a0);
+  if (L) for (const sd of ['A', 'D']) if (L[sd] && a.edit[sd] && L[sd].id === a.edit[sd].id) { for (const k of ['rc', 'hw', 'rt', 'sk']) a.edit[sd][k] = L[sd][k] || a.edit[sd][k] || null; } else if (L[sd] && !a.edit[sd]) a.edit[sd] = cloneValue(L[sd]);
+  editSavedAngle(c, a); const A = items.A[sel.A], D = items.D[sel.D], fora = () => items.A[sel.A] !== A || items.D[sel.D] !== D; if (!A || !D) return null;
+  queueIt(A, 'A'); queueIt(D, 'D'); pump(); const tried = new Set();
+  for (let k = 0; k < 240 && !(A.cut && D.cut) && A.status !== 'erro' && D.status !== 'erro'; k++) {
+    if (fora()) return null; nota?.('Preparando ' + a.name); for (const it of [A, D]) if (it.raw && !it.cut && !tried.has(it)) { tried.add(it); await ensureLive(it); }
+    if (!(A.cut && D.cut)) await new Promise(r => setTimeout(r, 250));
+  }
+  if (fora() || !(A.cut && D.cut)) return null; await comPartes(A, D); if (fora()) return null;
+  for (const it of [A, D]) { if (it.recolor) { applyRecolor(it); if (it.fin) composeCut(it); }
+    if (it.headwear) { if (!it._hwLayer && !it._hwBusy) applyHeadwear(it); for (let k = 0; k < 120 && (it._hwBusy || !it._hwLayer) && !it._hwFail; k++) await new Promise(r => setTimeout(r, 150)); if (it.fin) composeCut(it); } }
+  if (fora()) return null; render(); return { a, A, D };
+}
+const porFonte = (g, modos, ly) => { const M = new Map(); for (const m of modos) { const f = fonteDoModo(g, ly(m)); M.has(f) ? M.get(f).push(m) : M.set(f, [m]); } return [...M]; };
+async function gerarComparacoes(c, g, modos) {
+  const feitas = [];
+  for (const [fonte, lista] of porFonte(g, modos, m => m)) {
+    const par = await prepararPar(c, fonte, t => setStatus(t, true)); if (!par) continue; const antes = opts.layout;
+    for (const ly of lista) {
+      const refaz = modoDe(fonte) === ly, nome = refaz ? fonte.name : g.nome + ' · ' + MODE_NAMES[ly]; opts.layout = ly; animT = 1; setStatus('Gerando ' + nome, true);
+      const { blob } = makeFile(), data = await new Promise((ok, no) => { const q = new FileReader(); q.onload = () => ok(q.result); q.onerror = () => no(q.error); q.readAsDataURL(blob); });
+      const edit = cloneValue(par.a.edit) || {}; edit.opts = { ...(edit.opts || {}), ...cloneValue(opts), layout: ly };
+      feitas.push({ id: refaz ? fonte.id : newId('angle'), name: nome, t: Date.now(), selA: g.selA, selD: g.selD, tf: withAutoBase(cloneValue(par.a.tf), par.a.auto), edit, out: data }); await new Promise(q => setTimeout(q, 0));
+    }
+    opts.layout = antes; par.A._shape = par.D._shape = null; release(par.A); release(par.D);
+  }
+  if (feitas.length) { const ids = new Map(feitas.map(f => [f.id, f])); c.angles = (c.angles || []).map(a => ids.has(a.id) ? ids.get(a.id) : a); feitas.forEach(f => { if (!c.angles.includes(f)) c.angles.push(f); }); await saveComp(); }
+  return feitas;
+}
+const LAYOUT_DO_FEIXE = { transversal: 'classico', classica: 'classico', espectral: 'espectral', detalhe: 'detalhe', morph: 'morph' };
+async function verAnimacao(c, g, modo) {
+  Fx.volta = c; Fx.modo = modo; const vez = ++Fx.abre; $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
+  const par = await prepararPar(c, modo === 'transversal' ? g.base : fonteDoModo(g, LAYOUT_DO_FEIXE[modo])); if (vez !== Fx.abre) return;
+  if (!par) { fxAviso('Não consegui recortar as fotos desta combinação.'); return; } await fxAbrir();
+}
+async function gerarAnimacoes(c, g, modos) {
+  const prontos = []; let n = 0, falhas = 0; Fx.volta = c; Fx.lote = true; Fx.parar = false; $('feixe').classList.add('lote'); $('fxFechar').textContent = 'Parar'; $('feixe').hidden = false;
+  try {
+    for (const [fonte, lista] of porFonte(g, modos, m => m === 'transversal' ? modoDe(g.base) : LAYOUT_DO_FEIXE[m])) {
+      if (Fx.parar) break; Fx.modo = lista[0]; $('fxNomeTela').textContent = g.nome; fxAviso('Preparando as fotos…'); const par = await prepararPar(c, fonte); if (Fx.parar) break;
+      if (!par || !await fxAbrir(false)) { falhas += lista.length; continue; }
+      for (const m of lista) {
+        if (Fx.parar) break; $('fxNomeTela').textContent = g.nome + ' · ' + $('fxModo').querySelector('[data-m="' + m + '"]').textContent + ' · ' + ++n + ' de ' + modos.length;
+        try { if (Fx.modo !== m) { Fx.modo = m; fxLupas(Fx.f.fotos, m); Fx.f.monta(m, Fx.luz); } const q = await fxGravar(); if (q) prontos.push(new File([q.blob], fxNome(q.ext), { type: q.mime })); else falhas++; } catch (e) { if (!Fx.parar) { console.warn('feixe', e); falhas++; } }
+      }
+      fxSolta();
+    }
+  } finally { fxSolta(); Fx.lote = false; $('feixe').classList.remove('lote'); $('fxFechar').textContent = 'Fechar'; $('fxNomeTela').textContent = 'Feixe de luz'; fxAviso(''); $('feixe').hidden = true; Fx.volta = null; }
+  return { prontos, falhas, parou: Fx.parar };
+}
+async function gerarDaCombinacao(c, g, fotos, videos) {
+  let feitas = [], V = { prontos: [], falhas: 0 }, erro = null; await keepAwake(true); $('app').inert = $('top').inert = true;
+  try { if (fotos.length) { feitas = await gerarComparacoes(c, g, fotos); g = combinacoes(c).find(x => x.nome === g.nome && x.selA === g.selA && x.selD === g.selD) || g; } if (videos.length) V = await gerarAnimacoes(c, g, videos); }
+  catch (e) { console.error(e); erro = e; } finally { $('app').inert = $('top').inert = false; if (!working && !queue.length && !importing) keepAwake(false); }
+  openFolder(c); setStatus('', false); const faltou = fotos.length - feitas.length + V.falhas, arq = feitas.map(a => angleFile(c, a)), q = (n, um, mais) => n + ' ' + (n === 1 ? um : mais);
+  const partes = [feitas.length && q(feitas.length, 'comparação guardada', 'comparações guardadas') + ' no projeto', V.prontos.length && q(V.prontos.length, 'vídeo pronto', 'vídeos prontos')].filter(Boolean);
+  const salva = L => async () => { if (await shareFiles(L) === false) L.forEach(f => download(f, f.name)); };
+  overlay(null, (partes.join(' e ') || 'Nada foi gerado') + '.' + (V.parou ? ' Você parou antes do fim.' : '') + (faltou && !V.parou ? ' ' + q(faltou, 'não saiu', 'não saíram') + (erro ? ': ' + erro.message : '.') : '') + (V.prontos.length ? ' Salve os vídeos agora: o Prisma não guarda vídeo, mas gera de novo quando você quiser.' : ''), [
+    ...(V.prontos.length ? [[V.prontos.length === 1 ? 'Salvar vídeo' : 'Salvar vídeos', salva(V.prontos), 'primary']] : []), ...(arq.length ? [[arq.length === 1 ? 'Salvar foto' : 'Salvar fotos', salva(arq), V.prontos.length ? '' : 'primary']] : []), ['Fechar', closeOut]]);
 }
 $('folderPhotos').onclick = () => openExplorer('photos', curComp);
 function bindCard(el, open, menu) {
@@ -4932,9 +5056,11 @@ $('patientPhotos').onclick = openPatientPhotos;
 $('savedAngles').onclick = () => openFolder(curComp);
 $('saveAngle').onclick = async () => {
   if (!curComp || !linked || $('save').disabled || savingAngle) return;
-  const c = curComp, angle = c.angle || 'Frente';
-  const previous = (c.angles || []).find(a => a.name === angle);
-  if (previous && !confirm(`Já existe uma montagem de ${angle} neste projeto. Substituir a montagem salva?`)) return;
+  const c = curComp; let angle = c.angle || 'Frente', previous = (c.angles || []).find(a => a.name === angle);
+  if (previous && (previous.selA !== c.selA || previous.selD !== c.selD)) {
+    const q = await new Promise(ok => overlay(null, `Já existe uma montagem de ${angle} com outra combinação de fotos.`, [['Guardar as duas', () => ok('duas'), 'primary'], ['Substituir a anterior', () => ok('troca')], ['Cancelar', () => ok(null)]]));
+    closeOut(); if (!q || curComp !== c || !linked) return; if (q === 'duas') { angle = c.angle = nomeLivre(c, angle); previous = null; }
+  } else if (previous && !confirm(`Já existe uma montagem de ${angle} neste projeto. Substituir a montagem salva?`)) return;
   savingAngle = true; $('saveAngle').disabled = true; $('app').inert = $('top').inert = true;
   const prior = cloneValue(c.angles || []), oldOut = c.out;
   try {

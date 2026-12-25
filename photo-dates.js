@@ -138,7 +138,7 @@
   function angleName(base, before, after) {
     return base + ' · ' + before + 'x' + (before === after ? '' : ' → ' + after + 'x');
   }
-  function angleBase(name) { return (name || '').replace(/ · \d+x(?: → \d+x)?$/, ''); }
+  function angleBase(name) { return (name || '').replace(/ · (?:Clássica|Espectral|Galeria|Detalhe|Morph)$/, '').replace(/ \(\d+\)$/, '').replace(/ · \d+x(?: → \d+x)?$/, ''); }
   const api = { comparisonZoom, zoomPairs, angleName, angleBase, readExif, parseDate, sessions, split, suggest, compare, zoomGroup, selectorCompare };
   if (typeof module !== 'undefined') module.exports = api; else root.PhotoDates = api;
 })(typeof window !== 'undefined' ? window : globalThis);
