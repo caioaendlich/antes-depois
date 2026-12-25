@@ -66,8 +66,8 @@ function mascara(P,w,h,rosto,colo,alt){
   for(let y=y0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x;let cab=P[CABELO][i],cor=P[CORPO][i],ros=P[ROSTO][i],rou=P[ROUPA][i],bri=P[OUTRO][i],fun=Math.max(0,1-cab-cor-ros-rou-bri);
     cab*=cab;cor*=cor;ros*=ros;rou*=rou;bri*=bri;fun*=fun;const s=cab+cor+ros+rou+bri+fun||1;   // separa melhor as partes na divisa
-    const nuca=Math.max(0,sinal*(x-cx))*Math.min(1,Math.abs(vira)*5),d=y-cy+.16*nuca;   // no perfil, a linha sobe um pouco para a nuca
-    const rec=perfil*Math.max(0,y-cy),lado=liso((x-l-(sinal>0?rec:0)+som)/som)*liso((r-(sinal<0?rec:0)+som-x)/som),pesc=(1-liso((d-.10*fim)/(1.15*fim)))*lado*(1-pele[i])*(1-liso((pano[i]-.3)/.25));
+    const nuca=Math.max(0,sinal*(x-cx))*Math.min(1,Math.abs(vira)*5),u=Math.min(1.3,Math.abs(x-(l+r)/2)/((r-l)/2||1)),d=y-cy+.16*nuca+.30*fim*u*u*u*u;   // a linha sobe um pouco para a nuca no perfil e nos cantos, que terminam arredondados
+    const rec=perfil*Math.max(0,y-cy),lado=liso((x-l-(sinal>0?rec:0)+som)/som)*liso((r-(sinal<0?rec:0)+som-x)/som),pesc=Math.pow(1-liso((d-.04*fim)/(1.42*fim)),1.7)*lado*(1-pele[i])*(1-liso((pano[i]-.3)/.25));
     const fio=(1-liso((y-cy-.02*fh)/((alt+.22)*fh)))*(1-.95*liso((y-cy+.12*fh)/(.12*fh))*liso(pano[i]*2.2-.2))*(1-mecha[i]);
     const v=(ros*(1-liso((y-cy-.08*fh)/(.08*fh)))+cor*pesc+cab*fio+bri*(y<cy-.02*fh?1:pesc)+fun*fio*liso(perto[i]*2.5-.25))/s,cedo=liso((y-cy+.62*fh)/(.14*fh));
     vale[i]=1-cedo*(1-Math.max(0,(v-.06)/.94));ha[i]=vale[i]*(cab+cor+ros+bri)/s;
