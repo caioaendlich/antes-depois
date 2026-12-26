@@ -65,10 +65,9 @@ canvas.anel{position:absolute;z-index:-1;pointer-events:none;max-width:none!impo
 #mountOutput .btn,#feixe .saveDuo .btn,#cbGerar,#cbVer,#app .btn.primary,#feixe .btn.primary{border-radius:var(--raio)}
 #app .btn,#feixe .btn,.btn{border-radius:var(--raio)}
 #mountOutput .btn:not(.primary),#feixe .saveDuo .btn:not(.primary),#cbVer{background:#ffffff0b;border-color:#ffffff14}
-.btn.primary.comAnel,#app .btn.primary.comAnel,#feixe .btn.primary.comAnel{border:0;background:none;overflow:visible}
+.btn.primary.comAnel,#app .btn.primary.comAnel,#feixe .btn.primary.comAnel{border:0;background:var(--perola);overflow:visible}
 #comboDlg .seg button{border-radius:12px}
 #app #mountOutput #save,#app #mountOutput #saveAngle{border-radius:var(--raio);background:#ffffff0b;border-color:#ffffff14}
-.btn.primary.comAnel:active,#app .btn.primary.comAnel:not(:disabled):active,#feixe .btn.primary.comAnel:not(:disabled):active{background:none}
 #comboDlg .btn,#projectFolder .btn{border-radius:var(--raio)}
 
 /* O plano de cima é grafite bem escuro; a escolha corre num vão cavado nele */
@@ -82,7 +81,6 @@ body:not(.x){background:linear-gradient(180deg,#1b1c20,#151619 60%) fixed}
 #workflow button:after,#etools .seg button:after,.exSeg button:after{display:none}
 #workflow button[aria-pressed=true],#etools .seg button[aria-pressed=true],.exSeg button[aria-pressed=true]{background:linear-gradient(180deg,#292a2f,#202125);border-radius:15px;box-shadow:inset 0 .5px 0 #ffffff24,0 1px 3px #000a}
 #etools .gear:before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='19' cy='12' r='1.7'/%3E%3C/svg%3E")}
-.btn.primary.comAnel:not(:has(canvas)){background:#f1f3f7!important}
 #top{background:#1a1b1f}
 .anelTela{position:fixed;inset:0;z-index:2000;background:#151619;display:grid;place-items:center;opacity:0;transition:opacity .35s;color:#f6f7f9;font:300 34px var(--ui,Figtree,system-ui);font-variant-numeric:tabular-nums}
 .anelTela.on{opacity:1}

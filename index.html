@@ -1753,13 +1753,19 @@ function release(it) {
   if (!it.edited) { freeCanvas(it.plus); freeCanvas(it.minus); it.plus = it.minus = null; }
 }
 async function ensureLive(it) {
-  if (it._live) return it._live;
+  // Um redesenho também pede a foto. Depois de uma falha definitiva só o comando de tentar de novo deve reiniciar a leitura.
+  if (it.status === 'erro') return;
+  if (it._live) return it._live.catch(() => {}); // a primeira chamada já trata a falha
   it._live = (async () => {
     if (!it.src) it.src = await itemCanvas(it);
     if (it.raw && (!it.cut || !it.fin)) { it.cut = null; buildBase(it); await restorePaint(it); composeCut(it); }
     if (it.raw && !it.partes && (it._partesErro || 0) < 3) await lerPartes(it);
   })();
-  try { await it._live; } catch (e) { console.error(e); it._liveErr = (it._liveErr || 0) + 1; if (it._liveErr > 2) it.status = 'erro'; } finally { it._live = null; }
+  try { await it._live; it._liveErr = 0; }
+  catch (e) {
+    console.error(e); it._liveErr = (it._liveErr || 0) + 1;
+    if (it._liveErr >= 3) { it.status = 'erro'; it.cutError = e.message || String(e); }
+  } finally { it._live = null; }
   render(); updateSave();
 }
 // só as fotos selecionadas ficam em resolução cheia; as outras guardam só arquivo, prévia e máscara
@@ -2432,7 +2438,7 @@ function drawPending(g, side, it) {
   if (it.status !== 'erro') tetraAt(g, lx + 14, ly, 15, performance.now() / 1000);
   g.fillStyle = it.status === 'erro' ? 'rgba(240,120,120,.9)' : 'rgba(236,235,232,.7)'; g.fillText(label, lx + (it.status === 'erro' ? 23 : 46), ly);
   g.restore();
-  if (it.raw && isSelected(it) && !it._live) ensureLive(it);
+  if (it.status !== 'erro' && it.raw && isSelected(it) && !it._live) ensureLive(it);
   if (it.status !== 'erro') animPending();
 }
 // Caio 25/12/2026 22:16: tamanho e posição dos dois rostos já nascem prontos na Clássica, em qualquer caminho (à mão, automático ou refazer).
@@ -2455,6 +2461,9 @@ function medeRosto(it, side) {   // medidas a partir dos olhos, em pixels da mon
   const v = pele && { pele: [Math.min(pele[0], ...ovo), Math.max(pele[1], ...ovo)], cab: faixa(cab, 3), topo: faixa(lin, Math.max(4, alt * .12 / passo))[0], queixo };
   it._mede = { k: chave, p: it.partes, v }; return v;
 }
+// O enquadramento pertence ao par. O id da foto sobrevive à reabertura do projeto.
+// No modo livre o identificador do item só precisa valer durante a sessão.
+const fotoDoEncaixe = it => it.shot?.id ?? it.id;
 function encaixeClassico(A, D) {
   const a = medeRosto(A, 'A'), d = medeRosto(D, 'D'); if (!a || !d) return null;
   const vira = it => { const v = faceTurn(it) || 0; return Math.abs(v) > .1 ? Math.sign(v) : 0; }, ta = vira(A), td = vira(D);
@@ -2474,19 +2483,27 @@ function encaixeClassico(A, D) {
     cx.A = W / 4 - s * (a.pele[0] + a.pele[1]) / 2; cx.D = W * 3 / 4 - s * (d.pele[0] + d.pele[1]) / 2;
     corte = { A: { x: W / 2, fe: 3, esq: true }, D: { x: W / 2, fe: 3, esq: false } };
   }
-  const lado = S => { const t = { s, dx: cx[S] - COL[S], dy: olhos - EYE_Y, r: 0 }; return { ...t, b: { s: t.s, dx: t.dx, dy: t.dy, v: ENCAIXE, tit: !!protoTitle(), corte: corte[S] } }; };
+  const lado = S => { const t = { s, dx: cx[S] - COL[S], dy: olhos - EYE_Y, r: 0 }; return { ...t, b: { s: t.s, dx: t.dx, dy: t.dy, v: ENCAIXE, tit: !!protoTitle(), corte: corte[S], fotoA: fotoDoEncaixe(A), fotoD: fotoDoEncaixe(D) } }; };
   return { A: lado('A'), D: lado('D') };
 }
 // só mexe em quem nunca foi ajustado na mão
-const semAjuste = t => !t.r && t.cut == null && (t.b ? (t.b.v !== ENCAIXE || t.b.tit !== !!protoTitle()) && Math.abs(t.s - t.b.s) < 1e-6 && Math.abs(t.dx - t.b.dx) < 1e-6 && Math.abs(t.dy - t.b.dy) < 1e-6 : t.s === 1 && !t.dx && !t.dy);
+function precisaEncaixe(t, A, D) {
+  if (t.r || t.cut != null) return false;
+  const b = t.b;
+  if (!b) return t.s === 1 && !t.dx && !t.dy;
+  if (b.v === ENCAIXE && b.tit === !!protoTitle() && b.fotoA === fotoDoEncaixe(A) && b.fotoD === fotoDoEncaixe(D)) return false;
+  return Math.abs(t.s - b.s) < 1e-6 && Math.abs(t.dx - b.dx) < 1e-6 && Math.abs(t.dy - b.dy) < 1e-6;
+}
 // a emenda acompanha a foto: ao arrastar para o meio, a pele nunca é cortada; ao afastar, o cabelo reaparece
 function emendaEm(t, side) {
   const c = t.b?.corte; if (!c) return null; const x = COL[side] + t.dx + (c.x - COL[side] - t.b.dx) * t.s / (t.b.s || 1);
   return { ...c, x: c.esq ? Math.max(c.x, x) : Math.min(c.x, x) };
 }
 function encaixaSeCru() {
-  const quem = ['A', 'D'].filter(s => semAjuste(tf[s])); if (!quem.length) return; const A = items.A[sel.A], D = items.D[sel.D];
-  if (!A?.cut || !D?.cut || !A.partes || !D.partes || !A.pyr || !D.pyr) return; const chave = [A.id, D.id, A._cutVer, D._cutVer].join('|'); if (encaixaSeCru.falhou === chave) return;
+  const A = items.A[sel.A], D = items.D[sel.D];
+  if (!A?.cut || !D?.cut || !A.partes || !D.partes || !A.pyr || !D.pyr) return;
+  const quem = ['A', 'D'].filter(s => precisaEncaixe(tf[s], A, D)); if (!quem.length) return;
+  const chave = [A.id, D.id, A._cutVer, D._cutVer].join('|'); if (encaixaSeCru.falhou === chave) return;
   const e = encaixeClassico(A, D); if (!e) { encaixaSeCru.falhou = chave; return; } for (const s of quem) tf[s] = e[s]; syncSliders();
 }
 // posição inicial: com os pontos do rosto (exocantos e lábio inferior), os olhos ficam na mesma altura e o rosto no mesmo tamanho
@@ -4410,7 +4427,7 @@ function pkLabels() {
   $('pickHelp').hidden = true;
   if(false) $('pickHelp').textContent = `${curComp.U.length} fotos ainda não estão em Antes ou Depois. Toque em Organizar fotos para usá-las; não precisa importar novamente.`;
 }
-function pkSave() { if (!curComp) return; curComp.tf = { A: {...tf.A}, D: {...tf.D}, front: curComp.tf?.front }; curComp.selA = pickA[pickL] ? pickA[pickL].id : null; curComp.selD = pickD[pickR] ? pickD[pickR].id : null; saveComp(); }
+function pkSave() { if (!curComp) return; curComp.tf = { A: {...tf.A}, D: {...tf.D}, front: curComp.tf?.front, frontManual: !!curComp.tf?.frontManual }; curComp.selA = pickA[pickL] ? pickA[pickL].id : null; curComp.selD = pickD[pickR] ? pickD[pickR].id : null; saveComp(); }
 function pickIndexForAngle(list, id, pose) {
   const saved = list.findIndex(s => s.id === id);
   if (saved >= 0) return saved;
@@ -4466,7 +4483,7 @@ async function startEditing(removeBackground) {
   d.of = a.id; if (!d.pose || d.pose === '—') d.pose = a.pose;
   curComp.selA = a.id; curComp.selD = d.id;
   curComp.edit = {...curComp.edit,backgroundRemoved:removeBackground};
-  curComp.tf = { A: { ...tf.A }, D: { ...tf.D }, front: curComp.tf && curComp.tf.front || defaultFront(a) };
+  curComp.tf = { A: { ...tf.A }, D: { ...tf.D }, front: curComp.tf?.front || defaultFront(a), frontManual: !!curComp.tf?.frontManual };
   await DB.put('shots', a); await DB.put('shots', d); await touchProj(); await saveComp();
   closePick(); openEditor(a, d);
 }
@@ -4863,7 +4880,7 @@ async function generateModes(c, layouts, lookArg, ids) {
       const output = makeFile();
       const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(output.blob); });
       const edit = cloneValue(a.edit) || {}; edit.opts = { ...(edit.opts || {}), ...cloneValue(opts), layout: ly };
-      made.push({ id: newId('angle'), name, t: Date.now(), selA: a.selA, selD: a.selD, tf: withAutoBase(cloneValue(a.tf), a.auto), edit, out: data });
+      made.push({ id: newId('angle'), name, t: Date.now(), selA: a.selA, selD: a.selD, tf: { ...cloneValue(a.tf), A: { ...tf.A }, D: { ...tf.D } }, edit, out: data });
       await new Promise(r => setTimeout(r, 0));
     }
     Object.assign(opts, keep); A._shape = D._shape = null; release(A); release(D);
@@ -5008,7 +5025,7 @@ function itemMenu(kind, comp, id, title) {
 }
 function rememberDraft() {
   if (!curComp) return;
-  if (linked) savePair(); else if (picking) { pkSave(); curComp.tf = { A: {...tf.A}, D: {...tf.D} }; }
+  if (linked) savePair(); else if (picking) pkSave();
   curComp.drafts ||= {};
   curComp.drafts[curComp.angle || 'Frente'] = { selA: curComp.selA, selD: curComp.selD, tf: cloneValue(curComp.tf), edit:cloneValue(curComp.edit), manual: !!curComp.selectionTouched || linked };
 }

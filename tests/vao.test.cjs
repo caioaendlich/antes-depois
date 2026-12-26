@@ -24,3 +24,12 @@ test('Se a espera falhar ou faltar, o vídeo é gravado do mesmo jeito',async()=
   assert.equal((await roda({espera:{nova(){throw new Error('sem luz')}}})).r.ok,1);
   assert.equal((await roda({espera:undefined})).r.ok,1);
 });
+
+test('Sem WebGL o botão de vídeo conserva a superfície clara e não há tentativas por quadro',()=>{
+  let tentativas=0;
+  const c={window:{},document:{addEventListener(){},createElement:()=>({getContext(){tentativas++;return null}}),
+    querySelector(){assert.fail('controle sem GPU deve permanecer em CSS')} }};
+  vm.runInNewContext(ler('anel.js'),c);
+  assert.equal(tentativas,1);
+  assert.match(ler('vao.css'),/\.btn\.primary\.comAnel\{border:0;background:var\(--perola\)/);
+});

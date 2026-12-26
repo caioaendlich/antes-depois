@@ -1,7 +1,7 @@
 // Dois caches. C = código do app, troca a cada versão (menos de 1 MB).
 // M = modelos e motor de IA (~40 MB), sobrevive às atualizações do app: só mude o nome de M quando um desses arquivos mudar.
 // O modelo de reserva (m/*.wasm, 44 MB) não é baixado na instalação: só no dia em que o recorte precisar dele, e aí fica em M.
-const C='ad-app-v134', M='prisma-modelos-1';
+const C='ad-app-v135', M='prisma-modelos-1';
 const F=["./", "index.html", "prata.css", "vao.css", "photo-dates.js", "import-tools.js", "import-metadata-worker.js", "editor-actions.js", "mask-refinement.js", "pair-match.js", "morph.js", "partes.js", "feixe.js", "anel.js", "espera.js", "mp4-muxer.mjs", "aiw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-180.png", "icon-192.png", "icon-512.png", "hw/preto.jpg", "hw/creme.jpg", "hw/marinho.jpg"];
 const MF=["ort.wasm.min.js", "modnet.onnx", "partes.onnx", "ort-wasm-simd.wasm", "ort-wasm.wasm", "fm/face_mesh.binarypb", "fm/face_mesh.js", "fm/face_mesh_solution_packed_assets.data", "fm/face_mesh_solution_packed_assets_loader.js", "fm/face_mesh_solution_simd_wasm_bin.data", "fm/face_mesh_solution_simd_wasm_bin.js", "fm/face_mesh_solution_simd_wasm_bin.wasm", "fm/face_mesh_solution_wasm_bin.js", "fm/face_mesh_solution_wasm_bin.wasm"];
 const isModel=p=>/\/(m|fm)\/[^/]+$/.test(p)||/\/((modnet|partes)\.onnx|ort-wasm(-simd)?\.wasm|ort\.wasm\.min\.js)$/.test(p);
