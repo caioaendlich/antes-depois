@@ -423,6 +423,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 }
 </style>
 <link rel="stylesheet" href="prata.css">
+<link rel="stylesheet" href="vao.css">
 </head>
 <body>
 
@@ -712,6 +713,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <script src="morph.js"></script>
 <script src="partes.js"></script>
 <script src="feixe.js"></script>
+<script src="espera.js"></script>
 <script>
 (() => {
 const W = 1080, H = 1920;
@@ -3243,10 +3245,13 @@ $('fxFoto').onclick = async () => {   // salva o instante que está na tela
   if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.f.ult = null; fxMostra(Fx.t); const blob = await new Promise(r => Fx.f.out.toBlob(r, 'image/jpeg', .95)), file = new File([blob], fxNome('jpg'), { type: 'image/jpeg' });
   overlay(URL.createObjectURL(blob), 'Foto pronta, no instante que estava na tela.', [['Salvar foto', async () => { if (await shareFiles([file]) === false) download(blob, file.name); }, 'primary'], ['Fechar', closeOut]]);
 };
+// a espera com os anéis é só enfeite: se falhar, o vídeo segue
+function fxEspera(texto) { try { return window.PrismaEspera?.nova(texto) || null; } catch (e) { console.warn('espera', e); return null; } }
 async function fxGravar() {
   cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = !Fx.lote; const f = Fx.f; f.ult = null; await keepAwake(true);
-  try { return await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (Fx.parar && Fx.lote) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; fxProgresso(t, f.dura); }, aviso: fxAviso }); }
-  finally { Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; if (!Fx.lote && !working && !queue.length && !importing) keepAwake(false); fxBotoes(); }
+  const esp = Fx.espera || fxEspera('Montando o vídeo'); if (Fx.lote) esp?.texto($('fxNomeTela').textContent); esp?.zera();
+  try { return await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (Fx.parar && Fx.lote) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; fxProgresso(t, f.dura); esp?.valor(t / f.dura); }, aviso: fxAviso }); }
+  finally { if (!Fx.espera) esp?.fecha(); Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; if (!Fx.lote && !working && !queue.length && !importing) keepAwake(false); fxBotoes(); }
 }
 $('fxVideo').onclick = async () => {
   if (!Fx.f || Fx.gravando) return; let r = null, erro = null; try { r = await fxGravar(); } catch (e) { erro = e; }
@@ -4878,6 +4883,7 @@ async function verAnimacao(c, g, modo) {
 }
 async function gerarAnimacoes(c, g, modos) {
   const prontos = []; let n = 0, falhas = 0; Fx.volta = c; Fx.lote = true; Fx.parar = false; $('feixe').classList.add('lote'); $('fxFechar').textContent = 'Parar'; $('feixe').hidden = false;
+  Fx.espera = fxEspera('Preparando as fotos'); Fx.espera?.parar(() => { Fx.espera.texto('Parando'); fxFechar(); });
   try {
     for (const [fonte, lista] of porFonte(g, modos, m => m === 'transversal' ? modoDe(g.base) : LAYOUT_DO_FEIXE[m])) {
       if (Fx.parar) break; Fx.modo = lista[0]; $('fxNomeTela').textContent = g.nome; fxAviso('Preparando as fotos…'); const par = await prepararPar(c, fonte); if (Fx.parar) break;
@@ -4888,7 +4894,7 @@ async function gerarAnimacoes(c, g, modos) {
       }
       fxSolta();
     }
-  } finally { fxSolta(); Fx.lote = false; $('feixe').classList.remove('lote'); $('fxFechar').textContent = 'Fechar'; $('fxNomeTela').textContent = 'Feixe de luz'; fxAviso(''); $('feixe').hidden = true; Fx.volta = null; }
+  } finally { Fx.espera?.fecha(); Fx.espera = null; fxSolta(); Fx.lote = false; $('feixe').classList.remove('lote'); $('fxFechar').textContent = 'Fechar'; $('fxNomeTela').textContent = 'Feixe de luz'; fxAviso(''); $('feixe').hidden = true; Fx.volta = null; }
   return { prontos, falhas, parou: Fx.parar };
 }
 async function gerarDaCombinacao(c, g, fotos, videos) {
@@ -5507,5 +5513,6 @@ if ('serviceWorker' in navigator) {
   atualizarPrisma();
 }
 </script>
+<script src="anel.js"></script>
 </body>
 </html>

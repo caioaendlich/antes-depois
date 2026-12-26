@@ -1,0 +1,96 @@
+/* Prisma · Grafite, vão e luz. Aprovado por Caio em 25/12/2026. Carrega depois de prata.css, que continua como base. */
+:root{--bg:#0d0e10;--panel:#131417;--fg:#f1f2f4;--muted:#8d9099;--fio:#ffffff1c;--perola:#eceef1;--curva:cubic-bezier(.3,.7,.2,1)}
+body,#feixe{background:var(--bg);background-image:none}
+body[data-screen=edit] #top,#app .stage,#app .panel,#app .controls{background:var(--bg);box-shadow:none}
+#app .view{border-radius:6px;box-shadow:none}
+#feixe .feixeTela canvas{border-radius:6px}
+/* Comandos de texto e ícone: sem caixa */
+#top #back,#top #back:active,#etools .gear,#etools .gear:active,#app .vbtn,.cardMenu{background:none;border:0;box-shadow:none;filter:none}
+#top:has(#workflow:not([hidden])) #back:after{border-width:0 0 1.25px 1.25px;width:9px;height:9px}
+#app .vbtn{color:#ffffffb0;font-weight:400;font-size:11.5px;letter-spacing:.04em}
+#etools .gear{font-size:0;display:grid;place-items:center}
+#etools .gear:before{content:"";width:21px;height:21px;background:#d9dbe0;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'%3E%3Ccircle cx='5' cy='12' r='.9'/%3E%3Ccircle cx='12' cy='12' r='.9'/%3E%3Ccircle cx='19' cy='12' r='.9'/%3E%3C/svg%3E");-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#etools .activeLabel{color:var(--muted);font-size:12.5px;font-weight:400}
+/* Escolhas: palavras. A escolhida clareia e ganha um fio */
+#workflow,#app .seg,#feixe .seg,#etools .seg,.seg,.exSeg{background:none;box-shadow:none;padding:0;gap:0;border-radius:0}
+#workflow button,#app .seg button,#feixe .seg button,.seg button,.exSeg button{position:relative;color:var(--muted);font-weight:400;letter-spacing:0;transition:color .25s}
+#workflow button small{font-size:9.5px;letter-spacing:.05em;opacity:.8;font-weight:400}
+#workflow button[aria-pressed=true],#app .seg button[aria-pressed=true],#mountControls .seg button[aria-pressed=true],#etools .seg button[aria-pressed=true],#feixe .seg button[aria-pressed=true],#comboDlg .seg button[aria-pressed=true],.seg button[aria-pressed=true],.exSeg button[aria-pressed=true]{background:none;box-shadow:none;color:var(--fg);font-weight:500;text-shadow:none}
+#workflow button:after,#etools .seg button:after,.exSeg button:after{content:"";position:absolute;left:50%;bottom:-1px;width:14px;height:1px;margin-left:-7px;background:var(--fg);transform:scaleX(0);transition:transform .3s var(--curva)}
+:is(#workflow,#etools .seg,.exSeg) button[aria-pressed=true]:after{transform:none}
+/* A lente: a única peça de vidro da tela */
+.comLente{position:relative;isolation:isolate}
+.comLente .lente{position:absolute;z-index:-1;left:0;top:0;border-radius:99px;pointer-events:none;background:linear-gradient(#ffffff12,#ffffff0a);transition:transform .38s var(--curva),width .38s var(--curva)}
+.comLente .lente:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(168deg,#ffffff70,#ffffff1f 38%,#ffffff14 62%,#ffffff48);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+#app #mountControls .seg button,#feixe #fxModo button{font-size:13.5px;min-height:38px;padding-inline:3px}
+/* Ferramentas */
+#editSections button{color:#c9cbd1;font-size:12px;letter-spacing:.01em}
+#editSections svg{stroke-width:1.2;filter:none}
+#editSections button[aria-expanded=true]{background:none;box-shadow:none;color:#fff}
+/* Ações: contorno fino; uma só em pérola, lisa */
+#app .btn,#feixe .btn,.btn,#mountOutput #save,.angleTile>.angleOpen,.pcard,.ccard{background:none;border:1px solid var(--fio);box-shadow:none;border-radius:99px;font-weight:400;color:var(--fg);transition:background .2s,border-color .2s}
+.angleTile>.angleOpen,.pcard,.ccard{border-radius:10px}
+#projectFolder .angleOpen{border-radius:10px}#projectFolder .angleAdd{background:none;box-shadow:none}#projectFolder .angleAdd span{font-weight:200}
+#mountOutput{border:0;gap:8px}#mountOutput .btn,#feixe .saveDuo .btn{font-size:13.5px;letter-spacing:0;border-radius:99px;min-height:46px}
+.btn.primary,#app .btn.primary,#feixe .btn.primary{background:var(--perola);border-color:transparent;color:#111215;font-weight:500;box-shadow:none}
+:is(#feixeTop,#feixeBottom,#fxVideo,#comboDlg:has(#cbVideos [aria-pressed=true]) #cbGerar):after{display:none}
+#app .btn:not(:disabled):active,.btn:not(:disabled):active,#feixe .btn:not(:disabled):active,.angleOpen:active{translate:none;filter:none;box-shadow:none;background:#ffffff14;border-color:#ffffff3d}
+#app .btn.primary:not(:disabled):active,.btn.primary:not(:disabled):active,#feixe .btn.primary:not(:disabled):active{background:#cfd2d8}
+/* Folhas e Feixe */
+.scr .panel,dialog.sheet,.pairReview,#comboDlg{background:#131417;box-shadow:none;border:1px solid #ffffff12;border-radius:18px}
+#comboDlg .seg{gap:6px}#comboDlg .seg button{border:1px solid transparent;border-radius:99px;min-height:36px}#comboDlg .seg button[aria-pressed=true]{border-color:#ffffff59;background:#ffffff0d}
+#comboDlg img,#projectFolder img{border-radius:6px}
+#feixe #fxRepetir{border:0;color:#d9dbe0;font-weight:300}
+#feixe .feixeTopo strong{font-size:15px;font-weight:400}#feixe #fxFechar{border:0;color:#c9cbd1;padding-inline:4px}
+:is(#app,#feixe) input[type=range]::-webkit-slider-runnable-track,#feixe #fxTempo::-webkit-slider-runnable-track{height:1.5px;box-shadow:none}
+:is(#app,#feixe) input[type=range]::-webkit-slider-thumb,#feixe #fxTempo::-webkit-slider-thumb{width:14px;height:14px;margin-top:-6.25px;background:var(--perola);box-shadow:none}
+#feixe .feixeLinha input[type=checkbox]{background:none;box-shadow:inset 0 0 0 1px #ffffff40}
+#feixe .feixeLinha input[type=checkbox]:before{background:#8d9099;box-shadow:none;width:15px;height:15px}
+#feixe .feixeLinha input[type=checkbox]:checked{background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40}
+#feixe .feixeLinha input[type=checkbox]:checked:before{background:var(--perola)}
+@media(prefers-reduced-motion:reduce){.lente,button:after{transition:none!important}}
+@media(prefers-contrast:more){:root{--muted:#c3c6ce;--fio:#ffffff66}}
+/* Acertos finos */
+#etools .gear{align-self:center;margin:0 -8px 0 auto}
+#etools .activeLabel,#etools .seg button{line-height:1}
+#top h1,#top strong,#top .brand{font-weight:400;letter-spacing:.16em;font-size:13px}
+#projectFolder .folderHead h2{font-weight:500;letter-spacing:-.01em}
+#comboDlg .cbTopo h3{font-weight:500}
+#comboDlg h4,#comboDlg .cbTopo+*~p,#comboDlg p{font-weight:400}
+.comLente .lente{background:radial-gradient(70% 55% at 50% 108%,#ffffff17,transparent),linear-gradient(#ffffff12,#ffffff08)}
+#etools .gear{translate:0 3px}
+:root{--bg:#0e0f11;--raio:15px}
+canvas.anel{position:absolute;z-index:-1;pointer-events:none;max-width:none!important;margin:0!important;border-radius:0!important}
+.comAnel{position:relative;isolation:isolate}
+#mountOutput .btn,#feixe .saveDuo .btn,#cbGerar,#cbVer,#app .btn.primary,#feixe .btn.primary{border-radius:var(--raio)}
+#app .btn,#feixe .btn,.btn{border-radius:var(--raio)}
+#mountOutput .btn:not(.primary),#feixe .saveDuo .btn:not(.primary),#cbVer{background:#ffffff0b;border-color:#ffffff14}
+.btn.primary.comAnel,#app .btn.primary.comAnel,#feixe .btn.primary.comAnel{border:0;background:none;overflow:visible}
+#comboDlg .seg button{border-radius:12px}
+#app #mountOutput #save,#app #mountOutput #saveAngle{border-radius:var(--raio);background:#ffffff0b;border-color:#ffffff14}
+.btn.primary.comAnel:active,#app .btn.primary.comAnel:not(:disabled):active,#feixe .btn.primary.comAnel:not(:disabled):active{background:none}
+#comboDlg .btn,#projectFolder .btn{border-radius:var(--raio)}
+
+/* O plano de cima é grafite bem escuro; a escolha corre num vão cavado nele */
+:root{--bg:#17181b;--vao:#08090a}
+body,#feixe,#app .stage,#app .panel,#app .controls,body[data-screen=edit] #top{background:var(--bg)}
+body:not(.x){background:linear-gradient(180deg,#1b1c20,#151619 60%) fixed}
+#app .stage,#app .controls,body[data-screen=edit] #top{background:none}
+#feixe{background:linear-gradient(180deg,#1b1c20,#151619 60%)}
+#workflow,#app #mountControls .seg,#feixe #fxModo,#etools .seg,.exSeg{background:var(--vao);border-radius:20px;padding:5px;box-shadow:inset 0 2px 4px #000000d9,inset 0 0 0 .5px #0009,0 .75px 0 #ffffff17}
+#app #mountControls .seg button,#feixe #fxModo button{min-height:37px}
+#workflow button:after,#etools .seg button:after,.exSeg button:after{display:none}
+#workflow button[aria-pressed=true],#etools .seg button[aria-pressed=true],.exSeg button[aria-pressed=true]{background:linear-gradient(180deg,#292a2f,#202125);border-radius:15px;box-shadow:inset 0 .5px 0 #ffffff24,0 1px 3px #000a}
+#etools .gear:before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='19' cy='12' r='1.7'/%3E%3C/svg%3E")}
+.btn.primary.comAnel:not(:has(canvas)){background:#f1f3f7!important}
+#top{background:#1a1b1f}
+.anelTela{position:fixed;inset:0;z-index:2000;background:#151619;display:grid;place-items:center;opacity:0;transition:opacity .35s;color:#f6f7f9;font:300 34px var(--ui,Figtree,system-ui);font-variant-numeric:tabular-nums}
+.anelTela.on{opacity:1}
+.anelTela canvas{position:absolute;inset:0;width:100%;height:100%}
+.anelTela p{position:relative;margin:0;text-shadow:0 0 14px #0008}
+.anelTela small{position:absolute;left:24px;right:24px;bottom:calc(max(12%,110px) + env(safe-area-inset-bottom,0px));text-align:center;font-size:14px;font-weight:400;text-shadow:0 1px 10px #000a}
+.anelTela button{position:absolute;left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);min-height:44px;padding:0 26px;border:1px solid #ffffff2e;border-radius:15px;background:#0f1013b8;color:#f4f5f7;font:400 14px var(--ui,Figtree,system-ui)}
+.anelTela button[hidden]{display:none}
+body::before{background:#1b1c20!important}
+/* Dentro dos painéis, a opção escolhida ganha um fundo leve */
+#app .panel .seg button[aria-pressed=true],.panel .seg button[aria-pressed=true]{background:#ffffff14;border-radius:12px}
