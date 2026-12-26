@@ -116,7 +116,7 @@ async function cabeca(e,esp){
   if(e.plus){const d=pontos(e.plus,mw,mh,esp);for(let i=0;i<vis.length;i++){vis[i]=Math.max(vis[i],d[4*i+3]/255)}}
   await respira();
   // recorte: a parede que aparece entre os cachos volta a ser fundo
-  const I=pontos(e.src,w,h,esp),C=pontos(e.cut,w,h,esp),mi=X.miolo(amp,mw,mh),apag=e.minus?pontos(e.minus,mw,mh,esp):null,h2=h>>1,w2=w>>1,n2=w2*h2;
+  const I=pontos(e.src,w,h,esp),C=pontos(e.cut,w,h,esp),mi=vazado(X.miolo(amp,mw,mh),e.vazado,mw,mh,esp),apag=e.minus?pontos(e.minus,mw,mh,esp):null,h2=h>>1,w2=w>>1,n2=w2*h2;
   const lI=new Float32Array(n2),cr=[0,1,2].map(()=>new Float32Array(n2)),a2=new Float32Array(n2);for(let y=0;y<h2;y++)for(let x=0;x<w2;x++){const i=y*w2+x,j=4*((y*2)*w+x*2),k=4*((y*2+1)*w+x*2+1);for(let c=0;c<3;c++)cr[c][i]=(I[j+c]+I[k+c])/510;lI[i]=.299*cr[0][i]+.587*cr[1][i]+.114*cr[2][i];a2[i]=(C[j+3]+C[k+3])/510}
   const M2=a=>muda(a,mw,mh,w2,h2),cab2=M2(cab),pele2=M2(corpo.map((v,i)=>Math.min(1,v+rosto[i]))),naoc=M2(roupa.map((v,i)=>Math.min(1,v+outro[i])));let W2=null,viz=null,P=null,vao=null;
   const mc=media(cab2.map(v=>v>.3?1:0),w2,h2,Math.round(15*h/1867)),e4=v=>Math.max(1,Math.round(v*h/1867));{
@@ -151,6 +151,8 @@ async function cabeca(e,esp){
   r.sil={a:ag,c:cg,f:media(poligono(casco(lm.map(p=>[p[0]*kg,p[1]*kg])),gw,gh),gw,gh,5).map(v=>v>.02?1:0)};Object.assign(r,{gw,gh,kg,z,cor,mask,mw,mh});
   let be=0,nb=0;for(let y=0;y<gh*.72;y++){be+=Math.max(ag[y*gw+gw-1],ag[y*gw+gw-2]);nb++}r.cortado=be/nb>.06;return r;
 }
+// alça de cabelo com parede dentro não é miolo da pessoa
+function vazado(m,z,w,h,esp){if(!z)return m;const N=Math.round(Math.sqrt(z.fio.length));for(let i=0;i<m.length;i++){let x=((i%w+.5)*N/w)|0;if(esp)x=N-1-x;const j=Math.min(N-1,((i/w|0)+.5)*N/h|0)*N+x;m[i]*=1-Math.min(1,z.fio[j]/50)}return m}
 function normais(r,D){   // depende da direção da luz só na sombra própria
   const k=Math.min(1,300/r.l),w=Math.round(r.w*k),h=Math.round(r.h*k),q=k/r.kg,{gw,gh}=r,al=new Float32Array(w*h),lu=new Float32Array(w*h),e=350/300;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=(x+.5)/k,Y=(y+.5)/k,i=4*(Math.min(r.h-1,Y|0)*r.w+Math.min(r.w-1,X|0)),j=4*(Math.min(r.h-1,(Y+.7/k)|0)*r.w+Math.min(r.w-1,(X+.7/k)|0)),g=a=>Math.pow(a/255,2.2),t=y*w+x;lu[t]=(.299*(g(r.cor[i])+g(r.cor[j]))+.587*(g(r.cor[i+1])+g(r.cor[j+1]))+.114*(g(r.cor[i+2])+g(r.cor[j+2])))/2;al[t]=r.cor[i+3]/255}

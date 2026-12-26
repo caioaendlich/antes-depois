@@ -952,7 +952,8 @@ function vistaDe(it, side) {
   }
   const m = PrismaPartes.mascara(it._amp.v, w, h, face, coloDe(it), alt), c = mkCanvas(w, h), q = c.getContext('2d'), im = q.createImageData(w, h);
   for (let i = 0; i < m.length; i++) im.data[4 * i + 3] = m[i]; q.putImageData(im, 0, 0);
-  const f = PrismaPartes.miolo(it._amp.v, w, h), z = mkCanvas(w, h), zq = z.getContext('2d'); for (let i = 0; i < f.length; i++) im.data[4 * i + 3] = f[i]; zq.putImageData(im, 0, 0); c._miolo = z; return c;
+  const f = PrismaPartes.miolo(it._amp.v, w, h), vv = it._fio; if (vv) for (let i = 0; i < f.length; i++) { const j = Math.min(RES - 1, ((i / w | 0) + .5) * RES / h | 0) * RES + Math.min(RES - 1, (i % w + .5) * RES / w | 0); f[i] *= 1 - Math.min(1, vv.fio[j] / 50); }   // no cabelo quem decide furo é a limpeza da máscara, que olha a cor
+  const z = mkCanvas(w, h), zq = z.getContext('2d'); for (let i = 0; i < f.length; i++) im.data[4 * i + 3] = f[i]; zq.putImageData(im, 0, 0); c._miolo = z; return c;
 }
 function bustSource(it, side) {
   // O zoom muda a matriz de desenho, não os pixels do recorte. Reutilize a máscara pronta.
@@ -1601,7 +1602,7 @@ function lerPartes(it) {
     const n = PrismaPartes.N, q = PrismaPartes.quadro(it.w, it.h), c = mkCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
     g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); g.drawImage(it.src, q.x * n, q.y * n, q.w * n, q.h * n); const px = g.getImageData(0, 0, n, n).data; freeCanvas(c);
     const data = await new Promise((res, rej) => { const id = ++wseq; ligaWorker(); wwait.set(id, { res, rej }); worker.postMessage({ type: 'partes', id, px }); });
-    it.partes = data;
+    it.partes = data; if (it.raw && it.src?.width && it.base) { buildBase(it); composeCut(it); }   // agora sabe onde é cabelo: abre as alças e devolve os fios
   })();
   return it._lendo.catch(e => { it._partesErro = (it._partesErro || 0) + 1; console.warn('partes', e); }).finally(() => { it._lendo = null; render(); });
 }
@@ -1748,7 +1749,7 @@ function cleanMask(m) { return MaskRefinement.cleanMask(m, RES); }
 function isSelected(it) { return items.A[sel.A] === it || items.D[sel.D] === it; }
 function freeCanvas(c) { if (c) { c.width = c.height = 0; } }
 function release(it) {
-  ['src', 'cut', 'base', 'fin', 'dsrc', 'rc', '_plusSrc'].forEach(k => { freeCanvas(it[k]); it[k] = null; }); it._amp = null; if (it._rcMask) { freeCanvas(it._rcMask.c); freeCanvas(it._rcMask.b); freeCanvas(it._rcMask.core); } it._rcMask = null; freeCanvas(it._hwLayer); freeCanvas(it._hwMask); freeCanvas(it._hwErase); it._hwLayer = it._hwMask = it._hwErase = null;
+  ['src', 'cut', 'base', 'fin', 'dsrc', 'rc', '_plusSrc'].forEach(k => { freeCanvas(it[k]); it[k] = null; }); it._amp = null; it._fio = null; if (it._rcMask) { freeCanvas(it._rcMask.c); freeCanvas(it._rcMask.b); freeCanvas(it._rcMask.core); } it._rcMask = null; freeCanvas(it._hwLayer); freeCanvas(it._hwMask); freeCanvas(it._hwErase); it._hwLayer = it._hwMask = it._hwErase = null;
   if (!it.edited) { freeCanvas(it.plus); freeCanvas(it.minus); it.plus = it.minus = null; }
 }
 async function ensureLive(it) {
@@ -1766,12 +1767,19 @@ function keepLive() {
   ['A', 'D'].forEach(s => items[s].forEach(it => { if (isSelected(it)) { if (!it.src || (it.raw && !it.cut)) ensureLive(it); } else if (it.src || it.cut) release(it); }));
 }
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; photoContext(c); return c; }
+// Caio 25/12/2026 22:16: a parede que aparece dentro da alça do cabelo é fundo. A limpeza da máscara só pode tapar furo em pele, roupa e miolo.
+function zonasDe(it) {
+  if (!it.partes || !it.raw || !it.src?.width) return null; if (it._fio?.p === it.partes && it._fio.r === it.raw) return it._fio;
+  try { mg.clearRect(0, 0, RES, RES); mg.drawImage(it.src, 0, 0, RES, RES); const z = MaskRefinement.zonasDoCabelo(it.raw, RES, mg.getImageData(0, 0, RES, RES).data, it.partes, it.w, it.h);
+    it.cleanedRaw = MaskRefinement.cleanMask(it.raw, RES, z); for (let i = 0; i < z.vao.length; i++) if (it.cleanedRaw[i] < 235) z.vao[i] = 255; return it._fio = { p: it.partes, r: it.raw, ...z }; } catch (e) { console.warn('cabelo', e); return null; }
+}
 function buildBase(it) {
-  const lo = 0.04 + it.edge / 100 * 0.35, span = Math.max(0.2, 1 - lo - 0.04);
+  const lo0 = 0.04 + it.edge / 100 * 0.35, zonas = zonasDe(it), fio = zonas && zonas.fio;
   const m = it.cleanedRaw ||= cleanMask(it.raw), n = RES * RES, md = mg.createImageData(RES, RES);
   for (let j = 0, i = 0; j < n; j++, i += 4) {
+    const q = fio ? fio[j] / 255 : 0, lo = lo0 * (1 - q) + .07 * q, span = Math.max(0.2, 1 - lo - 0.04);   // no cabelo a transparência do fio é real; na pele a borda continua firme
     let a = (m[j] / 255 - lo) / span; a = a < 0 ? 0 : a > 1 ? 1 : a;
-    a = a*a*(3-2*a); // Defined but continuous alpha edge; never change photograph RGB.
+    a = a*a*(3-2*a)*(1-q) + a*q; // Defined but continuous alpha edge; never change photograph RGB.
     md.data[i] = md.data[i + 1] = md.data[i + 2] = 255; md.data[i + 3] = a * 255;
   }
   mg.putImageData(md, 0, 0);
@@ -1790,7 +1798,7 @@ function buildBase(it) {
   const w=it.base.width,h=it.base.height,mask=b.getImageData(0,0,w,h),alpha=new Uint8Array(w*h);
   for(let i=0;i<alpha.length;i++)alpha[i]=mask.data[i*4+3];
   const guide=mkCanvas(w,h),gg=guide.getContext('2d');gg.drawImage(it.src,0,0,w,h);
-  const refined=MaskRefinement.refineEdges(alpha,gg.getImageData(0,0,w,h).data,w,h);freeCanvas(guide);
+  const cores=gg.getImageData(0,0,w,h).data;let refined=MaskRefinement.refineEdges(alpha,cores,w,h);if(zonas)refined=MaskRefinement.tiraParede(refined,cores,w,h,zonas,RES);freeCanvas(guide);
   for(let i=0;i<refined.length;i++)mask.data[i*4+3]=refined[i];b.putImageData(mask,0,0);
   try { buildDecon(it); } catch (e) { console.warn('cor da borda', e); it.dsrc = null; }
   if (it.recolor) it._rcDirty = true;
@@ -1816,6 +1824,11 @@ function buildDecon(it) {
   const bs = new Float32Array(w * h * 3), bw = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) if (sa[i * 4 + 3] < 6) { bw[i] = 1; bs[i * 3] = sp[i * 4]; bs[i * 3 + 1] = sp[i * 4 + 1]; bs[i * 3 + 2] = sp[i * 4 + 2]; }
   const R = Math.max(4, Math.round(10 * w / 1100)), BS = boxSum(bs, 3, w, h, R), BW = boxSum(bw, 1, w, h, R);
+  // no fio quase transparente a conta amplia a parede: a cor vem do cabelo cheio ao lado
+  let FS = null, FW = null; const fio = it._fio && it._fio.fio;
+  if (fio) { const fs = new Float32Array(w * h * 3), fw = new Float32Array(w * h), R2 = Math.max(8, Math.round(26 * w / 1100));
+    for (let i = 0; i < w * h; i++) if (sa[i * 4 + 3] > 246) { const j = Math.min(RES - 1, ((i / w | 0) + .5) * RES / h | 0) * RES + Math.min(RES - 1, (i % w + .5) * RES / w | 0); if (fio[j] < 60) continue; fw[i] = 1; fs[i * 3] = sp[i * 4]; fs[i * 3 + 1] = sp[i * 4 + 1]; fs[i * 3 + 2] = sp[i * 4 + 2]; }
+    FS = boxSum(fs, 3, w, h, R2); FW = boxSum(fw, 1, w, h, R2); }
   freeCanvas(sm);
   if (!it.dsrc) it.dsrc = mkCanvas(W, H);
   const dg = it.dsrc.getContext('2d', { willReadFrequently: true }); dg.clearRect(0, 0, W, H); dg.drawImage(it.src, 0, 0);
@@ -1824,9 +1837,11 @@ function buildDecon(it) {
   const A = ag.getImageData(0, 0, W, H).data; freeCanvas(ac);
   for (let y = 0; y < H; y++) { const sy = Math.min(h - 1, (y * k) | 0);
     for (let x = 0; x < W; x++) { const i = y * W + x, al = A[i * 4 + 3] / 255;
-      if (al <= 0.04 || al >= 0.97) continue;
-      const si = sy * w + Math.min(w - 1, (x * k) | 0), cw = BW[si]; if (cw < 1) continue;
-      for (let c = 0; c < 3; c++) { const B = BS[si * 3 + c] / cw, v = B + (P[i * 4 + c] - B) / al; P[i * 4 + c] = v < 0 ? 0 : v > 255 ? 255 : v; }
+      if (al <= (fio ? 0.01 : 0.04) || al >= 0.985 || (!fio && al >= 0.97)) continue;
+      const si = sy * w + Math.min(w - 1, (x * k) | 0), cw = BW[si], fc = FW ? FW[si] : 0, q = fc > 3 ? fio[Math.min(RES - 1, (y + .5) * RES / H | 0) * RES + Math.min(RES - 1, (x + .5) * RES / W | 0)] / 255 : 0;
+      if (cw < 1 && !q) continue;
+      let t = Math.max(0, Math.min(1, (.8 - al) / .55)); t = t * t * (3 - 2 * t) * q;
+      for (let c = 0; c < 3; c++) { let v = P[i * 4 + c]; if (cw >= 1 && al > .04) { const B = BS[si * 3 + c] / cw; v = B + (v - B) / al; v = v < 0 ? 0 : v > 255 ? 255 : v; } if (t) v = v * (1 - t) + FS[si * 3 + c] / fc * t; P[i * 4 + c] = v; }
     } }
   dg.putImageData(img, 0, 0);
 }
@@ -2420,6 +2435,60 @@ function drawPending(g, side, it) {
   if (it.raw && isSelected(it) && !it._live) ensureLive(it);
   if (it.status !== 'erro') animPending();
 }
+// Caio 25/12/2026 22:16: tamanho e posição dos dois rostos já nascem prontos na Clássica, em qualquer caminho (à mão, automático ou refazer).
+// Regras dele: mesma escala, olhos na mesma linha, o maior zoom que cabe entre o nome e os rótulos, pele inteira e nunca coberta.
+// De frente, corte seco no cabelo entre os dois; virados, degradê. O que ele ajustar na mão continua mandando.
+const ENCAIXE = 2, meio01 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+function medeRosto(it, side) {   // medidas a partir dos olhos, em pixels da montagem com zoom 1, já com o rosto endireitado
+  const P = place(it), f = faceOf(it), pts = it.pyr?.pts; if (P.oy !== EYE_Y || !f || !it.partes || !it.cut) return null;
+  const chave = [it._cutVer, P.k0.toFixed(4), P.r0.toFixed(2)].join('|'); if (it._mede?.k === chave && it._mede.p === it.partes) return it._mede.v;
+  const b = bustSource(it, side), w = 360, h = Math.round(w * it.h / it.w), c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data; freeCanvas(c); const N = PrismaPartes.N, q = PrismaPartes.quadro(it.w, it.h), e = it.w / w * P.k0, cs = Math.cos(P.r0 * Math.PI / 180), sn = Math.sin(P.r0 * Math.PI / 180);
+  const gira = (px, py) => { const x = (px - P.ax) * P.k0, y = (py - P.ay) * P.k0; return [x * cs - y * sn, x * sn + y * cs]; };
+  const queixo = gira(f.chin[0] * it.w, f.chin[1] * it.h)[1], testa = gira(f.top[0] * it.w, f.top[1] * it.h)[1], col = new Map(), lin = new Map(), cab = new Map();
+  const soma = (m, k) => m.set(k, (m.get(k) || 0) + 1), passo = Math.max(2, e);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] < 128) continue; const [u, v] = gira((x + .5) * it.w / w, (y + .5) * it.h / h); if (v > queixo) continue;
+    soma(lin, Math.round(v / passo)); soma(cab, Math.round(u / passo));
+    if (v < testa - 10) continue; const o = (Math.min(N - 1, (q.y + (y + .5) / h * q.h) * N | 0) * N + Math.min(N - 1, (q.x + (x + .5) / w * q.w) * N | 0)) * 6; if (it.partes[o + 3] + it.partes[o + 2] > 140) soma(col, Math.round(u / passo)); }
+  const faixa = (m, min) => { const k = [...m].filter(([, n]) => n >= min).map(([i]) => i); return k.length ? [Math.min(...k) * passo, Math.max(...k) * passo] : null; };
+  const alt = queixo - testa, pele = faixa(col, Math.max(3, alt * .09 / passo)), ovo = (it.pyr.oval || []).map(p => gira(p.x * it.w, p.y * it.h)[0]);
+  const v = pele && { pele: [Math.min(pele[0], ...ovo), Math.max(pele[1], ...ovo)], cab: faixa(cab, 3), topo: faixa(lin, Math.max(4, alt * .12 / passo))[0], queixo };
+  it._mede = { k: chave, p: it.partes, v }; return v;
+}
+function encaixeClassico(A, D) {
+  const a = medeRosto(A, 'A'), d = medeRosto(D, 'D'); if (!a || !d) return null;
+  const vira = it => { const v = faceTurn(it) || 0; return Math.abs(v) > .1 ? Math.sign(v) : 0; }, ta = vira(A), td = vira(D);
+  const giro = classicFrontal([A, D]) ? 0 : ta && td ? (ta === td ? ta : 0) : ta || td || poseTurn(A) || poseTurn(D);   // um rosto lido basta: os dois estão no mesmo ângulo
+  const larg = m => m.pele[1] - m.pele[0], nome = (H - W * 5 / 4) / 2 + 92, T = nome + (protoTitle() ? 140 : 78), C = opts.fade * H - .13 * H * .86;
+  const topo = Math.min(a.topo, d.topo), queixo = Math.max(a.queixo, d.queixo), fora = giro ? 30 : 20, entre = giro ? 30 : 32;
+  const sv = (C - T) / (queixo - topo), sh = giro ? (W - 2 * fora - entre) / (larg(a) + larg(d)) : (W / 2 - fora - entre / 2) / Math.max(larg(a), larg(d)), s = Math.max(.7, Math.min(2.6, sv, sh));
+  // folga na vertical: o rosto fica no meio do espaço, um pouco mais perto dos rótulos do que do nome
+  const sobra = (C - T) - s * (queixo - topo), olhos = T + sobra * .5 - s * topo, cx = {};
+  let corte = { A: null, D: null };
+  if (giro) {
+    const total = s * (larg(a) + larg(d)) + entre, x0 = (W - total) / 2, xm = x0 + s * larg(a);
+    cx.A = x0 - s * a.pele[0]; cx.D = xm + entre - s * d.pele[0];
+    // quem está atrás se dissolve no degradê antes do contorno do outro
+    if (giro < 0) corte.A = { x: xm + 6 + 46, fe: 46, esq: true }; else corte.D = { x: xm + entre - 6 - 46, fe: 46, esq: false };
+  } else {
+    cx.A = W / 4 - s * (a.pele[0] + a.pele[1]) / 2; cx.D = W * 3 / 4 - s * (d.pele[0] + d.pele[1]) / 2;
+    corte = { A: { x: W / 2, fe: 3, esq: true }, D: { x: W / 2, fe: 3, esq: false } };
+  }
+  const lado = S => { const t = { s, dx: cx[S] - COL[S], dy: olhos - EYE_Y, r: 0 }; return { ...t, b: { s: t.s, dx: t.dx, dy: t.dy, v: ENCAIXE, tit: !!protoTitle(), corte: corte[S] } }; };
+  return { A: lado('A'), D: lado('D') };
+}
+// só mexe em quem nunca foi ajustado na mão
+const semAjuste = t => !t.r && t.cut == null && (t.b ? (t.b.v !== ENCAIXE || t.b.tit !== !!protoTitle()) && Math.abs(t.s - t.b.s) < 1e-6 && Math.abs(t.dx - t.b.dx) < 1e-6 && Math.abs(t.dy - t.b.dy) < 1e-6 : t.s === 1 && !t.dx && !t.dy);
+// a emenda acompanha a foto: ao arrastar para o meio, a pele nunca é cortada; ao afastar, o cabelo reaparece
+function emendaEm(t, side) {
+  const c = t.b?.corte; if (!c) return null; const x = COL[side] + t.dx + (c.x - COL[side] - t.b.dx) * t.s / (t.b.s || 1);
+  return { ...c, x: c.esq ? Math.max(c.x, x) : Math.min(c.x, x) };
+}
+function encaixaSeCru() {
+  const quem = ['A', 'D'].filter(s => semAjuste(tf[s])); if (!quem.length) return; const A = items.A[sel.A], D = items.D[sel.D];
+  if (!A?.cut || !D?.cut || !A.partes || !D.partes || !A.pyr || !D.pyr) return; const chave = [A.id, D.id, A._cutVer, D._cutVer].join('|'); if (encaixaSeCru.falhou === chave) return;
+  const e = encaixeClassico(A, D); if (!e) { encaixaSeCru.falhou = chave; return; } for (const s of quem) tf[s] = e[s]; syncSliders();
+}
 // posição inicial: com os pontos do rosto (exocantos e lábio inferior), os olhos ficam na mesma altura e o rosto no mesmo tamanho
 // nos dois lados (escala pela distância olhos-lábio, que muda pouco com a rotação). Sem pontos, usa o topo e a largura da silhueta.
 // Caio 06/12/2026 12:29: cabeça centralizada no seu lugar. O centro do contorno da cabeça (recorte) na altura dos olhos
@@ -2464,8 +2533,8 @@ function cutGeom(it, side, ax, k) {
 }
 let cutCv = null;
 const cutLayer = () => { if (!cutCv) cutCv = document.createElement('canvas'); if (cutCv.width !== W || cutCv.height !== H) { cutCv.width = W; cutCv.height = H; } return cutCv; };
-function applyCut(q, x, keepLeft) {
-  const fe = 4;   // borda quase reta: a silhueta fica limpa
+function applyCut(q, x, keepLeft, fe = 4) {
+    // borda quase reta: a silhueta fica limpa
   q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-out';
   const gr = q.createLinearGradient(x - fe, 0, x + fe, 0);
   if (keepLeft) { gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = gr; q.fillRect(x - fe, 0, W + 2 * fe, H); }
@@ -2538,8 +2607,8 @@ function drawSide(g, side, pose, frontal=false) {
   const t = tf[side];
   const img = it.cut, P = place(it), k = P.k0 * t.s;
   cutGeo[side] = cutGeom(it, side, COL[side] + t.dx, k);
-  const cutOn = t.cut != null, dst = cutOn ? cutLayer().getContext('2d') : g;
-  if (cutOn) { dst.setTransform(1, 0, 0, 1, 0, 0); dst.clearRect(0, 0, W, H); }
+  const cutOn = t.cut != null, emenda = !cutOn && tool !== 'cut' && emendaEm(t, side) || null, camada = cutOn || !!emenda, dst = camada ? cutLayer().getContext('2d') : g;
+  if (camada) { dst.setTransform(1, 0, 0, 1, 0, 0); dst.clearRect(0, 0, W, H); }
   dst.save();
   if (pose) {
     dst.globalAlpha = pose.alpha;
@@ -2559,13 +2628,14 @@ function drawSide(g, side, pose, frontal=false) {
       unit:Math.max(1,(tracked ? FACE_D : HEAD_W*.4)*t.s*pose.size)};
   }
   dst.imageSmoothingQuality = 'high';
-  dst.drawImage(brushing ? img : bustSource(it,side), -P.ax, -P.ay, it.w, it.h);   // Caio 03/12/2026: cabelo que sai da foto não vira reta na Clássica
+  dst.drawImage(brushing ? img : cutSuave(it), -P.ax, -P.ay, it.w, it.h);   // Caio 19/11 22:05: a Clássica mantém pescoço, ombro e corpo; quem os apaga é o degradê do fundo
+  // Caio 03/12/2026: cabelo que sai da foto não vira reta na Clássica (cutSuave)
   dst.restore();
   if (cutOn) {
     const x = t.dx + t.cut * k;
     applyCut(dst, pose ? pose.origin + pose.size*x : COL[side]+x, cutGeo[side].keepLeft);
-    g.drawImage(cutCv, 0, 0);
-  }
+  } else if (emenda) applyCut(dst, pose ? pose.origin + pose.size * (emenda.x - COL[side]) : emenda.x, emenda.esq, emenda.fe);
+  if (camada) g.drawImage(cutCv, 0, 0);
   return true;
 }
 
@@ -2579,7 +2649,7 @@ function spaced(g, txt, cx, y, sp) {
 function render() {
   saveTick();
   // Caio 19/11 22:26: a escolha automática nunca pode travar a abertura do app (na v73 ela rodava antes das variáveis existirem)
-  try { if (!picking && screen === 'edit') autoFront(); } catch (e) { /* antes de o app terminar de abrir */ }
+  try { if (!picking && screen === 'edit') { encaixaSeCru(); autoFront(); } } catch (e) { /* antes de o app terminar de abrir */ }
   const g = ctx;
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (!picking && (tool === 'move' || tool === 'cut' || cleanFrame || recordingAnim) && opts.layout && opts.layout !== 'classico' && drawDisplay(g)) { $('hint').hidden = true; $('etools').hidden = false; drawCutGuide(g); drawLoupe(); syncHistory(); return; }
@@ -3191,7 +3261,7 @@ async function fxFoto(side) {
   const p = await detectOn(it.src); if (!p?.lm) throw new Error('Não encontrei o rosto na foto do ' + (side === 'A' ? 'Antes' : 'Depois') + '.');
   const k = it.skin, mexeu = it.recolor || it.headwear || it.retouch?.length || it.blood?.m || (k && (k.t || k.w || k.s || k.l)); let src = it.src;
   if (mexeu) { src = mkCanvas(it.src.width, it.src.height); const g = src.getContext('2d'); g.drawImage(it.src, 0, 0); g.drawImage(it.cut, 0, 0, src.width, src.height); }   // tom, limpeza e touca feitos à mão entram na luz
-  return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: null };
+  return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: null, vazado: it._fio || null };
 }
 const fxSelo = () => $('fxSelo').checked ? [protoTitle(), opts.hand ? opts.handTxt.trim() : ''] : [];   // o mesmo título e @ da montagem
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
@@ -4626,9 +4696,8 @@ async function autoCompare(zoom = 1, review = false) {
       if ((review || mixedOnly) && lay) {
         const initial = cloneValue(tf);
         if (!fitReviewedPair()) Object.assign(tf,initial);
-        render();
       }
-      savePair();
+      render(); savePair();
       const output = makeFile();
       const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(output.blob); });
       const prev = (c.angles || []).find(x => x.name === angle);
@@ -4868,7 +4937,7 @@ async function gerarComparacoes(c, g, modos) {
       const refaz = modoDe(fonte) === ly, nome = refaz ? fonte.name : g.nome + ' · ' + MODE_NAMES[ly]; opts.layout = ly; animT = 1; setStatus('Gerando ' + nome, true);
       const { blob } = makeFile(), data = await new Promise((ok, no) => { const q = new FileReader(); q.onload = () => ok(q.result); q.onerror = () => no(q.error); q.readAsDataURL(blob); });
       const edit = cloneValue(par.a.edit) || {}; edit.opts = { ...(edit.opts || {}), ...cloneValue(opts), layout: ly };
-      feitas.push({ id: refaz ? fonte.id : newId('angle'), name: nome, t: Date.now(), selA: g.selA, selD: g.selD, tf: withAutoBase(cloneValue(par.a.tf), par.a.auto), edit, out: data }); await new Promise(q => setTimeout(q, 0));
+      feitas.push({ id: refaz ? fonte.id : newId('angle'), name: nome, t: Date.now(), selA: g.selA, selD: g.selD, tf: { ...cloneValue(par.a.tf), A: { ...tf.A }, D: { ...tf.D } }, edit, out: data }); await new Promise(q => setTimeout(q, 0));
     }
     opts.layout = antes; par.A._shape = par.D._shape = null; release(par.A); release(par.D);
   }
