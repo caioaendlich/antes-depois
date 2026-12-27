@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Teleprompter">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icone.png">
+<title>Teleprompter</title>
+<!-- Teleprompter em blocos para o iPad Air de 2013 (Caio, 27/12/2026). O Safari dele para no iOS 12: aqui só entra JavaScript antigo (ES5) e CSS sem gap em flex, inset, min() ou clamp().
+     Um bloco por vez, parado. O controle Bluetooth avança e volta. O texto fica só no aparelho. -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c0c0e;color:#ecebe7;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%}
+button,textarea,input{font:inherit;color:inherit}
+button{-webkit-appearance:none;appearance:none;border:1px solid #37373c;background:#1a1a1d;border-radius:12px;padding:12px 18px;min-height:48px}
+button:active{background:#29292e}
+button[disabled]{opacity:.4}
+[hidden]{display:none!important}
+#casa{max-width:760px;margin:0 auto;padding:28px 24px 60px}
+h1{font-size:26px;font-weight:600;margin:0 0 18px}
+h2{font-size:17px;font-weight:600;margin:30px 0 10px}
+.nota{color:#9b9a95;font-size:15px;margin:8px 0 0}
+textarea{display:block;width:100%;height:230px;background:#151517;border:1px solid #37373c;border-radius:12px;padding:14px;font-size:18px;line-height:1.5;resize:vertical}
+#ler{display:block;width:100%;margin-top:14px;background:#ecebe7;color:#111;border-color:#ecebe7;font-size:20px;font-weight:600;min-height:60px}
+.fila{display:flex;flex-wrap:wrap;margin:-4px}
+.fila>*{margin:4px}
+.fila button[aria-pressed=true]{background:#ecebe7;color:#111;border-color:#ecebe7}
+.linha{display:flex;align-items:center;border-top:1px solid #26262a;padding:6px 0}
+.linha .nome{flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linha .nome.sel{font-weight:600}
+.linha .apaga{background:none;border-color:transparent;color:#9b9a95;padding:10px 12px}
+#blocos{margin:0;padding:0;list-style:none}
+#blocos li{border-top:1px solid #26262a;padding:10px 0 10px 38px;position:relative;white-space:pre-wrap}
+#blocos li span{position:absolute;left:0;top:12px;color:#77766f;font-size:14px}
+#blocos li{cursor:pointer}
+#tecla{display:block;min-height:26px;margin-top:10px}
+/* leitura */
+#palco{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;color:#fff;overflow:hidden;z-index:9}
+#vidro{position:absolute;top:0;left:0;right:0;bottom:0}
+#atual{position:absolute;left:50%;text-align:center;font-weight:600;line-height:1.22;white-space:pre-wrap;word-wrap:break-word}
+#depois{position:absolute;left:8%;right:8%;bottom:3.5%;text-align:center;color:#6f6f6f;font-size:26px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#conta{position:absolute;top:14px;left:20px;color:#5c5c5c;font-size:18px}
+#barra{position:absolute;top:0;left:0;right:0;background:#17171a;padding:12px;display:flex;flex-wrap:wrap;justify-content:center}
+#barra button{margin:4px}
+</style>
+</head>
+<body>
+<main id="casa">
+  <h1>Teleprompter</h1>
+  <textarea id="txt" aria-label="Texto da fala" placeholder="Cole aqui o texto da fala"></textarea>
+  <button id="ler" type="button">Começar a leitura</button>
+  <p class="nota" id="resumo"></p>
+
+  <h2>Tamanho de cada bloco</h2>
+  <div class="fila" id="tam"><button type="button" data-v="60">Curto</button><button type="button" data-v="110">Médio</button><button type="button" data-v="180">Longo</button></div>
+  <p class="nota">Para separar do seu jeito, deixe uma linha em branco entre uma ideia e outra.</p>
+
+  <h2>Controle</h2>
+  <div class="fila"><button type="button" id="apAv">Ensinar o botão de avançar</button><button type="button" id="apVo">Ensinar o botão de voltar</button></div>
+  <span class="nota" id="tecla" aria-live="polite">Pareie o controle no Bluetooth do iPad e aperte um botão dele. O que chegar aparece aqui.</span>
+
+  <h2>Meus textos</h2>
+  <div id="lista"></div>
+  <button type="button" id="novo" style="margin-top:12px">Novo texto</button>
+
+  <h2>Blocos deste texto</h2>
+  <ol id="blocos"></ol>
+</main>
+
+<div id="palco" tabindex="-1" hidden>
+  <div id="vidro"><div id="conta"></div><div id="atual"></div><div id="depois"></div></div>
+  <div id="barra" hidden>
+    <button type="button" id="sair">Sair</button><button type="button" id="inicio">Voltar ao começo</button><button type="button" id="menor">Letra menor</button><button type="button" id="maior">Letra maior</button><button type="button" id="espelho">Espelhar</button><button type="button" id="ponta">De cabeça para baixo</button>
+  </div>
+</div>
+
+<script>
+/*blocos*/
+// Separa o texto em blocos de uma ideia. Linha em branco sempre separa. Dentro de um trecho, junta linhas e frases até o tamanho escolhido, sem cortar frase no meio, a não ser que ela sozinha passe muito do tamanho
+function separa(texto, max) {
+  var saida = [], trechos = String(texto || '').replace(/\r/g, '').split(/\n[ \t]*\n+/);
+  function parte(frase) {            // frase comprida demais: quebra na vírgula ou no espaço mais perto do meio
+    if (frase.length <= max * 1.6) return [frase];
+    var meio = frase.length / 2, melhor = -1, nota = 1e9, i, c, d;
+    for (i = 12; i < frase.length - 12; i++) { c = frase.charAt(i); if (c !== ' ' && c !== '\n') continue; d = Math.abs(i - meio) - (/[,;:]/.test(frase.charAt(i - 1)) ? frase.length * .22 : 0) - (c === '\n' ? frase.length * .22 : 0); if (d < nota) { nota = d; melhor = i; } }
+    if (melhor < 0) return [frase];
+    return parte(frase.slice(0, melhor).trim()).concat(parte(frase.slice(melhor).trim()));
+  }
+  trechos.forEach(function (t) {
+    var frases = [], junta = '', i;
+    t.split('\n').forEach(function (linha) {
+      linha = linha.trim(); if (!linha) return;
+      var p = linha.match(/[^.!?…]+(?:[.!?…]+["”')]*(?=\s|$)|[.!?…]+(?=\S)[^.!?…]*)*[.!?…]*["”')]*/g) || [linha];
+      p.forEach(function (f, k) { f = f.trim(); if (f) frases.push({ t: f, nl: k === 0 }); });
+    });
+    // linhas que não terminam em ponto continuam na de baixo: são a mesma frase quebrada para respirar
+    var inteiras = [];
+    frases.forEach(function (f) { var u = inteiras[inteiras.length - 1]; if (u && f.nl && !/[.!?…]["”')]*$/.test(u.t)) u.t += '\n' + f.t; else inteiras.push({ t: f.t, nl: f.nl }); });
+    for (i = 0; i < inteiras.length; i++) {
+      var f = inteiras[i];
+      if (junta && (junta + ' ' + f.t).length > max) { saida.push(junta); junta = ''; }
+      junta = junta ? junta + (f.nl ? '\n' : ' ') + f.t : f.t;
+      if (junta.length > max * 1.6) { var q = parte(junta); junta = q.pop(); saida = saida.concat(q); }
+    }
+    if (junta) saida.push(junta);
+  });
+  return saida;
+}
+// Que botão foi apertado, em nomes estáveis. O Safari antigo chama as setas de UIKeyInput...
+function nomeTecla(e) {
+  var k = e.key || '', n = { UIKeyInputRightArrow: 'ArrowRight', UIKeyInputLeftArrow: 'ArrowLeft', UIKeyInputUpArrow: 'ArrowUp', UIKeyInputDownArrow: 'ArrowDown', UIKeyInputPageDown: 'PageDown', UIKeyInputPageUp: 'PageUp', UIKeyInputEscape: 'Escape', Right: 'ArrowRight', Left: 'ArrowLeft', Up: 'ArrowUp', Down: 'ArrowDown', Spacebar: ' ' }, c = { 13: 'Enter', 32: ' ', 33: 'PageUp', 34: 'PageDown', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 8: 'Backspace', 9: 'Tab', 27: 'Escape' };
+  if (n[k]) return n[k]; if (k && k !== 'Unidentified' && k !== 'Dead') return k; var q = e.keyCode || e.which || 0; return c[q] || (q ? 'código ' + q : '');
+}
+// 1 avança, -1 volta, 0 não faz nada. O que foi ensinado vale mais do que o padrão
+function direcao(tecla, av, vo) {
+  if (!tecla) return 0; if (tecla === av) return 1; if (tecla === vo) return -1;
+  if (/^(ArrowRight|ArrowDown|PageDown|Enter| )$/.test(tecla)) return 1; if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(tecla)) return -1; return 0;
+}
+/*fim*/
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var CH = 'tp-blocos', S = { textos: [{ id: 1, x: '', i: 0 }], sel: 1, max: 110, letra: 1, esp: true, vira: false, av: '', vo: '' }, B = [], i = 0, lendo = false, ensina = '', ultimo = 0, some = 0;
+  try { var g = JSON.parse(localStorage.getItem(CH) || 'null'), k; if (g && g.textos && g.textos.length) for (k in g) S[k] = g[k]; } catch (e) {}
+  function guarda() { try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) {} }
+  function atual() { for (var n = 0; n < S.textos.length; n++) if (S.textos[n].id === S.sel) return S.textos[n]; S.sel = S.textos[0].id; return S.textos[0]; }
+  function titulo(t) { var l = (t.x || '').trim().split('\n')[0]; return l ? l.slice(0, 80) : 'Texto vazio'; }
+  function mostraTecla(t) { return { ' ': 'espaço', ArrowRight: 'seta para a direita', ArrowLeft: 'seta para a esquerda', ArrowUp: 'seta para cima', ArrowDown: 'seta para baixo', PageDown: 'página para baixo', PageUp: 'página para cima' }[t] || t; }
+
+  function desenha() {
+    var t = atual(), lista = $('lista'), ol = $('blocos'), n; B = separa(t.x, S.max); if (t.i >= B.length) t.i = 0;
+    $('ler').disabled = !B.length; $('ler').textContent = t.i > 0 ? 'Continuar do bloco ' + (t.i + 1) : 'Começar a leitura';
+    n = (t.x.match(/\S+/g) || []).length; $('resumo').textContent = B.length ? B.length + (B.length === 1 ? ' bloco' : ' blocos') + ', cerca de ' + Math.max(1, Math.round(n / 2.5)) + ' segundos de fala' : '';
+    Array.prototype.forEach.call(document.querySelectorAll('#tam button'), function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-v') === S.max); });
+    lista.innerHTML = ''; S.textos.forEach(function (q) {
+      var l = document.createElement('div'), a = document.createElement('button'), x = document.createElement('button'); l.className = 'linha'; a.type = x.type = 'button'; a.className = 'nome' + (q.id === S.sel ? ' sel' : ''); a.textContent = titulo(q); x.className = 'apaga'; x.textContent = 'Apagar';
+      a.onclick = function () { S.sel = q.id; $('txt').value = q.x; guarda(); desenha(); window.scrollTo(0, 0); };
+      x.onclick = function () { if (x.textContent === 'Apagar') { x.textContent = 'Apagar mesmo?'; setTimeout(function () { x.textContent = 'Apagar'; }, 3000); return; } S.textos = S.textos.filter(function (w) { return w.id !== q.id; }); if (!S.textos.length) S.textos = [{ id: Date.now(), x: '', i: 0 }]; $('txt').value = atual().x; guarda(); desenha(); };
+      l.appendChild(a); l.appendChild(x); lista.appendChild(l); });
+    ol.innerHTML = ''; B.forEach(function (b, n) { var li = document.createElement('li'), s = document.createElement('span'); s.textContent = n + 1; li.appendChild(s); li.appendChild(document.createTextNode(b)); li.onclick = function () { t.i = n; abre(); }; ol.appendChild(li); });
+  }
+
+  // leitura: a maior letra que cabe na tela, com o bloco no meio, onde fica a lente
+  function pinta() {
+    if (!lendo) return; var W = window.innerWidth, H = window.innerHeight, a = $('atual'), larg = Math.round(W * .84), alt = H * .70, lo = 24, hi = Math.min(W, H) * .15 * S.letra, m; if (hi < lo) hi = lo;
+    a.textContent = B[i]; a.style.width = larg + 'px'; a.style.marginLeft = -larg / 2 + 'px';
+    for (var n = 0; n < 9; n++) { m = (lo + hi) / 2; a.style.fontSize = m + 'px'; if (a.offsetHeight <= alt && a.scrollWidth <= larg + 1) lo = m; else hi = m; } a.style.fontSize = Math.floor(lo) + 'px';
+    a.style.top = Math.round((H * .96 - a.offsetHeight) / 2) + 'px';
+    $('depois').textContent = i + 1 < B.length ? B[i + 1].replace(/\n/g, ' ') : 'fim'; $('conta').textContent = (i + 1) + ' de ' + B.length;
+    $('vidro').style.webkitTransform = $('vidro').style.transform = 'scale(' + (S.esp ? -1 : 1) + ',' + (S.vira ? -1 : 1) + ')';
+    $('espelho').textContent = S.esp ? 'Tirar o espelho' : 'Espelhar';
+  }
+  function anda(d) { var n = i + d; if (n < 0 || n >= B.length) return; i = n; atual().i = i; guarda(); pinta(); }
+  function abre() { if (!B.length) return; ensina = ''; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); i = Math.min(atual().i || 0, B.length - 1); lendo = true; $('palco').hidden = false; $('casa').hidden = true; window.scrollTo(0, 0); barra(false); pinta(); $('palco').focus(); }
+  function fecha() { if (i === B.length - 1) atual().i = 0; guarda(); lendo = false; $('palco').hidden = true; $('casa').hidden = false; desenha(); }
+  function barra(v) { clearTimeout(some); $('barra').hidden = !v; if (v) some = setTimeout(function () { $('barra').hidden = true; }, 6000); }
+
+  $('txt').value = atual().x;
+  $('txt').oninput = function () { var t = atual(); t.x = this.value; t.i = 0; guarda(); desenha(); };
+  $('tam').onclick = function (e) { var v = +e.target.getAttribute('data-v'); if (v) { S.max = v; atual().i = 0; guarda(); desenha(); } };
+  $('novo').onclick = function () { var t = { id: Date.now(), x: '', i: 0 }; S.textos.unshift(t); S.sel = t.id; $('txt').value = ''; guarda(); desenha(); window.scrollTo(0, 0); $('txt').focus(); };
+  $('ler').onclick = abre; $('sair').onclick = fecha;
+  $('inicio').onclick = function () { i = 0; atual().i = 0; guarda(); pinta(); barra(false); };
+  function letra(f) { S.letra = Math.max(.4, Math.min(1.6, S.letra * f)); guarda(); pinta(); barra(true); }
+  $('menor').onclick = function () { letra(1 / 1.12); }; $('maior').onclick = function () { letra(1.12); };
+  $('espelho').onclick = function () { S.esp = !S.esp; guarda(); pinta(); barra(true); }; $('ponta').onclick = function () { S.vira = !S.vira; guarda(); pinta(); barra(true); };
+  function aprende(q) { return function () { ensina = q; $('tecla').textContent = 'Aperte agora, no controle, o botão que vai ' + (q === 'av' ? 'avançar' : 'voltar') + '.'; if (this.blur) this.blur(); }; }
+  $('apAv').onclick = aprende('av'); $('apVo').onclick = aprende('vo');
+
+  // toque: no alto da tela abre os botões, na esquerda volta, no resto avança
+  $('palco').addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  $('palco').addEventListener('click', function (e) { var n = e.target; while (n && n !== this) { if (n.id === 'barra') return; n = n.parentNode; } if (!$('barra').hidden) { barra(false); return; } if (e.clientY < window.innerHeight * .18) barra(true); else anda(e.clientX < window.innerWidth * .33 ? -1 : 1); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return; var t = nomeTecla(e), alvo = e.target, escreve = alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'INPUT');
+    if (!lendo) { if (escreve) return; if (ensina && t) { e.preventDefault(); S[ensina] = t; if (S.av === S.vo) S[ensina === 'av' ? 'vo' : 'av'] = ''; $('tecla').textContent = 'Pronto. O botão "' + mostraTecla(t) + '" agora vai ' + (ensina === 'av' ? 'avançar' : 'voltar') + '.'; ensina = ''; guarda(); return; }
+      if (t && alvo === document.body) { var q = direcao(t, S.av, S.vo); $('tecla').textContent = 'Chegou: ' + mostraTecla(t) + (q ? '. Na leitura, ele ' + (q > 0 ? 'avança.' : 'volta.') : '. Ensine nos botões acima o que ele faz.'); } return; }
+    if (t === 'Escape' && S.av !== t && S.vo !== t) { e.preventDefault(); fecha(); return; }
+    var d = direcao(t, S.av, S.vo); if (!d) return; e.preventDefault(); if (e.repeat || Date.now() - ultimo < 120) return; ultimo = Date.now(); barra(false); anda(d);
+  });
+  window.addEventListener('resize', pinta); window.addEventListener('orientationchange', function () { setTimeout(pinta, 350); });
+  desenha();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
