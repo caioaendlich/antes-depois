@@ -63,7 +63,7 @@ test('Ao vivo a mudança usa a tabela e dá o mesmo desenho da conta exata',()=>
 test('A mudança ao vivo sai de instantes prontos e fica a menos de meio pixel da conta exata',()=>{
   const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},sobeCampo(){}});f.passos();
   for(const u of [.03,.22,.5,.78,.97]){const e=f.campo(u).slice(),m=f.mistura(u);e.forEach((v,i)=>assert.ok(Math.abs(v-m[i])<.5,u+' '+(v-m[i])))}
-  assert.match(motor,/if\(c\.morph\)this\.passos\(\)/);assert.match(motor,/leve\?this\.mistura\(u\):this\.campo\(u\)/);
+  assert.match(motor,/if\(c\.morph&&!c\.evo\)this\.passos\(\)/);assert.match(motor,/leve\?this\.mistura\(u\):this\.campo\(u\)/);
 });
 test('A mudança do rosto usa a curva do zoom e dura 20% mais que no 149',()=>{   // Caio, 27/12/2026 17:49
   const T=X.CENAS.foco.tempo,at=v=>{for(let i=0;i<20000;i++)if(X.bate(i/4000,...T.muda)>=v)return i/4000};assert.ok(Math.abs((at(.98)-at(.02))/.3065-1.2)<.02,String(at(.98)-at(.02)));assert.ok(T.muda[0]>T.fecha[1]);

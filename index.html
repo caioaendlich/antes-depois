@@ -384,6 +384,8 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 .panel.tight .seg[aria-label="Montagem"] button{font-size:clamp(11px,3.1vw,13px);padding:9px 2px;min-width:0}
 .seg[aria-label="Montagem"]{flex-wrap:wrap}
 .seg[aria-label="Montagem"] button{padding-inline:4px}
+#fxModo{display:grid;grid-template-columns:repeat(4,1fr)}#fxEvo[hidden]{display:none}#fxEvo{display:grid;gap:4px}.evoFaixa{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}.evoFaixa figure{position:relative;flex:none;width:54px;margin:0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.25}.evoFaixa img{width:54px;height:66px;object-fit:cover;border-radius:8px;display:block;margin-bottom:3px;background:#111}.evoFaixa .tira{position:absolute;top:0;right:0;width:32px;height:32px;padding:0;border:0;background:none;color:#fff;font-size:15px;line-height:1;text-shadow:0 0 5px #000,0 0 3px #000}.evoFaixa .mais{flex:none;width:54px;height:66px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--fg);font-size:22px}#fxEvo small{color:var(--muted);line-height:1.35}#fxEvo small:empty{display:none}
+#evoDlg h3{margin:0 0 10px;font-size:18px;font-weight:500}#evoDlg p{color:var(--muted);margin:0 0 10px}.evoGrade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:52dvh;overflow:auto}.evoGrade button{padding:0;border:2px solid transparent;border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:11px;line-height:1.3}.evoGrade button[aria-pressed=true]{border-color:#e8ebf3;color:var(--fg)}.evoGrade img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;margin-bottom:3px}.evoPe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.evoPe .btn{flex:1}
 #fxModo button{font-size:12px!important;padding-inline:2px!important;letter-spacing:0}.seg:has(>#lyF) button{font-size:13px;padding-inline:3px;letter-spacing:0}#focoTools small{display:block;line-height:1.35;color:var(--muted);margin-top:6px}#fxTela[data-modo=foco] canvas{touch-action:none}#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
 /* A foto permanece no gesto. Só uma família de ajustes fica aberta. */
 #app:not(.picking){gap:8px}
@@ -511,7 +513,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <p class="note" id="pickHelp" aria-live="polite" hidden></p>
     </div>
     <div id="mountControls" hidden>
-      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button><button id="lyF" aria-pressed="false">Foco</button></div>
+      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button><button id="lyF" aria-pressed="false">Foco</button><button id="lyE" type="button">Evolução</button></div>
       <div id="focoTools" hidden>
         <div class="duo"><label class="sl">Luz <input type="range" id="focoTam" min="7" max="110" value="36" aria-label="Tamanho do foco de luz"><output id="focoTamV"></output></label><label class="check" id="focoDoisL" hidden><input type="checkbox" id="focoDois" checked> Dois lados</label></div>
         <small>Arraste a luz com um dedo e abra com a pinça. Dois toques voltam ao início. No vídeo a câmera chega perto junto com ela.</small>
@@ -636,11 +638,14 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   <div class="feixeTela" id="fxTela" data-modo=""><p id="fxAviso" aria-live="polite"></p></div>
   <div class="feixePe">
     <input type="range" id="fxTempo" min="0" max="1000" value="0" aria-label="Momento da animação">
-    <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button><button type="button" data-m="foco">Foco</button></div>
+    <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button><button type="button" data-m="foco">Foco</button><button type="button" data-m="evolucao">Evolução</button></div>
+    <div id="fxEvo" hidden><div class="evoFaixa" id="evoFaixa"></div><div class="seg" id="evoArco" role="group" aria-label="Movimento do arco"><button type="button" data-a="fecha">Arco se fechando</button><button type="button" data-a="orbita">Luz orbitando</button></div><small id="evoNota" aria-live="polite"></small></div>
     <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><label class="check" id="fxSeloL"><input type="checkbox" id="fxSelo" checked aria-label="Assinatura e título do protocolo"> @</label><button class="btn small" id="fxRepetir" type="button" aria-label="Repetir">↻</button></div>
     <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
   </div>
 </section>
+<dialog id="evoDlg" class="sheet" aria-labelledby="evoTit"><h3 id="evoTit">Fotos do meio</h3><p id="evoVazio" hidden>Não há outras fotos deste ângulo neste álbum.</p><div class="evoGrade" id="evoGrade"></div><div class="evoPe"><button class="btn small" id="evoAng" type="button" hidden>Ver todos os ângulos</button><button class="btn" id="evoGal" type="button">Da galeria</button><button class="btn primary" id="evoOk" type="button">Usar</button></div></dialog>
+<input type="file" id="fileEvo" accept="image/*" multiple hidden>
 <dialog id="importProgress" aria-labelledby="importTitle" style="background:#191a1d;color:#eee;border:1px solid #e8ebf3;border-radius:20px;padding:32px;text-align:center">
   <div class="importSpinner" aria-hidden="true">◇</div><h2 id="importTitle">Importando fotos, aguarde</h2><p id="importCount" role="status">Preparando suas fotos…</p>
   <p id="importExplanation" hidden></p>
@@ -3393,7 +3398,7 @@ const fxSelo = () => [...($('fxSelo').checked ? [protoTitle(), opts.hand ? opts.
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
 function fxBotoes() {
   $('fxTela').dataset.modo = Fx.modo;   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
-  $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo'].forEach(id => { $(id).disabled = !pronto; });
+  evoTela(); $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo'].forEach(id => { $(id).disabled = !pronto; });
 }
 function fxProgresso(t, duracao) {
   const faixa = $('fxTempo');
@@ -3405,22 +3410,92 @@ function fxToca() { cancelAnimationFrame(Fx.raf); if (Fx.f) { cancelAnimationFra
 async function fxAbrir(tocar = true) {
   const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
   let fotos = null; try {
-    fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = !Fx.dias.some(Boolean);
+    fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = ![...Fx.dias, ...evoLista().map(e => e.dia)].some(Boolean);
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
-    const f = await PrismaFeixe.Filme.cria({ fotos, modo: Fx.modo, luz: Fx.luz, foco: opts.foco, datas: $('fxDatas').checked ? Fx.dias : [], selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
+    const f = await PrismaFeixe.Filme.cria({ fotos, modo: evoCena(Fx.modo), luz: Fx.luz, foco: opts.foco, datas: fxDatasDe(), dias: evoDias(), meio: Fx.modo === 'evolucao' ? evoPoe : null, selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
     if (vez !== Fx.abre) { f.fecha(); return false; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; $('fxTela').prepend(f.out); fxAviso(''); fxBotoes(); if (tocar) fxToca(); return true;
   } catch (e) { if (vez !== Fx.abre) return false; console.warn('feixe', e); fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); return false; }
 }
-function fxSolta() { if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; } (Fx.copias || []).forEach(c => c && freeCanvas(c)); Fx.copias = null; }
+function fxSolta() { evoPronta.clear(); if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; } (Fx.copias || []).forEach(c => c && freeCanvas(c)); Fx.copias = null; }
 function fxFechar() { if (Fx.lote) { Fx.parar = true; fxAviso('Parando…'); return; } if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; const volta = Fx.volta; Fx.volta = null; if (volta && curComp === volta) { openFolder(volta); return; } render(); }
 async function fxMuda(modo, luz) {
   if (Fx.gravando) return; Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); return; } cancelAnimationFrame(Fx.raf); fxBotoes(); fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30));
-  if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.foco = opts.foco; Fx.f.monta(modo, luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
+  if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.foco = opts.foco; const f = Fx.f; if (modo === 'evolucao') { await evoPoe(f, t => Fx.f === f && fxAviso(t + '…')); if (Fx.f !== f || Fx.modo !== modo) return; } f.dias = evoDias(); f.datas = fxDatasDe(); Fx.f.monta(evoCena(modo), luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
 }
+// ---------- Evolução (Caio, 27/12/2026 18:37 e 18:40): um rosto passa por várias datas. O Antes e o Depois são os da montagem; as fotos do meio entram aqui ----------
+const EVO_MAX = 6, evoPronta = new Map(); let evoSoltas = [], evoMarca = new Set(), evoTodos = false;   // evoPronta: cabeças já lidas neste vídeo
+const evoChave = () => curComp ? curComp.id + '|' + (curComp.angle || '') : '';
+const evoIds = () => opts.evo && (opts.evo.par == null || opts.evo.par === evoChave()) ? opts.evo.ids.filter(id => shotById(id)) : [];
+const evoPar = () => ['A', 'D'].map(s => items[s][sel[s]]);
+function evoLista() {
+  const L = Pj && curComp ? evoIds().map(id => { const s = shotById(id); return { id, shot: s, thumb: s.thumb, dia: fxDia({ shot: s }) }; }) : evoSoltas;
+  const usadas = evoPar().map(it => it?.shot?.id).filter(Boolean); return L.filter(e => !usadas.includes(e.id)).map((e, i) => [e, i]).sort((a, b) => (a[0].dia || '9').localeCompare(b[0].dia || '9') || a[1] - b[1]).map(q => q[0]);
+}
+const evoArco = () => opts.evoArco === 'orbita' ? 'orbita' : 'fecha', evoCena = m => m === 'evolucao' && evoArco() === 'orbita' ? 'orbita' : m;   // os dois arcos: Caio, 27/12 18:55
+const evoDias = () => { const [a, d] = evoPar().map(fxDia); return [a, ...evoLista().map(e => e.dia || ''), d]; };
+const fxDatasDe = () => !$('fxDatas').checked ? [] : Fx.modo === 'evolucao' ? evoDias() : Fx.dias;
+function evoGuarda(ids) { opts.evo = { par: evoChave(), ids: [...new Set(ids)].slice(0, EVO_MAX) }; savePair(); }
+const evoDia = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) : 'sem data'; };
+// recorta e lê uma foto do meio do mesmo jeito que o Antes e o Depois
+async function evoFoto(e) {
+  while (working) await new Promise(r => setTimeout(r, 120));
+  const it = e.it || itemFromShot(e.shot, 'A', true); if (curComp?.edit?.backgroundRemoved === false) it.raw = e.shot?.mask || null;
+  if (!it.raw) { await loadModel(); await cutout(it); it.status = 'pronto'; if (e.shot && it.raw) { e.shot.mask = it.raw; e.shot.mc = 3; DB.put('shots', e.shot).catch(() => {}); } }
+  it.src = await itemCanvas(it); buildBase(it); await restorePaint(it); composeCut(it); await comPartes(it); if (!it.partes) throw new Error('não consegui separar cabelo, pele e roupa');
+  const p = await detectOn(it.src); if (!p?.lm) throw new Error('não encontrei o rosto'); if (!it.pyr) it.pyr = { pts: [...p], oval: p.oval, fore: p.fore, w: it.w, h: it.h };
+  return { src: it.src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, vazado: it._fio || null,
+    solta() { for (const k of ['src', 'cut', 'base', 'fin', 'plus', 'minus']) if (it[k] instanceof HTMLCanvasElement) { freeCanvas(it[k]); it[k] = null; } it.edited = false; it.partes = null; } };
+}
+// deixa no filme só as fotos escolhidas, lendo as que faltam. Uma que não dá certo fica de fora e a nota diz qual
+async function evoPoe(f, aviso = fxAviso) {
+  const L = evoLista(), fora = [], torta = []; Fx.evoErro = '';
+  for (let i = 0; i < L.length; i++) { const e = L[i]; if (evoPronta.has(e.id)) continue; aviso('Lendo a foto ' + (i + 1) + ' de ' + L.length + ' do meio');
+    try { const q = await evoFoto(e), g = PrismaFeixe.giroDe(q.lm); try { const h = await f.cabecaMeio(q); h.torta = Math.abs(g - f.giro) > 16; evoPronta.set(e.id, h); } finally { q.solta(); } } catch (x) { console.warn('evolução', x); fora.push((x.message || x) + (e.dia ? ' na de ' + evoDia(e.dia) : '')); } }
+  const boas = L.filter(e => evoPronta.has(e.id)); boas.forEach(e => { if (evoPronta.get(e.id).torta) torta.push(evoDia(e.dia)); });
+  f.meio = boas.map(e => evoPronta.get(e.id)); const [a, d] = evoPar().map(fxDia); f.dias = [a, ...boas.map(e => e.dia || ''), d]; f.datas = $('fxDatas').checked ? f.dias : [];
+  Fx.evoErro = [fora.length ? (fora.length > 1 ? fora.length + ' fotos ficaram' : 'Uma foto ficou') + ' de fora: ' + fora.join('; ') + '.' : '', torta.length ? 'Ângulo diferente: ' + torta.join(', ') + '. Vale trocar por uma foto na mesma posição.' : ''].filter(Boolean).join(' ');
+}
+function evoTela() {
+  const on = Fx.modo === 'evolucao'; $('fxEvo').hidden = !on; $('fxDatasL').hidden = !(on ? evoDias() : Fx.dias).some(Boolean); if (!on) return; const L = evoLista(), P = evoPar(), box = $('evoFaixa'); document.querySelectorAll('#evoArco button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.a === evoArco()); b.disabled = Fx.gravando; });
+  const cartao = (src, txt, alt) => { const f = document.createElement('figure'), im = document.createElement('img'), t = document.createElement('span'); im.src = src || ''; im.alt = alt; t.textContent = txt; f.append(im, t); return f; };
+  const meio = L.map(e => { const f = cartao(e.thumb, evoDia(e.dia), 'Foto do meio'), x = document.createElement('button'); x.type = 'button'; x.className = 'tira'; x.textContent = '✕'; x.setAttribute('aria-label', 'Tirar a foto de ' + evoDia(e.dia)); x.disabled = Fx.gravando; x.onclick = () => evoTira(e.id); f.append(x); return f; });
+  const mais = document.createElement('button'); mais.type = 'button'; mais.className = 'mais'; mais.id = 'evoMais'; mais.textContent = '+'; mais.setAttribute('aria-label', 'Colocar fotos do meio'); mais.disabled = Fx.gravando || L.length >= EVO_MAX; mais.onclick = evoAbre;
+  box.replaceChildren(cartao(P[0]?.thumbUrl, 'Antes', 'Antes'), ...meio, mais, cartao(P[1]?.thumbUrl, 'Depois', 'Depois'));
+  $('evoNota').textContent = Fx.evoErro || (L.length ? '' : 'Toque em + para colocar as fotos do meio. Elas entram na ordem das datas.');
+}
+async function evoAplica() { evoTela(); if (Fx.f) await fxMuda('evolucao', Fx.luz); }
+function evoTira(id) { if (Fx.gravando) return; if (Pj && curComp) evoGuarda(evoIds().filter(x => x !== id)); else evoSoltas = evoSoltas.filter(e => e.id !== id); evoAplica(); }
+function evoAbre() {
+  if (Fx.gravando) return; const usadas = evoPar().map(it => it?.shot?.id); if (!Pj || !curComp || !Pj.shots.some(s => !usadas.includes(s.id))) { $('fileEvo').click(); return; }
+  evoMarca = new Set(evoLista().map(e => e.id)); evoTodos = false; evoGrade(); $('evoDlg').showModal();
+}
+function evoGrade() {
+  const usadas = evoPar().map(it => it?.shot?.id), pose = evoPar()[0]?.shot && shotPose(evoPar()[0].shot), todas = Pj.shots.filter(s => !usadas.includes(s.id)), iguais = todas.filter(s => evoMarca.has(s.id) || shotPose(s) === pose), L = (evoTodos ? todas : iguais).sort(PhotoDates.compare);
+  $('evoGrade').replaceChildren(...L.map(s => { const b = document.createElement('button'), im = document.createElement('img'), t = document.createElement('span'); b.type = 'button'; b.setAttribute('aria-pressed', evoMarca.has(s.id)); im.src = s.thumb; im.alt = ''; im.loading = 'lazy'; t.textContent = evoDia(fxDia({ shot: s })); b.append(im, t);
+    b.onclick = () => { evoMarca.has(s.id) ? evoMarca.delete(s.id) : evoMarca.size < EVO_MAX && evoMarca.add(s.id); b.setAttribute('aria-pressed', evoMarca.has(s.id)); }; return b; }));
+  $('evoVazio').hidden = !!L.length; $('evoAng').hidden = evoTodos || iguais.length === todas.length;
+}
+async function evoImporta(fs) {
+  if (!fs.length) return; cancelAnimationFrame(Fx.raf); fxAviso('Guardando as fotos…');
+  try {
+    if (Pj && curComp) { const ad = await importToProject(fs, 'D', null), novas = [...ad, ...(ad.reused || [])]; ad.forEach(r => curComp.D.push(r.id)); await saveComp(); evoGuarda([...evoIds(), ...novas.map(r => r.id)]); if (ad.skipped?.length) Fx.evoErro = 'Não entrou: ' + ad.skipped.join('; '); }
+    else for (const f of fs.slice(0, EVO_MAX - evoSoltas.length)) {
+      const keep = await durableBlob(f), meta = PhotoDates.readExif(await f.slice(0, 1024 * 1024).arrayBuffer()) || {}, src = await fileToCanvas(keep), reduz = (l, menor) => { const k = l / (menor ? Math.min : Math.max)(src.width, src.height), c = mkCanvas(Math.round(src.width * Math.min(1, k)), Math.round(src.height * Math.min(1, k))); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; }, th = reduz(136, true), it = { id: ++uid, file: keep, w: src.width, h: src.height, prev: reduz(540), src: null, thumbUrl: th.toDataURL('image/jpeg', .8), cut: null, meta: null, status: 'fila' };
+      freeCanvas(src); freeCanvas(th); evoSoltas.push({ id: 'solta' + it.id, it, thumb: it.thumbUrl, dia: fxDia({ shot: meta }) });
+    }
+  } catch (e) { console.warn('evolução', e); fxAviso('Não consegui guardar as fotos: ' + e.message); return; }
+  fxAviso(''); await evoAplica();
+}
+$('fileEvo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; evoImporta(fs); };
+$('evoGal').onclick = () => { if (Pj && curComp) evoGuarda([...evoMarca]); $('evoDlg').close(); $('fileEvo').click(); };
+$('evoAng').onclick = () => { evoTodos = true; evoGrade(); };
+$('evoOk').onclick = () => { $('evoDlg').close(); evoGuarda([...evoMarca]); evoAplica(); };
+document.querySelectorAll('#evoArco button').forEach(b => b.onclick = () => { if (Fx.gravando || b.dataset.a === evoArco()) return; opts.evoArco = b.dataset.a; savePair(); evoAplica(); });
+$('lyE').onclick = () => abrirVideo('evolucao');
 function modoDoFeixe(layout) {
   switch (layout) {
     case 'classico': return 'classica';
-    case 'espectral': case 'detalhe': case 'morph': case 'foco': return layout;
+    case 'espectral': case 'detalhe': case 'morph': case 'foco': case 'evolucao': return layout;
     case 'galeria': default: return 'transversal';
   }
 }
@@ -3461,7 +3536,7 @@ $('fxTela').addEventListener('pointerup', fxSoltaDedo); $('fxTela').addEventList
 $('fxTela').addEventListener('wheel', e => { if (!fxFocoLigado()) return; e.preventDefault(); fxFocoPrende(); const f = Fx.f.foco || Fx.f.focoP; fxFocoMuda({ ...f, r: f.r * (e.deltaY < 0 ? 1.03 : 0.97) }); fxMostra(FX_FOCO); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fxFocoSolta(); savePair(); }, 250); }, { passive: false });
 $('fxTempo').oninput = () => { cancelAnimationFrame(Fx.raf); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
 document.querySelectorAll('#fxModo button').forEach(b => b.onclick = () => fxMuda(b.dataset.m, Fx.luz)); document.querySelectorAll('#fxLuz button').forEach(b => b.onclick = () => fxMuda(Fx.modo, b.dataset.l));
-$('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = $('fxDatas').checked ? Fx.dias : []; fxMostra(Fx.t); };
+$('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = fxDatasDe(); fxMostra(Fx.t); };
 $('fxSelo').onchange = () => { try { localStorage.setItem('prisma.fxSelo', $('fxSelo').checked ? '1' : '0'); } catch (_) {} if (Fx.f) { Fx.f.selo = fxSelo(); fxMostra(Fx.t); } };
 try { $('fxSelo').checked = localStorage.getItem('prisma.fxSelo') !== '0'; } catch (_) {}
 const fxNome = ext => { const d = new Date(), pad = x => String(x).padStart(2, '0'); return (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'feixe-' + Fx.modo + '-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext; };
@@ -4458,7 +4533,7 @@ async function restorePackage({files,meta}) {
       if (!r.pyr) delete r.pyr; delete r.file; shots.push(r);
     }
     const m = id => map[id] || null;
-    const remapEdit = edit => edit ? {...edit,A:edit.A ? {...edit.A,id:m(edit.A.id)} : null,D:edit.D ? {...edit.D,id:m(edit.D.id)} : null} : undefined;
+    const remapEdit = edit => edit ? {...edit,...(edit.opts?.evo ? {opts:{...edit.opts,evo:{par:null,ids:(edit.opts.evo.ids||[]).map(m).filter(Boolean)}}} : {}),A:edit.A ? {...edit.A,id:m(edit.A.id)} : null,D:edit.D ? {...edit.D,id:m(edit.D.id)} : null} : undefined;
     const remapDraft = a => ({...a,selA:m(a.selA),selD:m(a.selD),edit:remapEdit(a.edit)});
     if (meta.project.comps) rec.comps = meta.project.comps.map(c => ({...remapDraft(c),id:newId('c'),A:c.A.map(m).filter(Boolean),D:c.D.map(m).filter(Boolean),U:(c.U||[]).map(m).filter(Boolean),angles:(c.angles||[]).map(remapDraft),drafts:Object.fromEntries(Object.entries(c.drafts||{}).map(([key,a])=>[key,remapDraft(a)]))}));
     rec.nA = shots.filter(s => s.kind === 'A').length; rec.nP = shots.filter(s => s.kind === 'D' && s.of).length; rec.cover = shots.find(s => s.kind === 'A')?.thumb || null;
