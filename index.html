@@ -640,7 +640,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   <div class="feixePe">
     <input type="range" id="fxTempo" min="0" max="1000" value="0" aria-label="Momento da animação">
     <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button><button type="button" data-m="foco">Foco</button><button type="button" data-m="evolucao">Evolução</button></div>
-    <div id="fxEvo" hidden><div class="evoFaixa" id="evoFaixa"></div><div class="seg" id="evoArco" role="group" aria-label="Movimento do arco"><button type="button" data-a="fecha">Arco se fechando</button><button type="button" data-a="orbita">Luz orbitando</button></div><small id="evoNota" aria-live="polite"></small></div>
+    <div id="fxEvo" hidden><div class="evoFaixa" id="evoFaixa"></div><div class="seg" id="evoArco" role="group" aria-label="Movimento do arco"><button type="button" data-a="orbita">Aro completo</button><button type="button" data-a="fecha">Arco se fechando</button></div><small id="evoNota" aria-live="polite"></small></div>
     <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><label class="check" id="fxSeloL"><input type="checkbox" id="fxSelo" checked aria-label="Assinatura e título do protocolo"> @</label><button class="btn small" id="fxRepetir" type="button" aria-label="Repetir">↻</button></div>
     <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
   </div>
@@ -3432,7 +3432,7 @@ function evoLista() {
   const L = Pj && curComp ? evoIds().map(id => { const s = shotById(id); return { id, shot: s, thumb: s.thumb, dia: fxDia({ shot: s }) }; }) : evoSoltas;
   const usadas = evoPar().map(it => it?.shot?.id).filter(Boolean); return L.filter(e => !usadas.includes(e.id)).map((e, i) => [e, i]).sort((a, b) => (a[0].dia || '9').localeCompare(b[0].dia || '9') || a[1] - b[1]).map(q => q[0]);
 }
-const evoArco = () => opts.evoArco === 'orbita' ? 'orbita' : 'fecha', evoCena = m => m === 'evolucao' && evoArco() === 'orbita' ? 'orbita' : m;   // os dois arcos: Caio, 27/12 18:55
+const evoArco = () => opts.evoArco === 'fecha' ? 'fecha' : 'orbita', evoCena = m => m === 'evolucao' && evoArco() === 'orbita' ? 'orbita' : m;   // o aro completo é o padrão e o arco se fechando é a alternativa: Caio, 27/12 19:23
 const evoDias = () => { const [a, d] = evoPar().map(fxDia); return [a, ...evoLista().map(e => e.dia || ''), d]; };
 const fxDatasDe = () => !$('fxDatas').checked ? [] : Fx.modo === 'evolucao' ? evoDias() : Fx.dias;
 function evoGuarda(ids) { opts.evo = { par: evoChave(), ids: [...new Set(ids)].slice(0, EVO_MAX) }; savePair(); }
