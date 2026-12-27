@@ -27,5 +27,5 @@ test('Aro completo: a luz anda de estrela em estrela com o topo do disco junto, 
     if(!rol){const e=esp?-1:1;assert.ok(f.gira(1.8).og[3]*e>.05&&f.gira(M[1][1]+.62).og[3]*e<-.05,'o topo acompanha a luz')}
     const z=f.gira(f.c.dura);assert.ok(Math.abs(z.og[0]-2*Math.PI)<1e-6);assert.equal(z.og[1],0);assert.ok(Math.abs(z.og[3])<1e-9&&Math.abs(z.pv[2]-700)<1e-6)}
   for(const n of ['morph','foco','evolucao']){const g=Object.create(X.Filme.prototype);g.c=X.CENAS[n];assert.equal(g.gira(1),null)}
-  assert.ok(html.indexOf('data-a="orbita"')<html.indexOf('data-a="fecha"')&&html.includes("opts.evoArco === 'fecha' ? 'fecha' : 'orbita'"));
+  assert.ok(html.indexOf('data-a="fecha"')<html.indexOf('data-a="orbita"')&&html.includes("opts.evoArco === 'orbita' ? 'orbita' : 'fecha'"));
 });
