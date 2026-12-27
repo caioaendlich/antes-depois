@@ -59,6 +59,10 @@ test('O Depois de perto fica pelo menos 30% mais tempo na tela que no 144',()=>{
 });
 test('Ao vivo a mudança usa a tabela e dá o mesmo desenho da conta exata',()=>{
   const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},gl:{g:{},textura(){}}});
-  for(const u of [.2,.7]){f.campo(u,false);const e=f.dv.o.slice();f.campo(u,true);assert.ok(e.some(v=>Math.abs(v)>1));e.forEach((v,i)=>assert.ok(Math.abs(v-f.dv.o[i])<.01))}
+  for(const u of [.2,.7]){const e=f.campo(u,false).slice(),q=f.campo(u,true);assert.ok(e.some(v=>Math.abs(v)>1));e.forEach((v,i)=>assert.ok(Math.abs(v-q[i])<.01))}
 });
-test('A conta da mudança já abre aquecida, para o primeiro quadro não engasgar',()=>{assert.match(motor,/if\(c\.morph\)for\(let i=0;i<4;i\+\+\)this\.campo\(/)});
+test('A mudança ao vivo sai de instantes prontos e fica a menos de meio pixel da conta exata',()=>{
+  const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},sobeCampo(){}});f.passos();
+  for(const u of [.03,.22,.5,.78,.97]){const e=f.campo(u).slice(),m=f.mistura(u);e.forEach((v,i)=>assert.ok(Math.abs(v-m[i])<.5,u+' '+(v-m[i])))}
+  assert.match(motor,/if\(c\.morph\)this\.passos\(\)/);assert.match(motor,/leve\?this\.mistura\(u\):this\.campo\(u\)/);
+});
