@@ -42,3 +42,8 @@ test('O vídeo revela, aproxima focando, muda e afasta revelando',()=>{
 test('A cena é redesenhada até o último movimento acabar',()=>{   // 27/12/2026: o anel do Foco parava em 4 s
   assert.match(motor,/Math\.min\(tv,c\.acaba\|\|\(c\.acaba=Math\.max\(4,/);assert.ok(Math.max(...Object.values(X.CENAS.foco.tempo).flat())>4);
 });
+test('A luz fecha e abre no mesmo passo da câmera',()=>{
+  const escuro=(f,r,cx,cy)=>{const l=F.luz(1-f,r),g=F.forma('45',r*l.raio);let s=0,n=0;for(let x=-.6;x<=1;x+=.04)for(let y=-.75;y<=1.05;y+=.04){if(((x-.2)/.8)**2+((y-.15)/.9)**2>1)continue;n++;s+=(1-l.nivel)*F.queda(F.onde({x:cx,y:cy,...g},[x,y]),l.halo)}return s/n};
+  for(const [q,cx,cy,max] of [[.295,.37,.24,.07],[.45,.3,.3,.12],[.12,0,.9,.12]])for(let f=0;f<=1.001;f+=.1){const d=escuro(f,q,cx,cy)/escuro(1,q,cx,cy);assert.ok(Math.abs(d-f)<=max,`raio ${q}, câmera ${f.toFixed(1)}, luz ${d.toFixed(2)}`)}
+  assert.deepEqual(F.luz(0,.3),{raio:1,halo:.5,nivel:.5});assert.equal(F.luz(1,.3).nivel,1);
+});
