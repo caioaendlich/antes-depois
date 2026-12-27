@@ -28,3 +28,10 @@ test('Foco está na foto, no vídeo e nas combinações, e não mexe na cor da p
   for(const t of ['id="lyF"','data-m="foco"','data-k="foco"',"foco: 'Foco'","foco: opts.foco"])assert.ok(html.includes(t),t);
   const i=html.indexOf('function focoNaFoto('),corpo=html.slice(i,html.indexOf('// a luz que está debaixo do dedo'));assert.match(corpo,/source-atop/);assert.doesNotMatch(corpo,/filter|lighter|screen|overlay/);
 });
+test('Luz pequena ganha halo mínimo, luz normal segue com metade do raio',()=>{
+  assert.equal(F.halo(.3),.5);assert.equal(F.halo(.6),.5);assert.ok(Math.abs(F.halo(.1)*.1-.15)<1e-9);assert.equal(F.queda(1,F.halo(.1)),0);assert.equal(F.queda(1+F.halo(.1),F.halo(.1)),1);
+});
+test('No vídeo a luz abre antes de o rosto mudar, e o anel vem por último',()=>{
+  for(const [k,T] of Object.entries(X.FOCO_TEMPO)){assert.ok(T.abre[0]>=1.2&&T.abre[1]<T.muda[0],k);if(T.vai)assert.ok(T.vai[1]<T.muda[0]&&T.volta[0]>T.muda[1],k);assert.ok(T.anel[0]>T.muda[1]&&Math.max(T.nome[1],T.anel[1],T.arroba[1])<=5.2,k)}
+  assert.deepEqual(X.CENAS.foco.tempo,X.FOCO_TEMPO.junto);
+});
