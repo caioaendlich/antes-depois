@@ -1,0 +1,30 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
+const X=require('../feixe.js'),F=X.Foco,html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),motor=fs.readFileSync(path.join(__dirname,'../feixe.js'),'utf8');
+// rosto de mentira: 468 pontos espalhados, com olhos e queixo no lugar
+const rosto=(dx=0,k=1,g=0)=>{const L=[];for(let i=0;i<468;i++){const a=i*2.39996,r=1.1*Math.sqrt(i/468);L.push([Math.cos(a)*r,Math.sin(a)*r+.35,0])}L[33]=[-.45,0,0];L[263]=[.45,0,0];L[152]=[0,1,0];const c=Math.cos(g),s=Math.sin(g);return L.map(([x,y])=>[500+dx+k*300*(c*x-s*y),600+k*300*(s*x+c*y),0])};
+test('Dentro da luz a foto fica inteira e a queda só começa na borda',()=>{
+  const l={x:0,y:0,rx:100,ry:80,ang:0};for(const d of [0,.3,.7,.99,1])assert.equal(F.queda(F.onde(l,[100*d,0])),0);
+  assert.equal(F.queda(1.25),.5);assert.equal(F.queda(1.5),1);assert.equal(F.queda(3),1);assert.equal(F.NIVEL,.5);assert.equal(F.HALO,.5);
+  for(let i=1;i<=50;i++)assert.ok(F.queda(1+i/100)>=F.queda(1+(i-1)/100));
+});
+test('De frente é círculo; virado, elipse leve na inclinação do anel',()=>{
+  const f=F.forma('frente',100);assert.equal(f.rx,f.ry);assert.equal(Math.abs(f.ang),0);
+  for(const [v,g] of [['45',15],['perfil',24]]){const e=F.forma(v,100);assert.ok(Math.abs(e.rx/e.ry-1.2)<1e-9);assert.ok(Math.abs(e.rx*e.ry-1e4)<1e-6);assert.ok(Math.abs(e.ang*180/Math.PI+g)<1e-9)}
+  assert.match(motor,/ang:-\(VIRA\[vista\]\|\|0\)\*RAD/);
+});
+test('A luz cai no mesmo ponto da pele nas duas fotos',()=>{
+  const A=rosto(),D=rosto(180,1.3,.2),p=[.3,.4],q=F.leva(A,D,p);assert.ok(Math.hypot(q[0]-p[0],q[1]-p[1])<1e-6);
+  const b=F.base(D),v=F.rosto(b,F.foto(b,p));assert.ok(Math.hypot(v[0]-p[0],v[1]-p[1])<1e-9);
+});
+test('O tamanho tem limite e o lugar fica perto do rosto',()=>{
+  assert.equal(F.prende({x:0,y:0,r:9}).r,F.MAX);assert.equal(F.prende({x:0,y:0,r:0}).r,F.MIN);assert.equal(F.prende({x:9,y:-9,r:.3}).x,1.5);assert.equal(F.prende({x:0,y:0,r:.3}).dois,true);
+});
+test('O dedo anda na tela e a luz anda junto, também na luz espelhada',()=>{
+  const i=html.indexOf('function focoAnda('),fn=new Function(html.slice(i,html.indexOf('\n',i))+';return focoAnda')(),o={f:{x:.3,y:.2},l:200,giro:.3};
+  const a=fn(o,20,10,1),c=Math.cos(.3),s=Math.sin(.3),X=200*(a.x-.3),Y=200*(a.y-.2);assert.ok(Math.abs(c*X-s*Y-20)<1e-9&&Math.abs(s*X+c*Y-10)<1e-9);
+  assert.ok(Math.abs(fn(o,20,0,-1).x-.3+(fn(o,20,0,1).x-.3))<1e-12);
+});
+test('Foco está na foto, no vídeo e nas combinações, e não mexe na cor da pele',()=>{
+  for(const t of ['id="lyF"','data-m="foco"','data-k="foco"',"foco: 'Foco'","foco: opts.foco"])assert.ok(html.includes(t),t);
+  const i=html.indexOf('function focoNaFoto('),corpo=html.slice(i,html.indexOf('// a luz que está debaixo do dedo'));assert.match(corpo,/source-atop/);assert.doesNotMatch(corpo,/filter|lighter|screen|overlay/);
+});

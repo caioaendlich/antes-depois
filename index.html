@@ -384,7 +384,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 .panel.tight .seg[aria-label="Montagem"] button{font-size:clamp(11px,3.1vw,13px);padding:9px 2px;min-width:0}
 .seg[aria-label="Montagem"]{flex-wrap:wrap}
 .seg[aria-label="Montagem"] button{padding-inline:4px}
-#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
+#fxModo button{font-size:12px!important;padding-inline:2px!important;letter-spacing:0}.seg:has(>#lyF) button{font-size:13px;padding-inline:3px;letter-spacing:0}#focoTools small{display:block;line-height:1.35;color:var(--muted);margin-top:6px}#fxTela[data-modo=foco] canvas{touch-action:none}#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
 /* A foto permanece no gesto. Só uma família de ajustes fica aberta. */
 #app:not(.picking){gap:8px}
 #mountControls,#photosPanel,#paintTools{display:grid;gap:10px;min-width:0}
@@ -511,7 +511,11 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <p class="note" id="pickHelp" aria-live="polite" hidden></p>
     </div>
     <div id="mountControls" hidden>
-      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button></div>
+      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button><button id="lyF" aria-pressed="false">Foco</button></div>
+      <div id="focoTools" hidden>
+        <div class="duo"><label class="sl">Luz <input type="range" id="focoTam" min="7" max="110" value="36" aria-label="Tamanho do foco de luz"><output id="focoTamV"></output></label><label class="check" id="focoDoisL" hidden><input type="checkbox" id="focoDois" checked> Dois lados</label></div>
+        <small>Arraste a luz com um dedo. Abra ou feche com a pinça. Dois toques voltam ao início.</small>
+      </div>
       <div id="morphTools" hidden>
         <div class="seg"><button id="morphA">Antes</button><button id="morphPlay">▶ Ver Morph</button><button id="morphD">Depois</button></div>
         <small id="morphInfo"></small>
@@ -629,10 +633,10 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <input type="file" id="fileZip" accept=".zip,application/zip" hidden>
 <section id="feixe" role="dialog" aria-modal="true" aria-label="Feixe de luz" hidden>
   <div class="feixeTopo"><strong id="fxNomeTela">Feixe de luz</strong><button class="btn small" id="fxFechar" type="button">Fechar</button></div>
-  <div class="feixeTela" id="fxTela"><p id="fxAviso" aria-live="polite"></p></div>
+  <div class="feixeTela" id="fxTela" data-modo=""><p id="fxAviso" aria-live="polite"></p></div>
   <div class="feixePe">
     <input type="range" id="fxTempo" min="0" max="1000" value="0" aria-label="Momento da animação">
-    <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button></div>
+    <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button><button type="button" data-m="foco">Foco</button></div>
     <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><label class="check" id="fxSeloL"><input type="checkbox" id="fxSelo" checked aria-label="Assinatura e título do protocolo"> @</label><button class="btn small" id="fxRepetir" type="button" aria-label="Repetir">↻</button></div>
     <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
   </div>
@@ -673,8 +677,8 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   <div class="cbPar"><figure><img id="cbA" alt="Foto do Antes"><figcaption id="cbAd"></figcaption></figure><figure><img id="cbD" alt="Foto do Depois"><figcaption id="cbDd"></figcaption></figure></div>
   <button class="btn small" id="cbTrocar" type="button">Trocar as fotos desta combinação</button>
   <h4>Guardadas · toque para ajustar</h4><div class="cbFaixa" id="cbSalvas"></div>
-  <h4>Gerar comparações em foto</h4><div class="seg" id="cbFotos" role="group" aria-label="Comparações em foto"><button type="button" data-k="classico">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="galeria">Galeria</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button></div>
-  <h4>Gerar animações em vídeo</h4><div class="seg" id="cbVideos" role="group" aria-label="Animações em vídeo"><button type="button" data-k="transversal">Transversal</button><button type="button" data-k="classica">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button></div>
+  <h4>Gerar comparações em foto</h4><div class="seg" id="cbFotos" role="group" aria-label="Comparações em foto"><button type="button" data-k="classico">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="galeria">Galeria</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button><button type="button" data-k="foco">Foco</button></div>
+  <h4>Gerar animações em vídeo</h4><div class="seg" id="cbVideos" role="group" aria-label="Animações em vídeo"><button type="button" data-k="transversal">Transversal</button><button type="button" data-k="classica">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button><button type="button" data-k="foco">Foco</button></div>
   <p class="note" id="cbNota" aria-live="polite"></p>
   <button class="btn primary" id="cbGerar" type="button">Gerar</button><button class="btn" id="cbVer" type="button">▶ Só ver a animação</button>
 </dialog>
@@ -742,7 +746,7 @@ window.__prismaTeste = () => ({ items, sel, tf, opts, comp: curComp, explorer, o
 let autoBusy = false, autoNote = ''; // comparação automática
 const sel = { A: 0, D: 0 };
 const tf = { A: { s: 1, dx: 0, dy: 0, r: 0 }, D: { s: 1, dx: 0, dy: 0, r: 0 } };
-const DEFAULT_OPTS = { topoIG: 1, avanco: 'B', avancoClassico: null, avancoGaleria: null, baseY: 0, boxGap: 20, fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, neckCut: null, headY: 0 };
+const DEFAULT_OPTS = { topoIG: 1, avanco: 'B', avancoClassico: null, avancoGaleria: null, baseY: 0, boxGap: 20, fade: 0.80, hand: true, handTxt: '@caioendlich.md', labels: true, front: 'D', frontManual: false, title: true, titleTxt: 'DR. CAIO ENDLICH', bg: null, proto: '', font: 'Figtree', lines: null, layout: 'classico', lupa: null, lupaZ: null, lupaR: null, lupaSolo: false, foco: null, neckCut: null, headY: 0 };
 // Light Touch no Prisma (Caio, 08/11/2026 00:33): o mesmo visual do Light Touch do Video Studio, em claro e escuro.
 // Caio 06/12/2026 04:29: o claro e o escuro saíram. Ficam três Light Touch para ele escolher: branco, cinza (o fundo do Prisma,
 // degradê do cinza ao preto) e preto, cada um em todos os modos (Clássica, Espectral, Galeria e Detalhe).
@@ -785,11 +789,11 @@ function anelTeto(x0, x1) {   // o ponto mais baixo do arco entre duas colunas d
   const a = anelDaMontagem(), im = anelImg(a.v), e = (a.pe - a.y) / (ANEL_PE - ANEL_Y); if (!im?.arco) return a.y;
   let v = 0; for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x += 10) v = Math.max(v, im.arco[Math.min(107, (a.esp ? W - 1 - x : x) / 10 | 0)]); return a.y + (v - ANEL_Y) * e;
 }
-const anelPronto = async () => { if (bgOf().style !== 'anel') return; const { v } = anelDaMontagem(); anelImg(v); const im = anelImgs[v]; if (im && !im.ok) await new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }); };
+const anelPronto = async () => { await focoPronto(); if (bgOf().style !== 'anel') return; const { v } = anelDaMontagem(); anelImg(v); const im = anelImgs[v]; if (im && !im.ok) await new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }); };
 function anelDaMontagem() {
   const par = typeof items === 'undefined' ? [] : [items.A[sel.A], items.D[sel.D]].filter(Boolean), lado = par.reduce((s, it) => s + (faceTurn(it) || poseTurn(it) || 0), 0);
   const v = !par.length || classicFrontal(par) ? 'frente' : /perfil/i.test([curComp?.angle, ...par.map(it => it.shot?.pose)].join(' ')) ? 'perfil' : '45';
-  const classico = !opts.layout || opts.layout === 'classico', nome = classico ? (H - W * 5 / 4) / 2 + 92 : IG.nome, y = opts.title || protoTitle() ? Math.max(40, nome + (+opts.headY || 0)) + (protoTitle() ? 112 : 37) : nome;
+  const classico = !opts.layout || ['classico', 'foco'].includes(opts.layout), nome = classico ? (H - W * 5 / 4) / 2 + 92 : IG.nome, y = opts.title || protoTitle() ? Math.max(40, nome + (+opts.headY || 0)) + (protoTitle() ? 112 : 37) : nome;
   return { v, esp: v !== 'frente' && lado > 0, y: Math.round(Math.max(90, Math.min(760, y))), pe: classico ? ANEL_PE : 1960 };
 }
 // frase e @ sobem para a parte azul do anel, onde o branco se lê
@@ -879,17 +883,18 @@ function classicAdvance() { return (opts.avancoClassico || opts.avanco) === 'A' 
 function galleryAdvance() { return (opts.avancoGaleria || opts.avanco) === 'A' ? 'A' : 'B'; }
 $('avanco').onchange = () => {
   if (opts.layout === 'galeria') opts.avancoGaleria = $('avanco').value;
-  else if (opts.layout === 'classico') opts.avancoClassico = $('avanco').value;
+  else if (ehClassica(opts.layout)) opts.avancoClassico = $('avanco').value;
   else opts.avanco = $('avanco').value;
   syncDiscBase(); render();
 };
-function setLayout(k) { const classic = k === 'classico', gallery = k === 'galeria';
+const ehClassica = k => !k || k === 'classico' || k === 'foco';   // a foto do Foco é a Clássica com a luz por cima
+function setLayout(k) { const classic = ehClassica(k), gallery = k === 'galeria';
   if (k !== 'morph' && typeof animT !== 'undefined') animT = 1;
   $('entradaBox').hidden = k !== 'espectral';
   const original = $('avanco').querySelector('[value="original"]');
   original.hidden = original.disabled = classic || gallery;
-  $('avanco').value = gallery ? galleryAdvance() : classic ? classicAdvance() : (opts.avanco || 'B'); opts.layout = k; syncDiscBase(); [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe'],['lyM','morph']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
-  const mt=$('morphTools'); if(mt)mt.hidden=k!=='morph'; const fr = typeof document !== 'undefined' && document.getElementById('fadeRow'); if (fr) fr.hidden = k !== 'classico'; const lb = $('lupaBox'); if (lb) lb.hidden = !(k === 'espectral' || k === 'detalhe'); if (typeof syncLupaUI === 'function') syncLupaUI(); if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
+  $('avanco').value = gallery ? galleryAdvance() : classic ? classicAdvance() : (opts.avanco || 'B'); opts.layout = k; syncDiscBase(); [['lyC','classico'],['lyA','espectral'],['lyB','galeria'],['lyD','detalhe'],['lyM','morph'],['lyF','foco']].forEach(([id,v]) => $(id)?.setAttribute?.('aria-pressed', String(v === k)));
+  const mt=$('morphTools'); if(mt)mt.hidden=k!=='morph'; const fr = typeof document !== 'undefined' && document.getElementById('fadeRow'); if (fr) fr.hidden = !classic; const lb = $('lupaBox'); if (lb) lb.hidden = !(k === 'espectral' || k === 'detalhe'); if (typeof syncLupaUI === 'function') syncLupaUI(); if (typeof focoEntra === 'function') focoEntra(); if (typeof render === 'function' && typeof ctx !== 'undefined' && ctx) render(); }
 // Modos do Video Studio no Prisma (Caio, 08/11/2026 00:55): Espectral, Galeria e Detalhe, em preto ou Light Touch.
 const DISPLAY_TONE = { classico: { bg: '#101013', ink: '#f4f1eb', frame: '#827e78', ring: '#eeedf0', line: '#dcdbe0', glass: '255,255,255', hole: '#000' },
   branco: { bg: '#f6f5f2', ink: '#34302b', frame: '#bab6af', ring: '#8d8881', line: '#6e6963', glass: '70,64,57', hole: '#dedad4' },
@@ -1543,7 +1548,7 @@ function syncStyleUI() {
     if (B.style === 'onda') { const r = document.createElement('button'); r.type = 'button'; r.className = 'btn small'; r.textContent = '↻'; r.setAttribute('aria-label', 'Outro desenho'); r.onclick = () => setBg({ seed: (B.seed || 7) * 7 + 13 & 0xffff }); box.append(r); }
   } else if (B.style === 'foto') { bgImgList().forEach(id => { const im = bgImgs[id]; if (!im) { loadBgImg(id); return; } box.append(swatch('Imagem', `center/cover url(${im.url})`, B.img === id, () => setBg({ img: id }))); });
     const add = document.createElement('button'); add.type = 'button'; add.className = 'btn small'; add.textContent = '＋ Imagem'; add.onclick = () => document.getElementById('bgFile').click(); box.append(add); }
-  const lay = opts.layout || 'classico'; document.getElementById('fadeRow').hidden = lay !== 'classico';
+  const lay = opts.layout || 'classico'; document.getElementById('fadeRow').hidden = !ehClassica(lay);
   document.getElementById('titleOn').checked = !!opts.title; document.getElementById('titleTxt').value = opts.titleTxt; document.getElementById('hand').checked = !!opts.hand; document.getElementById('handTxt').value = opts.handTxt; document.getElementById('labels').checked = !!opts.labels;
   const fs = document.getElementById('fontSel'); if (!fs.options.length) FONTS.forEach(f => fs.add(new Option(f === 'Figtree' ? 'Figtree (padrão)' : f, f))); fs.value = opts.font || 'Figtree';
   const lt = document.getElementById('lineTxt'); lt.value = protoLine(); lt.disabled = !opts.proto; lt.placeholder = opts.proto ? 'Sem frase' : 'Escolha um protocolo';
@@ -2661,8 +2666,8 @@ function drawSide(g, side, pose, frontal=false) {
   const t = tf[side];
   const img = it.cut, P = place(it), k = P.k0 * t.s;
   cutGeo[side] = cutGeom(it, side, COL[side] + t.dx, k);
-  const cutOn = t.cut != null, emenda = !cutOn && tool !== 'cut' && emendaEm(t, side) || null, camada = cutOn || !!emenda, dst = camada ? cutLayer().getContext('2d') : g;
-  if (camada) { dst.setTransform(1, 0, 0, 1, 0, 0); dst.clearRect(0, 0, W, H); }
+  const cutOn = t.cut != null, emenda = !cutOn && tool !== 'cut' && emendaEm(t, side) || null, camada = cutOn || !!emenda, luz = opts.layout === 'foco' && !brushing && tool !== 'del' && tool !== 'add', dst = camada || luz ? cutLayer().getContext('2d') : g;
+  if (camada || luz) { dst.setTransform(1, 0, 0, 1, 0, 0); dst.clearRect(0, 0, W, H); }
   dst.save();
   if (pose) {
     dst.globalAlpha = pose.alpha;
@@ -2684,14 +2689,58 @@ function drawSide(g, side, pose, frontal=false) {
   dst.imageSmoothingQuality = 'high';
   dst.drawImage(brushing ? img : noAnel() ? bustSource(it, side) : cutSuave(it), -P.ax, -P.ay, it.w, it.h);   // Caio 19/11 22:05: a Clássica mantém pescoço, ombro e corpo; quem os apaga é o degradê do fundo. No Anel a roupa sai, como na animação (Caio 27/12/2026 12:15)
   // Caio 03/12/2026: cabelo que sai da foto não vira reta na Clássica (cutSuave)
+  if (luz) focoNaFoto(dst, it, side, P); 
   dst.restore();
   if (cutOn) {
     const x = t.dx + t.cut * k;
     applyCut(dst, pose ? pose.origin + pose.size*x : COL[side]+x, cutGeo[side].keepLeft);
   } else if (emenda) applyCut(dst, pose ? pose.origin + pose.size * (emenda.x - COL[side]) : emenda.x, emenda.esq, emenda.fe);
-  if (camada) g.drawImage(cutCv, 0, 0);
+  if (camada || luz) g.drawImage(cutCv, 0, 0);
   return true;
 }
+
+// ---------- Foco de luz (Caio 27/12/2026 14:20, 14:38 e 14:40) ----------
+// Dentro da área a foto fica intacta. O destaque vem só de escurecer em volta: 100% até a borda, queda em metade do raio, 50% no resto.
+// O lugar fica guardado no rosto do Antes (opts.foco) e o Depois recebe a luz no mesmo ponto da pele.
+let focoArea = { A: null, D: null }, focoDrag = null, focoTap = 0;
+const focoPar = () => { const A = items.A[sel.A], D = items.D[sel.D]; return A?._lm && D?._lm ? [A, D] : null; };
+const focoVista = P => PrismaFeixe.Foco.vista((PrismaFeixe.Foco.giro(P[0]._lm) + PrismaFeixe.Foco.giro(P[1]._lm)) / 2);
+function focoAtual() { const P = focoPar(); return !P ? null : opts.foco || (P[0]._focoP ||= PrismaFeixe.Foco.padrao(P[0]._lm)); }
+function focoGuarda(f) { opts.foco = PrismaFeixe.Foco.prende(f); focoUI(); }
+async function focoPronto() {
+  if (opts.layout !== 'foco') return; let novo = false;
+  for (const s of ['A', 'D']) { const it = items[s][sel[s]], im = it && (it.src?.width ? it.src : null); if (!im || it._lm || it._lmNao) continue;
+    const w = im.width, h = im.height, p = await detectOn(im).catch(() => null);
+    if (p?.lm) { it._lm = p.lm.map(q => [(q[0] ?? q.x) * w, (q[1] ?? q.y) * h, (q[2] ?? q.z) * w]); it._lmT = [w, h]; novo = true; } else { it._lmNao = 1; setStatus('Não encontrei o rosto na foto do ' + (s === 'A' ? 'Antes' : 'Depois') + ', e sem ele a luz não sabe onde ficar', false); } }
+  if (novo) { focoUI(); if (screen === 'edit') render(); }
+}
+function focoUI() {
+  const f = focoAtual(), P = focoPar(); $('focoTam').disabled = !f; if (!f) return;
+  $('focoTam').value = Math.round(f.r * 100); $('focoTamV').textContent = Math.round(f.r * 100); $('focoDois').checked = f.dois !== false; $('focoDoisL').hidden = focoVista(P) !== 'frente';
+}
+function focoEntra() { const on = opts.layout === 'foco', b = $('focoTools'); if (b) b.hidden = !on; focoDrag = null; if (on) { focoUI(); focoPronto(); } }
+let focoCv = null;
+function focoNaFoto(q, it, side, P) {   // q está na escala da foto: origem no ponto de encaixe
+  focoArea[side] = null; const par = focoPar(); if (!par) { if (!it._lmNao) focoPronto(); return; }
+  const F = PrismaFeixe.Foco, f = focoAtual(), vista = focoVista(par), dois = vista === 'frente' && f.dois !== false, B = F.base(it._lm), e = it.w / it._lmT[0], m = q.getTransform(), k = Math.hypot(m.a, m.b), esp = anelDaMontagem().esp ? -1 : 1;
+  const L = (dois ? [1, -1] : [1]).map(v => { let p = [f.x * v, f.y]; if (side === 'D') p = F.leva(par[0]._lm, it._lm, p); const c = F.foto(B, p), t = m.transformPoint({ x: c[0] * e - P.ax, y: c[1] * e - P.ay }), g = F.forma(vista, f.r * B.l * e * k); return { x: t.x, y: t.y, rx: g.rx, ry: g.ry, ang: g.ang * esp, v }; });
+  focoArea[side] = { luzes: L, l: B.l * e * k, giro: Math.atan2(m.b, m.a) + Math.atan2(B.ex[1], B.ex[0]) };
+  focoCv ||= Object.assign(document.createElement('canvas'), { width: W, height: H }); const c = focoCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'destination-out';
+  for (const l of L) { const fim = 1 + F.HALO, G = c.createRadialGradient(0, 0, 0, 0, 0, fim); G.addColorStop(0, '#000'); G.addColorStop(1 / fim, '#000');
+    for (let i = 1; i <= 24; i++) { const d = 1 + F.HALO * i / 24; G.addColorStop(d / fim, 'rgba(0,0,0,' + (1 - F.queda(d)).toFixed(4) + ')'); }
+    c.setTransform(1, 0, 0, 1, l.x, l.y); c.rotate(l.ang); c.scale(l.rx, l.ry); c.fillStyle = G; c.fillRect(-fim, -fim, 2 * fim, 2 * fim); }
+  q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 1 - F.NIVEL; q.drawImage(focoCv, 0, 0); q.restore();
+}
+// a luz que está debaixo do dedo. A folga deixa pegar uma luz pequena
+function focoPega(areas, p, folga = 0) {
+  let m = null; for (const a of areas) if (a) for (const l of a.luzes) { const d = PrismaFeixe.Foco.onde({ ...l, rx: Math.max(l.rx, 70), ry: Math.max(l.ry, 70) }, [p.x, p.y]); if (d < 1.12 + folga && (!m || d < m.d)) m = { d, a, l }; } return m;
+}
+// o dedo anda na tela, a luz anda no rosto. a: área pega; v: -1 na luz espelhada
+function focoAnda(o, dx, dy, v, esp = 1) { const c = Math.cos(o.giro), s = Math.sin(o.giro); return { x: o.f.x + v * esp * (dx * c + dy * s) / o.l, y: o.f.y + (dy * c - dx * s) / o.l }; }
+const focoVolta = () => { opts.foco = null; focoUI(); };
+$('focoTam').oninput = e => { const f = focoAtual(); if (!f) return; focoGuarda({ ...f, r: e.target.value / 100 }); quickRender(); };
+$('focoTam').onchange = () => { fullRender(); if (typeof savePair === 'function') savePair(); };
+$('focoDois').onchange = e => { const f = focoAtual(); if (!f) return; focoGuarda({ ...f, dois: e.target.checked }); render(); if (typeof savePair === 'function') savePair(); };
 
 // texto com espaçamento entre letras, centralizado (desenha letra por letra; funciona em qualquer Safari)
 function spaced(g, txt, cx, y, sp) {
@@ -2706,14 +2755,14 @@ function render() {
   try { if (!picking && screen === 'edit') { encaixaSeCru(); autoFront(); } } catch (e) { /* antes de o app terminar de abrir */ }
   const g = ctx;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (!picking && (tool === 'move' || tool === 'cut' || cleanFrame || recordingAnim) && opts.layout && opts.layout !== 'classico' && drawDisplay(g)) { $('hint').hidden = true; $('etools').hidden = false; drawCutGuide(g); drawLoupe(); syncHistory(); return; }
+  if (!picking && (tool === 'move' || tool === 'cut' || cleanFrame || recordingAnim) && !ehClassica(opts.layout) && drawDisplay(g)) { $('hint').hidden = true; $('etools').hidden = false; drawCutGuide(g); drawLoupe(); syncHistory(); return; }
   const tone = bgTone(); paintBg(g);
 
   let any, classicText = 1;
   if (picking) any = drawPick(g);
   else {
     const back = opts.front === 'D' ? 'A' : 'D';
-    const entering = (!opts.layout || opts.layout === 'classico') && !cleanFrame && animT < .76 &&
+    const entering = ehClassica(opts.layout) && !cleanFrame && animT < .76 &&
         (recordingAnim || tool === 'move' || tool === 'cut') &&
         ['A','D'].every(side => items[side][sel[side]]?.cut);
     if (entering && animT < .63) {
@@ -2942,6 +2991,7 @@ function escolherMontagem(layout) {
 $('lyM').onclick = () => escolherMontagem('morph');
 $('morphPlay').onclick = () => abrirVideo('morph');
 $('lyC').onclick = () => escolherMontagem('classico');
+$('lyF').onclick = () => escolherMontagem('foco');
 $('lyA').onclick = () => escolherMontagem('espectral');
 $('lyB').onclick = () => escolherMontagem('galeria');
 $('lyD').onclick = () => escolherMontagem('detalhe');
@@ -3089,7 +3139,12 @@ cv.addEventListener('pointerdown', e => {
     stamp(it, lastImg, lastImg); scheduleRecut(it, false); g0 = null; return;
   }
   finishStroke(); brushing = false; ring = null;
-  const disp = opts.layout && opts.layout !== 'classico';
+  if (opts.layout === 'foco' && tool === 'move' && focoAtual()) {
+    if (ptrs.size === 2) { const ps = [...ptrs.values()], [a, b] = ps; const m = focoDrag || focoPega([focoArea.A, focoArea.D], ps[0], .4) || focoPega([focoArea.A, focoArea.D], ps[1], .4) || focoPega([focoArea.A, focoArea.D], { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, .4);
+      if (m) { const f = focoAtual(); focoDrag = { ...(focoDrag || {}), pinca: { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, r: f.r }, mexeu: true }; g0 = null; return; } }
+    else if (ptrs.size === 1) { const m = focoPega([focoArea.A, focoArea.D], p); if (m) { const now = Date.now(); if (now - focoTap < 320) { focoTap = 0; focoVolta(); render(); if (typeof savePair === 'function') savePair(); g0 = null; return; } focoTap = now; focoDrag = { p, f: { ...focoAtual() }, l: m.a.l, giro: m.a.giro, v: m.l.v }; g0 = null; return; } }
+  }
+  const disp = !ehClassica(opts.layout);
   if (lupaDrag && ptrs.size === 2) { const [a, b] = [...ptrs.values()], sd = lupaDrag.r.side;
     lupaDrag.pinch = { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), z: lupaZoomOf(sd), r: opts.lupaR?.[sd] || 0 }; g0 = null; return; }
   if (disp && tool === 'move' && ptrs.size === 1) {
@@ -3134,6 +3189,11 @@ cv.addEventListener('pointermove', e => {
     const p = toCanvas(e), d = neckDrag; opts.neckCut = { ...(opts.neckCut || {}), [d.side]: Math.max(.06, Math.min(.8, d.base + (p.y - d.p.y) / Math.max(40, d.fh))) };
     quickRender(); return;
   }
+  if (focoDrag) { ptrs.set(e.pointerId, toCanvas(e));
+    if (focoDrag.pinca) { if (ptrs.size < 2) return; const [a, b] = [...ptrs.values()]; focoGuarda({ ...focoAtual(), r: focoDrag.pinca.r * Math.hypot(b.x - a.x, b.y - a.y) / focoDrag.pinca.d }); }
+    else { const p = ptrs.get(e.pointerId), dx = p.x - focoDrag.p.x, dy = p.y - focoDrag.p.y; if (!focoDrag.mexeu && Math.hypot(dx, dy) < 6) return; focoDrag.mexeu = true; focoTap = 0; focoGuarda({ ...focoAtual(), ...focoAnda(focoDrag, dx, dy, focoDrag.v) }); }
+    quickRender(); return;
+  }
   if (lupaDrag && lupaDrag.pinch && ptrs.size >= 2) {
     ptrs.set(e.pointerId, toCanvas(e)); const [a, b] = [...ptrs.values()], d = lupaDrag, P0 = d.pinch, sd = d.r.side;
     setLupaZoom(sd, P0.z * Math.hypot(b.x - a.x, b.y - a.y) / P0.d);
@@ -3160,9 +3220,11 @@ cv.addEventListener('pointermove', e => {
   }
   quickRender(true);
 });
-function endPtr(e) { if (tool === 'rt') rtEnd(e); ptrs.delete(e.pointerId); if (cutDrag && !ptrs.size) { cutDrag = null; if (!fastDraw) render(); if (typeof savePair === 'function') savePair(); } if (neckDrag && !ptrs.size) { neckDrag = null; if (typeof savePair === 'function') savePair(); } if (fastDraw && !ptrs.size) fullRender(); if (lupaDrag && !ptrs.size) { lupaDrag = null; if (typeof savePair === 'function') savePair(); } if (brushing) { finishStroke(); brushing = false; ring = null; render(); } g0 = ptrs.size && tool === 'move' ? snap() : (ptrs.size >= 2 ? snap() : null); if (lupaDrag) g0 = null; }
+function endPtr(e) { if (tool === 'rt') rtEnd(e); ptrs.delete(e.pointerId); if (cutDrag && !ptrs.size) { cutDrag = null; if (!fastDraw) render(); if (typeof savePair === 'function') savePair(); } if (neckDrag && !ptrs.size) { neckDrag = null; if (typeof savePair === 'function') savePair(); } if (fastDraw && !ptrs.size) fullRender(); if (lupaDrag && !ptrs.size) { lupaDrag = null; if (typeof savePair === 'function') savePair(); } if (brushing) { finishStroke(); brushing = false; ring = null; render(); } g0 = ptrs.size && tool === 'move' ? snap() : (ptrs.size >= 2 ? snap() : null); if (lupaDrag) g0 = null; if (focoDrag) { g0 = null; if (!ptrs.size) { const mexeu = focoDrag.mexeu; focoDrag = null; if (mexeu && typeof savePair === 'function') savePair(); } } }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => { e.preventDefault(); const t = tf[active]; t.s = Math.min(3, Math.max(0.3, t.s * (e.deltaY < 0 ? 1.03 : 0.97)));
+cv.addEventListener('wheel', e => { e.preventDefault();
+  if (opts.layout === 'foco' && tool === 'move' && focoAtual() && focoPega([focoArea.A, focoArea.D], toCanvas(e), .4)) { focoGuarda({ ...focoAtual(), r: focoAtual().r * (e.deltaY < 0 ? 1.03 : 0.97) }); quickRender(); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fullRender(); savePair(); }, 200); return; }
+  const t = tf[active]; t.s = Math.min(3, Math.max(0.3, t.s * (e.deltaY < 0 ? 1.03 : 0.97)));
   quickRender(true); clearTimeout(wheelEnd); wheelEnd = setTimeout(fullRender, 110);
 }, { passive: false });
 
@@ -3320,7 +3382,7 @@ async function fxFoto(side) {
 const fxSelo = () => [...($('fxSelo').checked ? [protoTitle(), opts.hand ? opts.handTxt.trim() : ''] : ['', '']), opts.title ? opts.titleTxt.trim().toUpperCase() : ''];   // o mesmo título e @ da montagem. O nome aparece no Espectral, acima do anel
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
 function fxBotoes() {
-  document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
+  $('fxTela').dataset.modo = Fx.modo;   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
   $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo'].forEach(id => { $(id).disabled = !pronto; });
 }
 function fxProgresso(t, duracao) {
@@ -3335,7 +3397,7 @@ async function fxAbrir(tocar = true) {
   let fotos = null; try {
     fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = !Fx.dias.some(Boolean);
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
-    const f = await PrismaFeixe.Filme.cria({ fotos, modo: Fx.modo, luz: Fx.luz, datas: $('fxDatas').checked ? Fx.dias : [], selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
+    const f = await PrismaFeixe.Filme.cria({ fotos, modo: Fx.modo, luz: Fx.luz, foco: opts.foco, datas: $('fxDatas').checked ? Fx.dias : [], selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
     if (vez !== Fx.abre) { f.fecha(); return false; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; $('fxTela').prepend(f.out); fxAviso(''); fxBotoes(); if (tocar) fxToca(); return true;
   } catch (e) { if (vez !== Fx.abre) return false; console.warn('feixe', e); fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); return false; }
 }
@@ -3343,12 +3405,12 @@ function fxSolta() { if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; }
 function fxFechar() { if (Fx.lote) { Fx.parar = true; fxAviso('Parando…'); return; } if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; const volta = Fx.volta; Fx.volta = null; if (volta && curComp === volta) { openFolder(volta); return; } render(); }
 async function fxMuda(modo, luz) {
   if (Fx.gravando) return; Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); return; } cancelAnimationFrame(Fx.raf); fxBotoes(); fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30));
-  if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.monta(modo, luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
+  if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.foco = opts.foco; Fx.f.monta(modo, luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
 }
 function modoDoFeixe(layout) {
   switch (layout) {
     case 'classico': return 'classica';
-    case 'espectral': case 'detalhe': case 'morph': return layout;
+    case 'espectral': case 'detalhe': case 'morph': case 'foco': return layout;
     case 'galeria': default: return 'transversal';
   }
 }
@@ -3358,7 +3420,28 @@ function abrirVideo(layout) {
   return fxAbrir();
 }
 ['feixeTop', 'feixeBottom'].forEach(id => $(id).onclick = () => abrirVideo(opts.layout || 'classico'));
-$('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = fxToca;
+$('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = () => { if (!Fx.moveu) fxToca(); Fx.moveu = false; };
+// Foco no vídeo: o mesmo gesto da foto. A animação para no rosto aceso enquanto a luz anda; um toque solta de novo
+const fxDedos = new Map(); let fxLuzDrag = null;
+const fxPonto = e => { const q = Fx.f.out.getBoundingClientRect(); return { x: (e.clientX - q.left) * W / q.width, y: (e.clientY - q.top) * H / q.height }; };
+const fxAreas = () => { const f = Fx.f, esp = f.esp, T = f.c.tempo.muda, u = Math.max(0, Math.min(1, (Fx.t - T[0]) / (T[1] - T[0]))); return [{ luzes: f.luzes(u).map((l, i) => ({ ...l, x: esp ? W - l.x : l.x, ang: esp ? -l.ang : l.ang, v: i ? -1 : 1 })), l: f.c.esc, giro: (esp ? -1 : 1) * (Math.atan2(PrismaFeixe.Foco.base(f.R.A.lm).ex[1], PrismaFeixe.Foco.base(f.R.A.lm).ex[0]) + f.K.A.g) }]; };
+$('fxTela').addEventListener('pointerdown', e => {
+  if (!Fx.f || Fx.gravando || Fx.modo !== 'foco') return; if (!fxDedos.size) Fx.moveu = false; const p = fxPonto(e); fxDedos.set(e.pointerId, p); const ps = [...fxDedos.values()];
+  const m = ps.length === 1 ? focoPega(fxAreas(), p) : fxLuzDrag || ps.length === 2 && (focoPega(fxAreas(), ps[0], .4) || focoPega(fxAreas(), ps[1], .4)); if (!m) return;
+  try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {}
+  const f = Fx.f.foco || Fx.f.focoP; if (ps.length === 1) fxLuzDrag = { p, f: { ...f }, l: m.a.l, giro: m.a.giro, v: m.l.v };
+  else if (ps.length === 2) { fxLuzDrag = { ...(fxLuzDrag || {}), pinca: { d: Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1, r: f.r } }; }
+});
+$('fxTela').addEventListener('pointermove', e => {
+  if (!fxLuzDrag || !fxDedos.has(e.pointerId) || !Fx.f) return; fxDedos.set(e.pointerId, fxPonto(e)); const ps = [...fxDedos.values()], d = fxLuzDrag, f = Fx.f.foco || Fx.f.focoP; let n;
+  if (d.pinca) { if (ps.length < 2) return; n = { ...f, r: d.pinca.r * Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) / d.pinca.d }; }
+  else { const dx = ps[0].x - d.p.x, dy = ps[0].y - d.p.y; if (!Fx.moveu && Math.hypot(dx, dy) < 6) return; n = { ...f, ...focoAnda(d, dx, dy, d.v) }; }
+  Fx.moveu = true; focoGuarda(n); cancelAnimationFrame(Fx.raf); Fx.f.mudaFoco(opts.foco);
+  if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; if (Fx.f && !Fx.gravando) fxMostra(Math.max(1.3, Fx.t)); });
+});
+const fxSoltaDedo = e => { if (!fxDedos.delete(e.pointerId)) return; if (fxDedos.size || !fxLuzDrag) return; fxLuzDrag = null; if (Fx.moveu) savePair(); };
+$('fxTela').addEventListener('pointerup', fxSoltaDedo); $('fxTela').addEventListener('pointercancel', e => { fxSoltaDedo(e); Fx.moveu = false; });
+$('fxTela').addEventListener('wheel', e => { if (!Fx.f || Fx.gravando || Fx.modo !== 'foco') return; e.preventDefault(); const f = Fx.f.foco || Fx.f.focoP; focoGuarda({ ...f, r: f.r * (e.deltaY < 0 ? 1.03 : 0.97) }); cancelAnimationFrame(Fx.raf); Fx.f.mudaFoco(opts.foco); fxMostra(Math.max(1.3, Fx.t)); clearTimeout(wheelEnd); wheelEnd = setTimeout(savePair, 250); }, { passive: false });
 $('fxTempo').oninput = () => { cancelAnimationFrame(Fx.raf); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
 document.querySelectorAll('#fxModo button').forEach(b => b.onclick = () => fxMuda(b.dataset.m, Fx.luz)); document.querySelectorAll('#fxLuz button').forEach(b => b.onclick = () => fxMuda(Fx.modo, b.dataset.l));
 $('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = $('fxDatas').checked ? Fx.dias : []; fxMostra(Fx.t); };
@@ -4870,13 +4953,13 @@ function editSavedAngle(c, a) {
 }
 $('folderSelect').onclick = () => openExplorer('angles', curComp);
 // Caio 08/11 00:59: criar Espectral, Galeria e Detalhe a partir dos antes e depois já montados na pasta do paciente.
-const MODE_NAMES = { classico: 'Clássica', espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe', morph: 'Morph' };
+const MODE_NAMES = { classico: 'Clássica', espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe', morph: 'Morph', foco: 'Foco' };
 // Caio 03/12/2026: no modo Selecionar dá para criar os modos só das comparações marcadas (ids); sem ids, de todas.
 function escolherModos(c, ids) {
   if (!c) return;
   const pickLook = layouts => generateModes(c, layouts, null, ids);   // cada modo sai no fundo e protocolo da própria montagem
   overlay(null, (ids ? (ids.length === 1 ? 'Cria os modos só desta comparação' : 'Cria os modos só das ' + ids.length + ' comparações marcadas') : 'Cria ângulos novos nesta pasta a partir dos ângulos salvos') + '. Depois é só tocar em cada um para ajustar. Os ângulos originais não mudam.', [
-    ['Os cinco modos', () => pickLook(Object.keys(MODE_NAMES)), 'primary'],
+    ['Os seis modos', () => pickLook(Object.keys(MODE_NAMES)), 'primary'],
     ['Espectral, Galeria e Detalhe', () => pickLook(['espectral', 'galeria', 'detalhe'])],
     ...Object.entries(MODE_NAMES).map(([k, v]) => [v, () => pickLook([k])]), ['Cancelar', closeOut]]);
 }
@@ -4886,7 +4969,7 @@ async function generateModes(c, layouts, lookArg, ids) {
   // Caio 08/11 01:16: cada modo vira um ângulo novo na pasta do paciente, para abrir e ajustar depois.
   closeOut();
   if (tool !== 'move') setTool('move');   /* Caio 14/12: modos saíam como Clássica quando a última ferramenta usada era Pele ou Touca */
-  const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Clássica|Espectral|Galeria|Detalhe|Morph)/.test(a.name)), made = [];
+  const angles = (c.angles || []).filter(a => (!ids || ids.includes(a.id)) && shotById(a.selA) && shotById(a.selD) && !/ · (Clássica|Espectral|Galeria|Detalhe|Morph|Foco)/.test(a.name)), made = [];
   if (!angles.length) { setStatus(ids ? 'Marque uma comparação original (não um modo já criado) com as duas fotos' : 'Nenhum ângulo salvo com as duas fotos', false); if (ids) openFolder(c); return; }
   // Caio 17/11 19:48: os modos saem com a cor trocada e a faixa/touca mesmo que o ângulo não tenha sido salvo de novo depois da mudança
   const live = a => { const same = e => e && e.selA === a.selA && e.selD === a.selD; if (c.angle === a.name && same(c) && c.edit) return c.edit; const d = (c.drafts || {})[a.name]; return same(d) ? d.edit : null; };
@@ -4933,7 +5016,7 @@ async function generateModes(c, layouts, lookArg, ids) {
 }
 
 // ---------- Combinações de fotos (Caio 25/12/2026 17:02): um cartão por par de fotos do ângulo; dele saem de novo as comparações e as animações ----------
-const MODO_FIM = / · (Clássica|Espectral|Galeria|Detalhe|Morph)$/;
+const MODO_FIM = / · (Clássica|Espectral|Galeria|Detalhe|Morph|Foco)$/;
 const modoDe = a => { const m = MODO_FIM.exec(a.name || ''); return (m && Object.keys(MODE_NAMES).find(k => MODE_NAMES[k] === m[1])) || a.edit?.opts?.layout || 'classico'; };
 function combinacoes(c) {
   const G = new Map(); for (const a of c.angles || []) { const nome = (a.name || '').replace(MODO_FIM, ''), k = [nome, a.selA, a.selD].join('|'); if (!G.has(k)) G.set(k, { nome, selA: a.selA, selD: a.selD, itens: [] }); G.get(k).itens.push(a); }
@@ -4998,7 +5081,7 @@ async function gerarComparacoes(c, g, modos) {
   if (feitas.length) { const ids = new Map(feitas.map(f => [f.id, f])); c.angles = (c.angles || []).map(a => ids.has(a.id) ? ids.get(a.id) : a); feitas.forEach(f => { if (!c.angles.includes(f)) c.angles.push(f); }); await saveComp(); }
   return feitas;
 }
-const LAYOUT_DO_FEIXE = { transversal: 'classico', classica: 'classico', espectral: 'espectral', detalhe: 'detalhe', morph: 'morph' };
+const LAYOUT_DO_FEIXE = { transversal: 'classico', classica: 'classico', espectral: 'espectral', detalhe: 'detalhe', morph: 'morph', foco: 'foco' };
 async function verAnimacao(c, g, modo) {
   Fx.volta = c; Fx.modo = modo; const vez = ++Fx.abre; $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
   const par = await prepararPar(c, modo === 'transversal' ? g.base : fonteDoModo(g, LAYOUT_DO_FEIXE[modo])); if (vez !== Fx.abre) return;
@@ -5013,7 +5096,7 @@ async function gerarAnimacoes(c, g, modos) {
       if (!par || !await fxAbrir(false)) { falhas += lista.length; continue; }
       for (const m of lista) {
         if (Fx.parar) break; $('fxNomeTela').textContent = g.nome + ' · ' + $('fxModo').querySelector('[data-m="' + m + '"]').textContent + ' · ' + ++n + ' de ' + modos.length;
-        try { if (Fx.modo !== m) { Fx.modo = m; fxLupas(Fx.f.fotos, m); Fx.f.monta(m, Fx.luz); } const q = await fxGravar(); if (q) prontos.push(new File([q.blob], fxNome(q.ext), { type: q.mime })); else falhas++; } catch (e) { if (!Fx.parar) { console.warn('feixe', e); falhas++; } }
+        try { if (Fx.modo !== m) { Fx.modo = m; fxLupas(Fx.f.fotos, m); Fx.f.foco = opts.foco; Fx.f.monta(m, Fx.luz); } const q = await fxGravar(); if (q) prontos.push(new File([q.blob], fxNome(q.ext), { type: q.mime })); else falhas++; } catch (e) { if (!Fx.parar) { console.warn('feixe', e); falhas++; } }
       }
       fxSolta();
     }
