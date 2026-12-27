@@ -35,11 +35,11 @@ test('O Feixe herda o ponto, o zoom e o giro da lupa escolhida na montagem',()=>
 });
 test('Espectral: os rostos começam no centro, esperam a luz passar e pousam no lugar da foto sem voltar',()=>{
  const c={sobe:F.CENAS.espectral.sobe,tempo:F.CENAS.espectral.tempo,pousa:{A:[288,716],D:[791,716]},olho:{}},em=t=>{F.Filme.prototype.pousa.call({c},t);return c.olho.A[1]};
- assert.equal(em(0),870);assert.equal(em(.9),870);assert.equal(em(2.2),716);assert.equal(em(5),716);let y=1e9;for(let t=0;t<3;t+=1/60){const n=em(t);assert.ok(n<=y+1e-9);y=n}
+ assert.equal(em(0),870);assert.ok(870-em(.95)<1,'parados enquanto a luz passa');assert.equal(em(2.2),716);assert.equal(em(5),716);let y=1e9;for(let t=0;t<3;t+=1/60){const n=em(t);assert.ok(n<=y+1e-9);y=n}
 });
 test('O acontecimento de cada modo vem antes ou junto do anel, nunca disputando com ele',()=>{
  const T=n=>F.CENAS[n].tempo;for(const n of ['espectral','detalhe']){assert.equal(T(n).pulso,2);assert.ok(T(n).anel[0]<T(n).pulso)}
- assert.ok(T('morph').anel[0]>=T('morph').muda[1]-.2,'o anel do Morph espera o rosto mudar');assert.equal(T('classica').anel[0],T('classica').perto[0],'na Clássica a câmera e o anel saem juntos');assert.ok(Math.abs(T('classica').anel[1]-T('classica').perto[1])<=.2);assert.ok(Math.abs(T('morph').muda[1]-T('morph').muda[0]-.63)<.01,'mudança do Morph 30% mais curta que 0,9 s');
+ {const [a,b]=T('morph').muda,at=(c,v,p)=>{for(let i=0;i<20000;i++)if(c(i/4000,...p)>=v)return i/4000};assert.ok(at(F.golpe,.02,T('morph').anel)>=at(F.bate,.98,[a,b]),'o anel do Morph espera o rosto mudar');assert.ok(Math.abs(at(F.bate,.98,[a,b])-at(F.bate,.02,[a,b])-.46)<.012,'a parte visível da mudança do Morph dura o mesmo de antes')}assert.equal(T('classica').anel[0],T('classica').perto[0],'na Clássica a câmera e o anel saem juntos');assert.ok(Math.abs(T('classica').anel[1]-T('classica').perto[1])<=.2);
  for(const n of ['espectral','detalhe','classica','morph'])for(const [k,v] of Object.entries(T(n)))if(Array.isArray(v))assert.ok(v[1]>v[0]&&v[1]<=4,n+' '+k);
 });
 test('Um pulso só, com rastro, e a Transversal sem anel nem pulso',()=>{

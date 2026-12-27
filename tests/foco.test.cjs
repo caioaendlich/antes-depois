@@ -69,3 +69,8 @@ test('A mudança do rosto usa a curva do zoom e dura 20% mais que no 149',()=>{ 
   const T=X.CENAS.foco.tempo,at=v=>{for(let i=0;i<20000;i++)if(X.bate(i/4000,...T.muda)>=v)return i/4000};assert.ok(Math.abs((at(.98)-at(.02))/.3065-1.2)<.02,String(at(.98)-at(.02)));assert.ok(T.muda[0]>T.fecha[1]);
   const fx=+html.match(/const FX_FOCO = ([\d.]+);/)[1];assert.ok(fx>T.fecha[1]&&fx<T.muda[0]);
 });
+test('Os outros modos usam a mesma aceleração, e a Transversal fica como era',()=>{   // Caio, 27/12/2026 17:53
+  for(const s of ['bate(tv,...TE.perto)','bate(tv,...TE.muda)','bate(tv,...c.tempo.sobe)','quin(t,PX.t0,PX.t0+PX.dura)'])assert.ok(motor.includes(s),s);
+  const fim=(c,p)=>{for(let i=0;i<20000;i++)if(c(i/4000,...p)>=.98)return i/4000},C=X.CENAS;for(const m of ['espectral','detalhe'])assert.ok(Math.abs(fim(X.bate,C[m].tempo.sobe)-C[m].tempo.pulso)<.08,'os rostos chegam e o pulso sai');
+  assert.deepEqual(C.classica.tempo.anel,C.classica.tempo.perto);
+});
