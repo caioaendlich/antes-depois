@@ -31,9 +31,13 @@ test('Foco está na foto, no vídeo e nas combinações, e não mexe na cor da p
 test('Luz pequena ganha halo mínimo, luz normal segue com metade do raio',()=>{
   assert.equal(F.halo(.3),.5);assert.equal(F.halo(.6),.5);assert.ok(Math.abs(F.halo(.1)*.1-.15)<1e-9);assert.equal(F.queda(1,F.halo(.1)),0);assert.equal(F.queda(1+F.halo(.1),F.halo(.1)),1);
 });
-test('No vídeo a luz abre antes de o rosto mudar, e o anel vem por último',()=>{
-  for(const [k,T] of Object.entries(X.FOCO_TEMPO)){assert.ok(T.abre[0]>=1.2&&T.abre[1]<T.muda[0],k);if(T.vai)assert.ok(T.vai[1]<T.muda[0]&&T.volta[0]>T.muda[1],k);assert.ok(T.anel[0]>T.muda[1]&&Math.max(T.nome[1],T.anel[1],T.arroba[1])<=5.2,k)}
-  assert.deepEqual(X.CENAS.foco.tempo,X.FOCO_TEMPO.junto);
+test('O vídeo revela, aproxima focando, muda e afasta revelando',()=>{
+  const c=X.CENAS.foco,T=c.tempo;assert.ok(T.fecha[0]>=1.2&&T.fecha[1]<T.muda[0]);assert.ok(T.abre[0]>T.muda[1]&&T.anel[0]>=T.abre[0]);assert.ok(Math.max(...Object.values(T).flat())<=c.dura-.6);
+  const f=Object.create(X.Filme.prototype);Object.assign(f,{c,foco:{x:0,y:0,r:.3},luzes:()=>[{x:700,y:1000}]});
+  const no=t=>f.cena(t);for(const t of [0,1.2,4.6,5.6]){assert.equal(no(t).foco,0);assert.equal(no(t).z,1);assert.equal(no(t).dx+0,0)}
+  for(const t of [T.fecha[1],T.muda[0],T.muda[1]]){assert.equal(no(t).foco,1);assert.ok(Math.abs(no(t).z-1.45)<1e-9)}
+  f.trava={x:500,y:900,r:.2,k:0};assert.equal(no(2.3).x,500);f.trava.k=1;assert.equal(no(2.3).x,700);
+  assert.ok(F.perto(.1)>F.perto(.3)&&F.perto(.3)>F.perto(.9));
 });
 test('A cena é redesenhada até o último movimento acabar',()=>{   // 27/12/2026: o anel do Foco parava em 4 s
   assert.match(motor,/Math\.min\(tv,c\.acaba\|\|\(c\.acaba=Math\.max\(4,/);assert.ok(Math.max(...Object.values(X.CENAS.foco.tempo).flat())>4);

@@ -514,7 +514,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button><button id="lyF" aria-pressed="false">Foco</button></div>
       <div id="focoTools" hidden>
         <div class="duo"><label class="sl">Luz <input type="range" id="focoTam" min="7" max="110" value="36" aria-label="Tamanho do foco de luz"><output id="focoTamV"></output></label><label class="check" id="focoDoisL" hidden><input type="checkbox" id="focoDois" checked> Dois lados</label></div>
-        <small>Arraste a luz com um dedo e abra com a pinça. Dois toques voltam ao início. No vídeo ela mostra onde olhar e depois acende o rosto todo.</small>
+        <small>Arraste a luz com um dedo e abra com a pinça. Dois toques voltam ao início. No vídeo a câmera chega perto junto com ela.</small>
       </div>
       <div id="morphTools" hidden>
         <div class="seg"><button id="morphA">Antes</button><button id="morphPlay">▶ Ver Morph</button><button id="morphD">Depois</button></div>
@@ -3391,7 +3391,7 @@ function fxProgresso(t, duracao) {
   faixa.style.setProperty('--tempo', (100 * faixa.value / faixa.max) + '%');
 }
 function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); fxProgresso(Fx.t, f.dura); }
-function fxToca() { cancelAnimationFrame(Fx.raf); if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
+function fxToca() { cancelAnimationFrame(Fx.raf); if (Fx.f) { cancelAnimationFrame(Fx.assenta); Fx.f.trava = null; Fx.f.ult = null; } if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
 async function fxAbrir(tocar = true) {
   const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
   let fotos = null; try {
@@ -3421,28 +3421,34 @@ function abrirVideo(layout) {
 }
 ['feixeTop', 'feixeBottom'].forEach(id => $(id).onclick = () => abrirVideo(opts.layout || 'classico'));
 $('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = () => { if (!Fx.moveu) fxToca(); Fx.moveu = false; };
-// Foco no vídeo: o mesmo gesto da foto. Depois a luz abre para o rosto todo, então mexer nela volta ao instante em que só a área está acesa; um toque toca de novo
-const FX_FOCO = 1.35;
+// Foco no vídeo: o mesmo gesto da foto. Mexer na luz leva ao instante em que ela está fechada e a câmera perto. A câmera espera o dedo sair para se ajeitar; um toque toca de novo
+const FX_FOCO = 2.35;
 const fxDedos = new Map(); let fxLuzDrag = null;
 const fxPonto = e => { const q = Fx.f.out.getBoundingClientRect(); return { x: (e.clientX - q.left) * W / q.width, y: (e.clientY - q.top) * H / q.height }; };
-const fxAreas = () => { const f = Fx.f, esp = f.esp; return [{ luzes: f.luzes(0).map((l, i) => ({ ...l, x: esp ? W - l.x : l.x, ang: esp ? -l.ang : l.ang, v: i ? -1 : 1 })), l: f.c.esc, giro: (esp ? -1 : 1) * (Math.atan2(PrismaFeixe.Foco.base(f.R.A.lm).ex[1], PrismaFeixe.Foco.base(f.R.A.lm).ex[0]) + f.K.A.g) }]; };
+const fxAreas = t => { const f = Fx.f, esp = f.esp, C = f.cena(t), b = PrismaFeixe.Foco.base(f.R.A.lm); return [{ luzes: f.luzes(0).map((l, i) => { const x = C.x + (l.x - C.x) * C.z + C.dx, y = C.y + (l.y - C.y) * C.z + C.dy; return { ...l, x: esp ? W - x : x, y, rx: l.rx * C.z, ry: l.ry * C.z, ang: esp ? -l.ang : l.ang, v: i ? -1 : 1 }; }), l: f.c.esc * C.z, giro: (esp ? -1 : 1) * (Math.atan2(b.ex[1], b.ex[0]) + f.K.A.g) }]; };
+const fxFocoLigado = () => Fx.f && !Fx.gravando && Fx.modo === 'foco';
+// prende a câmera onde ela está e vai para o instante do foco; o dedo passa a contar dali
+function fxFocoPrende() { const f = Fx.f; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); if (!f.trava || f.trava.k) { const C = f.cena(FX_FOCO); f.trava = { x: C.x, y: C.y, r: C.r, k: 0 }; } if (Math.abs(Fx.t - FX_FOCO) > .01) { f.ult = null; fxMostra(FX_FOCO); return true; } return false; }
+function fxFocoSolta() { const f = Fx.f; if (!f?.trava) return; const t0 = performance.now(), passo = n => { if (Fx.f !== f || !f.trava || fxLuzDrag) return; const u = Math.min(1, Math.max(0, n - t0) / 380); f.trava.k = u * u * (3 - 2 * u); if (u >= 1) f.trava = null; f.ult = null; if (Math.abs(Fx.t - FX_FOCO) < .01) fxMostra(FX_FOCO); if (f.trava) Fx.assenta = requestAnimationFrame(passo); }; Fx.assenta = requestAnimationFrame(passo); }
+function fxFocoMuda(n) { focoGuarda(n); Fx.f.mudaFoco(opts.foco); }
 $('fxTela').addEventListener('pointerdown', e => {
-  if (!Fx.f || Fx.gravando || Fx.modo !== 'foco') return; if (!fxDedos.size) Fx.moveu = false; const p = fxPonto(e); fxDedos.set(e.pointerId, p); const ps = [...fxDedos.values()];
-  const m = ps.length === 1 ? focoPega(fxAreas(), p) : fxLuzDrag || ps.length === 2 && (focoPega(fxAreas(), ps[0], .4) || focoPega(fxAreas(), ps[1], .4)); if (!m) return;
+  if (!fxFocoLigado()) return; if (!fxDedos.size) Fx.moveu = false; const p = fxPonto(e); fxDedos.set(e.pointerId, p); const ps = [...fxDedos.values()], A = fxAreas(Fx.t);
+  const m = ps.length === 1 ? focoPega(A, p) : fxLuzDrag || ps.length === 2 && (focoPega(A, ps[0], .4) || focoPega(A, ps[1], .4) || focoPega(A, { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 }, .4)); if (!m) return;
   try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {}
-  const f = Fx.f.foco || Fx.f.focoP; if (ps.length === 1) fxLuzDrag = { p, f: { ...f }, l: m.a.l, giro: m.a.giro, v: m.l.v };
-  else if (ps.length === 2) { fxLuzDrag = { ...(fxLuzDrag || {}), pinca: { d: Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1, r: f.r } }; }
+  const f = Fx.f.foco || Fx.f.focoP; if (ps.length === 1) fxLuzDrag = { p, f: { ...f }, v: m.l.v };
+  else if (ps.length === 2) fxLuzDrag = { ...(fxLuzDrag || {}), pinca: { d: Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1, r: f.r } };
 });
 $('fxTela').addEventListener('pointermove', e => {
-  if (!fxLuzDrag || !fxDedos.has(e.pointerId) || !Fx.f) return; fxDedos.set(e.pointerId, fxPonto(e)); const ps = [...fxDedos.values()], d = fxLuzDrag, f = Fx.f.foco || Fx.f.focoP; let n;
-  if (d.pinca) { if (ps.length < 2) return; n = { ...f, r: d.pinca.r * Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) / d.pinca.d }; }
-  else { const dx = ps[0].x - d.p.x, dy = ps[0].y - d.p.y; if (!Fx.moveu && Math.hypot(dx, dy) < 6) return; n = { ...f, ...focoAnda(d, dx, dy, d.v) }; }
-  Fx.moveu = true; focoGuarda(n); cancelAnimationFrame(Fx.raf); Fx.f.mudaFoco(opts.foco);
+  if (!fxLuzDrag || !fxDedos.has(e.pointerId) || !Fx.f) return; fxDedos.set(e.pointerId, fxPonto(e)); const ps = [...fxDedos.values()], d = fxLuzDrag;
+  if (!d.on) { if (!d.pinca && Math.hypot(ps[0].x - d.p.x, ps[0].y - d.p.y) < 6) return; d.on = true; Fx.moveu = true; if (fxFocoPrende() && !d.pinca) d.p = ps[0]; const a = fxAreas(FX_FOCO)[0]; d.l = a.l; d.giro = a.giro; }
+  const f = Fx.f.foco || Fx.f.focoP;
+  if (d.pinca) { if (ps.length < 2) return; fxFocoMuda({ ...f, r: d.pinca.r * Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) / d.pinca.d }); }
+  else fxFocoMuda({ ...f, ...focoAnda(d, ps[0].x - d.p.x, ps[0].y - d.p.y, d.v) });
   if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; if (Fx.f && !Fx.gravando) fxMostra(FX_FOCO); });
 });
-const fxSoltaDedo = e => { if (!fxDedos.delete(e.pointerId)) return; if (fxDedos.size || !fxLuzDrag) return; fxLuzDrag = null; if (Fx.moveu) savePair(); };
+const fxSoltaDedo = e => { if (!fxDedos.delete(e.pointerId)) return; if (fxDedos.size || !fxLuzDrag) return; fxLuzDrag = null; if (Fx.moveu) { fxFocoSolta(); savePair(); } };
 $('fxTela').addEventListener('pointerup', fxSoltaDedo); $('fxTela').addEventListener('pointercancel', e => { fxSoltaDedo(e); Fx.moveu = false; });
-$('fxTela').addEventListener('wheel', e => { if (!Fx.f || Fx.gravando || Fx.modo !== 'foco') return; e.preventDefault(); const f = Fx.f.foco || Fx.f.focoP; focoGuarda({ ...f, r: f.r * (e.deltaY < 0 ? 1.03 : 0.97) }); cancelAnimationFrame(Fx.raf); Fx.f.mudaFoco(opts.foco); fxMostra(FX_FOCO); clearTimeout(wheelEnd); wheelEnd = setTimeout(savePair, 250); }, { passive: false });
+$('fxTela').addEventListener('wheel', e => { if (!fxFocoLigado()) return; e.preventDefault(); fxFocoPrende(); const f = Fx.f.foco || Fx.f.focoP; fxFocoMuda({ ...f, r: f.r * (e.deltaY < 0 ? 1.03 : 0.97) }); fxMostra(FX_FOCO); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fxFocoSolta(); savePair(); }, 250); }, { passive: false });
 $('fxTempo').oninput = () => { cancelAnimationFrame(Fx.raf); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
 document.querySelectorAll('#fxModo button').forEach(b => b.onclick = () => fxMuda(b.dataset.m, Fx.luz)); document.querySelectorAll('#fxLuz button').forEach(b => b.onclick = () => fxMuda(Fx.modo, b.dataset.l));
 $('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = $('fxDatas').checked ? Fx.dias : []; fxMostra(Fx.t); };
@@ -3456,7 +3462,7 @@ $('fxFoto').onclick = async () => {   // salva o instante que está na tela
 // a espera com os anéis é só enfeite: se falhar, o vídeo segue
 function fxEspera(texto) { try { return window.PrismaEspera?.nova(texto) || null; } catch (e) { console.warn('espera', e); return null; } }
 async function fxGravar() {
-  cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = !Fx.lote; const f = Fx.f; f.ult = null; await keepAwake(true);
+  cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); $('fxFechar').disabled = !Fx.lote; const f = Fx.f; f.trava = null; f.ult = null; await keepAwake(true);
   const esp = Fx.espera || fxEspera('Montando o vídeo'); if (Fx.lote) esp?.texto($('fxNomeTela').textContent); esp?.zera();
   try { return await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (Fx.parar && Fx.lote) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; fxProgresso(t, f.dura); esp?.valor(t / f.dura); }, aviso: fxAviso }); }
   finally { if (!Fx.espera) esp?.fecha(); Fx.gravando = false; recordingAnim = false; $('fxFechar').disabled = false; if (!Fx.lote && !working && !queue.length && !importing) keepAwake(false); fxBotoes(); }
