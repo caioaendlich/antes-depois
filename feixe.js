@@ -431,7 +431,7 @@ class Filme{
       g.foto(k,r,normais(r,G.D));g.textura('z'+k,g.g.R16F,r.gw,r.gh,g.g.RED,g.g.FLOAT,r.z.map(v=>v*zs*fat));q.nuca=c.nuca||(r.cortado?120:0)}
     if(c.janelas){if(this.vista==='frente')c.janelas.pele=[280,425,266];if(this.esp)c.janelas.pele=c.janelas.pele.map(i=>({280:50,352:123,425:205,266:36})[i]);c.janelas.caixas.forEach((j,i)=>this.janela(j,i))}
     this.sombra();this.NU=1600;this.P=new Float32Array(this.NU*NV*3);this.T=new Float32Array(this.P.length);this.fim=2.5+c.mais;this.dv=null;
-    this.t0=this.toque();this.dura=c.dura||(c.perto&&!c.foto?6.4:5.2);this.parado={}}
+    this.t0=this.toque();if(c.morph)for(let i=0;i<4;i++)this.campo(.2+.2*i,true);this.dura=c.dura||(c.perto&&!c.foto?6.4:5.2);this.parado={}}
   janela(j,i){   // pedaço de pele tirado da foto original, no mesmo nível do rosto; se a montagem tem lupa escolhida, vale o ponto dela
     const r=this.R[j.k],L=this.fotos[j.k].lupa,P=this.c.janelas.pele.map(i=>r.lm[i]);let s=this.c.janelas.esc/r.l,g=this.K[j.k].g,px=P.reduce((q,v)=>q+v[0],0)/3,py=P.reduce((q,v)=>q+v[1],0)/3;
     if(L){s=L.s/r.w;g+=(this.esp?-1:1)*L.giro;px=(this.esp?1-L.x:L.x)*r.w;py=L.y*r.h}

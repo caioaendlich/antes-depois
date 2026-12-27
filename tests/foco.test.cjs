@@ -61,3 +61,4 @@ test('Ao vivo a mudança usa a tabela e dá o mesmo desenho da conta exata',()=>
   const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},gl:{g:{},textura(){}}});
   for(const u of [.2,.7]){f.campo(u,false);const e=f.dv.o.slice();f.campo(u,true);assert.ok(e.some(v=>Math.abs(v)>1));e.forEach((v,i)=>assert.ok(Math.abs(v-f.dv.o[i])<.01))}
 });
+test('A conta da mudança já abre aquecida, para o primeiro quadro não engasgar',()=>{assert.match(motor,/if\(c\.morph\)for\(let i=0;i<4;i\+\+\)this\.campo\(/)});
