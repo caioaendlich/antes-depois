@@ -11,3 +11,4 @@ test('O anel vira para o lado do rosto e fica logo abaixo do nome',()=>{
  assert.deepEqual([monta({layout:'morph'},[-.5,-.5],false).v,monta({layout:'morph'},[-.5,-.5],false).esp],['45',false]);assert.equal(monta({layout:'morph'},[.5,.5],false).esp,true);
  assert.equal(monta({layout:'morph'},[.9,.9],false,'Perfil direito').v,'perfil')});
 test('Montagem nova nasce no anel; as antigas e a preferência ficam como estão',()=>{assert.match(html,/pr\.bg \? \{ bg: pr\.bg \} : edit\?\.opts \? \{\} : \{ bg: \{ style: 'anel' \} \}/);assert.match(html,/BG_DEF = \{ style: 'gradiente'/)});
+test('Clássica no Anel usa o recorte sem roupa; nos outros fundos mantém o corpo',()=>assert.match(html,/brushing \? img : noAnel\(\) \? bustSource\(it, side\) : cutSuave\(it\)/));

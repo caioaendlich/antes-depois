@@ -46,3 +46,6 @@ test('Um pulso só, com rastro, e a Transversal sem anel nem pulso',()=>{
  const cod=fs.readFileSync(require.resolve('../feixe.js'),'utf8');assert.match(cod,/pu:JN\?\(tv-TE\.pulso\)\/\.8:0/);assert.match(cod,/for\(int s=0;s<7;s\+\+\)/);
  for(const n of Object.keys(F.CENAS))assert.equal(!!F.CENAS[n].foto,!/^[AB]-/.test(n),n);
 });
+
+test('Detalhe: faixas quase coladas, dentro da área livre, com o Antes em cima (Caio 27/12/2026 12:15)',()=>{const [a,d]=F.CENAS.detalhe.janelas.caixas;assert.equal(a.h,d.h);assert.ok(d.y-(a.y+a.h)<=12&&d.y>a.y+a.h);assert.ok(d.y+d.h+40<F.CENAS.detalhe.seloY-24);
+ const cod=fs.readFileSync(require.resolve('../feixe.js'),'utf8');assert.match(cod,/larga&&j\.k==='A'\?j\.y-22/)});
