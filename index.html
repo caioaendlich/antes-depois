@@ -921,7 +921,14 @@ function olhoDoPar(L) {
   return n ? (soma >= 0 ? 0 : 1) : undefined;
 }
 let lupaDoFilme = false;   // a animação e o fundo Anel usam a faixa só de bochecha; fotos com os outros fundos ficam como sempre foram
-function lupaSpot(it, aspect, ei, livre) {
+// De frente, a janela é só bochecha: entre o nariz e o contorno do rosto em toda a altura dela, sem boca, orelha nem fundo (Caio, 03/12/2026 e 27/12/2026). frac: a mesma medida de pele nas duas fotos
+function bochechaDeFrente(O, nose, eye, d, dir, aspect, cw, frac) {
+  const fora = (y, dir) => { let v = dir > 0 ? -Infinity : Infinity; for (let i = 1; i < O.length; i++) { const a = O[i - 1], b = O[i]; if (a.y === b.y || (a.y - y) * (b.y - y) > 0) continue; const x = a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y); if ((x - nose.x) * dir > 0) v = dir > 0 ? Math.max(v, x) : Math.min(v, x); } return v; };
+  const topo = eye.y + d * .2, de = nose.x + dir * d * (aspect > 2.5 ? .3 : .34), teto = frac ? Math.min(cw, frac * d) : cw; let w = teto, ate = 0;
+  for (let k = 0; k < 6; k++) { const lado = s => [0, .5, 1].map(q => fora(topo + q * w / aspect, s)).filter(Number.isFinite); let L = lado(dir); if (!L.length) L = lado(-dir).map(x => 2 * nose.x - x); if (!L.length) return null; ate = dir > 0 ? Math.min(...L) : Math.max(...L); ate -= dir * Math.abs(ate - nose.x) * .07; w = Math.min(teto, Math.max(cw * .42, (ate - de) * dir)); }
+  const sobra = Math.max(0, (ate - de) * dir - w) / 2; return { x: ate - dir * (sobra + w / 2), y: topo + w / aspect / 2, w, frac: w / d };
+}
+function lupaSpot(it, aspect, ei, livre, frac) {
   const p = it.pyr && it.pyr.pts;
   if (!p || p.length < 4) return { x: it.w * .5, y: it.h * .45, w: Math.min(it.w, it.h * .22) };
   const P = q => ({ x: q.x * it.w, y: q.y * it.h }), e0 = P(p[0]), e1 = P(p[1]), nose = P(p[2]), lip = P(p[3]);
@@ -933,6 +940,7 @@ function lupaSpot(it, aspect, ei, livre) {
   // Caio 03/12/2026 (Helena): com cabelo perto da têmpora a lupa caía no cabelo; ela fica dentro do contorno do rosto
   const ov = it.pyr.oval; if (ov && ov.length > 4) { let lo = Infinity, hi = -Infinity; const O = ov.map(P);
     for (let i = 1; i < O.length; i++) { const a2 = O[i - 1], b2 = O[i]; if (a2.y === b2.y || (a2.y - y) * (b2.y - y) > 0) continue; const xx = a2.x + (y - a2.y) * (b2.x - a2.x) / (b2.y - a2.y); lo = Math.min(lo, xx); hi = Math.max(hi, xx); }
+    const r0 = Math.abs(e0.x - nose.x), r1 = Math.abs(e1.x - nose.x); if (livre && Math.min(r0, r1) > Math.max(r0, r1) * .55) { const q = bochechaDeFrente(O, nose, eye, d, dir, aspect, cw, frac); if (q) return q; }
     if (livre && aspect > 2.5 && lo < hi) {   // faixa larga do Detalhe: de frente, só a bochecha, sem a ponta do nariz nem o cabelo (27/12/2026)
       const m = (hi - lo) * .05, de = nose.x + dir * d * .3, ate = dir > 0 ? hi - m : lo + m, cabe = (ate - de) * dir; if (cabe > 0 && cabe < cw) { cw = Math.max(cw * .62, cabe); return { x: (de + ate) / 2, y: eye.y + d * .2 + cw / aspect / 2, w: cw }; } }
     if (lo < hi) { const m = (hi - lo) * .05;   // só a borda de fora (lado da orelha) é puxada para dentro do rosto, e pouco
@@ -1483,7 +1491,7 @@ function drawDisplay(g) {
     });
     passagem(g,galleryTime,order.map(layerOf),bothTurned ? Math.sign(tA) : 0,poses,true);
   }
-  const lupaEye = olhoDoPar(L);
+  const lupaEye = olhoDoPar(L); let lupaFrac = 0;
   for (let i = 0; i < 2; i++) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
     if (opts.labels && labIn > 0 && (gallery || !anel)) { g.save();   /* no Anel, Antes e Depois ficam só embaixo de cada lupa, como na animação */ g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : hasProto ? IG.rotuloProto : IG.rotulo) + 18 * (1 - labIn), 26, gallery ? (lumOf(bgAt((i ? 1210 : 490) / H)) < .5 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)') : undefined); g.restore(); }
@@ -1491,7 +1499,9 @@ function drawDisplay(g) {
     const x = spectral ? 32 + i * 535 : 55, y = disco || spectral && anel ? discBase(opts).boxY : spectral ? 1360 : 935 + i * 360, w = spectral ? 481 : 970, h = disco || spectral && anel ? 390 : spectral ? 340 : 352;   // Detalhe: faixas quase coladas, Antes em cima e Depois embaixo (Caio, 27/12/2026 12:15)
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
     // um pouco de cada, com zoom para ver a pele e sem mostrar o olho. Fica do lado do rosto que aparece mais.
-    const off = opts.lupa?.[o.side], z = lupaSpot(item, w / h, lupaEye, !off && (anel || lupaDoFilme));   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
+    const off = opts.lupa?.[o.side], solta = !off && (anel || lupaDoFilme);
+    if (solta && !lupaFrac) { const f = L.slice(0, 2).map(q => lupaSpot(q.item, w / h, lupaEye, true).frac); lupaFrac = f.every(Boolean) ? Math.min(...f) : -1; }
+    const z = lupaSpot(item, w / h, lupaEye, solta, solta && lupaFrac > 0 ? lupaFrac : 0);   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
     if (off) { z.x = Math.max(z.w / 2, Math.min(item.w - z.w / 2, z.x + off.x * item.w)); z.y = Math.max(0, Math.min(item.h, z.y + off.y * item.h)); }
     const center = [z.x / item.w, z.y / item.h], focus = o.m.transformPoint({ x: z.x, y: z.y });
     // Caio 06/12/2026 04:29: zoom de cada lupa (igual nas duas por padrão) e a imagem gira junto com a cabeça, mais o giro feito na lupa

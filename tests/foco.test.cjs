@@ -74,3 +74,10 @@ test('Os outros modos usam a mesma aceleração, e a Transversal fica como era',
   const fim=(c,p)=>{for(let i=0;i<20000;i++)if(c(i/4000,...p)>=.98)return i/4000},C=X.CENAS;for(const m of ['espectral','detalhe'])assert.ok(Math.abs(fim(X.bate,C[m].tempo.sobe)-C[m].tempo.pulso)<.08,'os rostos chegam e o pulso sai');
   assert.deepEqual(C.classica.tempo.anel,C.classica.tempo.perto);
 });
+test('De frente, a janela de pele fica entre o nariz e o contorno do rosto, com a mesma medida nas duas fotos',()=>{
+  const i=html.indexOf('function bochechaDeFrente('),j=html.indexOf('// Caio 25/12/2026 01:13',i),spot=new Function(html.slice(i,j)+';return lupaSpot')();
+  const it=(raio,dx=0,torto=0)=>({w:1000,h:1400,pyr:{pts:[{x:.4+dx,y:.4},{x:.6+dx,y:.4},{x:.5+dx,y:.5},{x:.5+dx,y:.6}],oval:[...Array(21)].map((_,k)=>{const a=Math.PI*(k/20)*(1-torto);return {x:.5+dx+raio*Math.cos(a),y:.36+.36*Math.sin(a)}})}});
+  for(const asp of [1.18,3.2])for(const raio of [.2,.24,.3])for(const ei of [0,1])for(const torto of [0,.12]){const z=spot(it(raio,0,torto),asp,ei,true),dir=ei?1:-1,dentro=z.x-dir*z.w/2,fora=z.x+dir*z.w/2;
+    assert.ok(z.frac>0);assert.ok((dentro-500)*dir>40,'longe do meio do nariz');for(const y of [z.y-z.w/asp/2,z.y+z.w/asp/2]){const s=(y/1400-.36)/.36,lim=500+dir*1000*raio*Math.sqrt(1-Math.min(1,s*s));assert.ok((lim-fora)*dir>0||torto,'dentro do contorno')}}
+  const a=spot(it(.2),1.18,1,true),b=spot(it(.3),1.18,1,true,a.frac);assert.ok(Math.abs(a.w-b.w)<1);
+});
