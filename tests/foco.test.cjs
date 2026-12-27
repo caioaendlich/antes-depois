@@ -35,3 +35,6 @@ test('No vídeo a luz abre antes de o rosto mudar, e o anel vem por último',()=
   for(const [k,T] of Object.entries(X.FOCO_TEMPO)){assert.ok(T.abre[0]>=1.2&&T.abre[1]<T.muda[0],k);if(T.vai)assert.ok(T.vai[1]<T.muda[0]&&T.volta[0]>T.muda[1],k);assert.ok(T.anel[0]>T.muda[1]&&Math.max(T.nome[1],T.anel[1],T.arroba[1])<=5.2,k)}
   assert.deepEqual(X.CENAS.foco.tempo,X.FOCO_TEMPO.junto);
 });
+test('A cena é redesenhada até o último movimento acabar',()=>{   // 27/12/2026: o anel do Foco parava em 4 s
+  assert.match(motor,/Math\.min\(tv,c\.acaba\|\|\(c\.acaba=Math\.max\(4,/);assert.ok(Math.max(...Object.values(X.CENAS.foco.tempo).flat())>4);
+});
