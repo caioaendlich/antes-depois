@@ -6,10 +6,9 @@ test('Cada data tem a sua mudança, com tempo parado para olhar, e o arco fecha 
     for(let i=0;i<n-1;i++){assert.deepEqual(f.passo(M[i][1]+.4),[i,1]);assert.equal(f.passo(M[i][0]+.001)[0],i)}
     const [a,b]=M[n-2];assert.ok(T.anel[0]>a&&T.anel[0]<b,'o arco começa a fechar durante a última mudança');assert.ok(n<3||T.anel[0]>M[n-3][1]);assert.ok(f.c.dura>=T.anel[1]+1.4)}
 });
-test('Há uma estrela para cada foto antes do Depois, com a distância do tempo que passou',()=>{
-  const xs=f=>f.marcas().map(a=>f.noAnel(f.esp?-a:a)[0]).map(x=>f.esp?1080-x:x),dif=v=>v.slice(1).map((q,i)=>q-v[i]);
-  for(const esp of [false,true]){const d=dif(xs(filme(4,['2025-01-01','2025-01-31','2025-04-01','2025-05-01'],esp)));assert.equal(d.length,2);assert.ok(Math.abs(d[1]/d[0]-2)<.01);const e=dif(xs(filme(5,[],esp)));assert.ok(Math.abs(e[0]-e[1])<.5&&Math.abs(e[1]-e[2])<.5)}
-  assert.equal(filme(2).marcas().length,1);const j=dif(xs(filme(5,['2025-01-01','2025-01-02','2025-01-03','2026-01-01','2026-02-01'])));for(const q of j)assert.ok(q>30,'datas coladas não se sobrepõem');
+test('Há uma estrela para cada foto antes do Depois, com a mesma distância entre elas e centralizadas, seja qual for a data',()=>{
+  for(const esp of [false,true])for(const cena of ['evolucao','orbita'])for(const n of [2,3,4,5,8]){const f=filme(n,['2025-01-01','2025-01-05','2025-06-01','2026-01-01','2026-01-02','2026-05-01','2026-08-01','2026-09-01'].slice(0,n),esp);f.c.evo={...X.CENAS[cena].evo};f.mk=null;
+    const x=f.marcas().map(a=>(f.c.evo.orbita?f.noAro(a):f.noAnel(esp?-a:a))[0]).map(v=>esp?1080-v:v);assert.equal(x.length,n-1);x.forEach((v,i)=>assert.ok(Math.abs(v+x[x.length-1-i]-1080)<.5,'centralizadas'));for(let i=2;i<x.length;i++)assert.ok(Math.abs((x[i]-x[i-1])-(x[1]-x[0]))<.5,'mesma distância')}
 });
 test('Arco se fechando: a luz para em cada estrela e a ponta dela dá a volta até encontrar o começo',()=>{
   for(const esp of [false,true]){const f=filme(4,[],esp),p=f.marcas(),M=f.c.tempo.mudas;for(let i=0;i<2;i++){const l=f.luzEvo(M[i][1]+.3);assert.ok(Math.abs(l[1]-p[i+1])<1e-6);assert.equal(l[2],1)}

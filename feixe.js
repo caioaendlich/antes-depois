@@ -27,7 +27,7 @@ const CENAS={
   // Foco (Caio, 27/12/2026 15:59 e 17:09): revela, aproxima focando, para, muda, fica parado no Depois, afasta revelando. O anel acende quando a cabeça já passou por ele, senão o recorte do cabelo aparece contra o branco. Luz e câmera são um gesto só: vão juntas até a área e voltam juntas, com o anel
   'foco':{...base,so:'A',mais:-.3,olho:{A:[540,880],D:[540,880]},esc:440,seloY:1652,rotY:1590,morph:{},foco:1,dura:6.1,tempo:{antes:[.65,1],fecha:[1.064,1.855],muda:[2.195,2.765],vai:[2.42,2.66],depois:[2.62,2.90],abre:[3.441,4.541],anel:[3.921,5.161],disco:[3.661,4.561],nome:[4.661,5.161],arroba:[4.761,5.211]}},
   // Evolução (Caio, 27/12/2026 18:37): um rosto só passa pelas datas. A cada data o ponto de luz anda no anel e para; no fim o anel fecha. Os tempos saem de quantas fotos há
-  'evolucao':{...base,so:'A',mais:-.3,olho:{A:[540,880],D:[540,880]},esc:440,seloY:1652,rotY:1590,morph:{},evo:{primeira:1.95,passo:1.55,onde:[360,240]},tempo:{antes:[.65,1]}},
+  'evolucao':{...base,so:'A',mais:-.3,olho:{A:[540,880],D:[540,880]},esc:440,seloY:1652,rotY:1590,morph:{},evo:{primeira:1.95,passo:1.55,onde:290},tempo:{antes:[.65,1]}},
   // o rosto muda sozinho na tela, e só depois o anel fecha
   'morph':{...base,so:'A',mais:-.3,olho:{A:[540,880],D:[540,880]},esc:440,seloY:1652,rotY:1590,morph:{},tempo:{muda:[1.587,2.300],vai:[1.88,2.14],anel:[1.986,3.844],disco:[2.053,3.268],antes:[.65,1],depois:[2.12,2.42],nome:[2.68,3.23],arroba:[2.93,3.33]}}}})(),
 };
@@ -234,7 +234,7 @@ function metades(c,A,D,frente,vista){
   for(let E=P.esc;E>=300;E-=8){const y0=860,fa=lados(A.p([540,y0],E),y0+.92*E),fd=lados(D.p([540,y0],E),y0+.92*E);if(Math.max(fa[1]-fa[0],fd[1]-fd[0])>540-2*bo&&E>308)continue;
     const xa=Math.round(270+540-(fa[0]+fa[1])/2),xd=Math.round(810+540-(fd[0]+fd[1])/2),a=meio(A.a([xa,y0],E),true),d=meio(D.a([xd,y0],E),false),g=ajustaAnel(c,a,d,vista),y=Math.round(y0+c.anel.folga-g);if(y+E>1450&&E>308)continue;
     const pe=Math.max(lados(a)[3],lados(d)[3])+y-y0,sobra=CLR((1550-pe)*.5,0,110);P.esc=E;P.olho={A:[xa,Math.round(y+sobra)],D:[xd,Math.round(y+sobra)]};P.faixa=frente?{A:[534,544],D:[536,546]}:{A:[508,550],D:[526,562]};const r=Math.min(1592,pe+sobra+52);c.rot=[[270,r],[810,r]];return}}
-CENAS.orbita={...CENAS.evolucao,evo:{...CENAS.evolucao.evo,orbita:true,tomba:.09,pende:.20,onde:[290,270]},tempo:{...CENAS.evolucao.tempo}};
+CENAS.orbita={...CENAS.evolucao,evo:{...CENAS.evolucao.evo,orbita:true,tomba:.09,pende:.20,onde:290},tempo:{...CENAS.evolucao.tempo}};
 function enquadra(nome,A,D,frente=true,vista='frente',meio=null){
   const c={...BASE,...JSON.parse(JSON.stringify(CENAS[nome]))},P=c.perto;c.nome=nome;
   if(/^[AB]-/.test(nome)){const r=empilha(A,D,c.olho,c.esc+(nome[0]==='A'?6:0));if(r){const m=r.a.map((v,i)=>Math.max(v,r.d[i]));c.esc=r.E;c.olho={A:r.oa,D:r.od};c.rot=[rotulo(m,[858,880,834,810,60],r.oa[1]+.45*r.E,faixa(260,1500,20))||c.rot[0],rotulo(m,[76,60,40,24,860],r.od[1]+.45*r.E,faixa(300,1560,20))||c.rot[1]]}
@@ -452,9 +452,9 @@ class Filme{
   noAro(f,pende=0,pv=this.c.pv){const [PV,RD,HD,Y]=pv,ca=Math.cos(this.c.rol),sa=Math.sin(this.c.rol),ek=794.5/Math.hypot(RD/Math.sqrt(1-PV*PV)*sa,794.5*ca),R=1-.0598*.40,b=-R*Math.cos(f),x=(this.esp?-1:1)*R*Math.sin(f)*RD/(1-PV*b),y=Y+HD*b/(1-PV*b)-1098.5,X=ek*(ca*x-sa*y);return [540+X,1098.5+ek*(sa*x+ca*y)+pende*X]}
   // em que data está e quanto já mudou
   passo(tv){const M=this.c.tempo.mudas;let i=0;while(i<M.length-1&&tv>=M[i+1][0])i++;return [i,bate(tv,...M[i])]}
-  // onde fica cada estrela no arco de cima: uma para cada foto que vem antes do Depois, com a distância do tempo que passou
-  marcas(){const n=this.par.length-1;if(this.mk?.length===n)return this.mk;const [esq,dir]=this.c.evo.onde,D=Array.from({length:n},(_,i)=>Date.parse((this.dias||[])[i]||'')/864e5),ok=n>1&&D.every(Number.isFinite)&&D[n-1]>D[0],u=D.map((d,i)=>n<2?0:ok?(d-D[0])/(D[n-1]-D[0]):i/(n-1)),m=Math.min(.12,.6/Math.max(1,n-1)),e=this.esp?-1:1,O=this.c.evo.orbita;for(let i=1;i<n;i++)u[i]=Math.max(u[i],u[i-1]+m);
-    return this.mk=u.map(v=>{const X=540-esq+(esq+dir)*v/(u[n-1]||1);let lo=O?-1.4:-.45,hi=-lo;for(let i=0;i<40;i++){const q=(lo+hi)/2;540+e*((O?this.noAro(q):this.noAnel(e*q))[0]-540)<X?lo=q:hi=q}return lo})}
+  // onde fica cada estrela no arco de cima: uma para cada foto que vem antes do Depois, todas com a mesma distância e centralizadas (Caio, 27/12 19:37)
+  marcas(){const n=this.par.length-1;if(this.mk?.length===n)return this.mk;const passo=n>1?Math.min(290,this.c.evo.onde*2/(n-1)):0,e=this.esp?-1:1,O=this.c.evo.orbita;
+    return this.mk=Array.from({length:n},(_,i)=>{const X=540+(i-(n-1)/2)*passo;let lo=O?-1.4:-.45,hi=-lo;for(let i=0;i<40;i++){const q=(lo+hi)/2;540+e*((O?this.noAro(q):this.noAnel(e*q))[0]-540)<X?lo=q:hi=q}return lo})}
   // ponto da tela onde está o ângulo a do anel, no meio da faixa de luz. O mesmo desenho do shader, ao contrário
   noAnel(a){const [PV,RD,HD,Y]=this.c.pv,ca=Math.cos(this.c.rol),sa=Math.sin(this.c.rol),m=RD/Math.sqrt(1-PV*PV),ek=794.5/Math.hypot(m*sa,794.5*ca),t=a*Math.PI,ra=r=>{const x=540+r*Math.sin(t),y=1020-r*Math.cos(t),q=(y-Y)/HD,b=q/(1+PV*q),w=1/(1-PV*b);return Math.hypot((x-540)/(RD*w),b)};let lo=200,hi=1400;for(let i=0;i<40;i++){const r=(lo+hi)/2;ra(r)<1-.0598*.48?lo=r:hi=r}const x=lo*Math.sin(t),y=1020-lo*Math.cos(t)-1098.5;return [540+ek*(ca*x-sa*y),1098.5+ek*(sa*x+ca*y)]}
   luzEvo(tv){const c=this.c,T=c.tempo;if(!c.evo)return [0,0,0,0];const P=this.marcas(),[i,u]=this.passo(tv),e=golpe(tv,...T.entra),f=golpe(tv,...T.anel),de=-.42,agora=i<P.length-1?P[i]+(P[i+1]-P[i])*u:P[i],b=e<1?de+(P[0]-de)*e:agora;return [de,b+(1.76-b)*f,e*(1-su(f,.72,1)),this.esp?-1:1]}
