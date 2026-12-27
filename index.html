@@ -3422,7 +3422,7 @@ function abrirVideo(layout) {
 ['feixeTop', 'feixeBottom'].forEach(id => $(id).onclick = () => abrirVideo(opts.layout || 'classico'));
 $('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = () => { if (!Fx.moveu) fxToca(); Fx.moveu = false; };
 // Foco no vídeo: o mesmo gesto da foto. Mexer na luz leva ao instante em que ela está fechada e a câmera perto. A câmera espera o dedo sair para se ajeitar; um toque toca de novo
-const FX_FOCO = 2.8;
+const FX_FOCO = 2.2;
 const fxDedos = new Map(); let fxLuzDrag = null;
 const fxPonto = e => { const q = Fx.f.out.getBoundingClientRect(); return { x: (e.clientX - q.left) * W / q.width, y: (e.clientY - q.top) * H / q.height }; };
 const fxAreas = t => { const f = Fx.f, esp = f.esp, C = f.cena(t), b = PrismaFeixe.Foco.base(f.R.A.lm); return [{ luzes: f.luzes(0).map((l, i) => { const x = C.x + (l.x - C.x) * C.z + C.dx, y = C.y + (l.y - C.y) * C.z + C.dy; return { ...l, x: esp ? W - x : x, y, rx: l.rx * C.z, ry: l.ry * C.z, ang: esp ? -l.ang : l.ang, v: i ? -1 : 1 }; }), l: f.c.esc * C.z, giro: (esp ? -1 : 1) * (Math.atan2(b.ex[1], b.ex[0]) + f.K.A.g) }]; };
