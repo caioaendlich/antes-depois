@@ -39,7 +39,7 @@ test('Espectral: os rostos começam no centro, esperam a luz passar e pousam no 
 });
 test('O acontecimento de cada modo vem antes ou junto do anel, nunca disputando com ele',()=>{
  const T=n=>F.CENAS[n].tempo;for(const n of ['espectral','detalhe']){assert.equal(T(n).pulso,2);assert.ok(T(n).anel[0]<T(n).pulso)}
- assert.ok(T('morph').anel[0]>=T('morph').muda[1]-.2,'o anel do Morph espera o rosto mudar');assert.ok(T('classica').anel[0]>=T('classica').perto[1]-.3,'o anel da Clássica espera a câmera chegar');
+ assert.ok(T('morph').anel[0]>=T('morph').muda[1]-.2,'o anel do Morph espera o rosto mudar');assert.equal(T('classica').anel[0],T('classica').perto[0],'na Clássica a câmera e o anel saem juntos');assert.ok(Math.abs(T('classica').anel[1]-T('classica').perto[1])<=.2);assert.ok(Math.abs(T('morph').muda[1]-T('morph').muda[0]-.63)<.01,'mudança do Morph 30% mais curta que 0,9 s');
  for(const n of ['espectral','detalhe','classica','morph'])for(const [k,v] of Object.entries(T(n)))if(Array.isArray(v))assert.ok(v[1]>v[0]&&v[1]<=4,n+' '+k);
 });
 test('Um pulso só, com rastro, e a Transversal sem anel nem pulso',()=>{
