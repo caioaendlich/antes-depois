@@ -34,9 +34,9 @@ test('Luz pequena ganha halo mínimo, luz normal segue com metade do raio',()=>{
 test('O vídeo revela, aproxima focando, muda e afasta revelando',()=>{
   const c=X.CENAS.foco,T=c.tempo;assert.ok(T.fecha[0]>=1&&T.fecha[1]<=T.muda[0]);assert.ok(T.abre[0]>T.muda[1]&&T.anel[0]>=T.abre[0]);{const i=[...Array(500)].map((_,i)=>4+i/100).find(q=>X.golpe(q,...T.anel)>.08);assert.ok(Math.pow(1.85,1-X.golpe(i,...T.abre))<1.05,'o anel só acende com a câmera quase no lugar')}assert.ok(Math.max(...Object.values(T).flat())<=c.dura-.6);
   const f=Object.create(X.Filme.prototype);Object.assign(f,{c,foco:{x:0,y:0,r:.3},luzes:()=>[{x:700,y:1000}]});
-  const no=t=>f.cena(t);for(const t of [0,1,4.5,6]){assert.equal(no(t).foco,0);assert.equal(no(t).z,1);assert.equal(no(t).dx+0,0)}
+  const no=t=>f.cena(t);for(const t of [0,1,4.6,6.1]){assert.equal(no(t).foco,0);assert.equal(no(t).z,1);assert.equal(no(t).dx+0,0)}
   for(const t of [T.fecha[1],T.muda[1],T.abre[0]]){assert.equal(no(t).foco,1);assert.ok(Math.abs(no(t).z-1.45)<1e-9)}
-  f.trava={x:500,y:900,r:.2,k:0};assert.equal(no(2.2).x,500);f.trava.k=1;assert.equal(no(2.2).x,700);
+  f.trava={x:500,y:900,r:.2,k:0};assert.equal(no(2).x,500);f.trava.k=1;assert.equal(no(2).x,700);
   assert.ok(F.perto(.1)>F.perto(.3)&&F.perto(.3)>F.perto(.9));
 });
 test('A cena é redesenhada até o último movimento acabar',()=>{   // 27/12/2026: o anel do Foco parava em 4 s
@@ -54,7 +54,7 @@ test('Zoom com arranque e freada fortes, e parada total de perto',()=>{   // Cai
   const a=f.cena(T.fecha[1]);for(let t=T.fecha[1];t<=T.abre[0];t+=.02){const b=f.cena(t);assert.equal(b.z,a.z);assert.equal(b.dx,a.dx);assert.equal(b.dy,a.dy)}
 });
 test('A imagem parada no Depois, com foco, dura 30% mais que no 144',()=>{
-  const T=X.CENAS.foco.tempo;let m=0,s=0;for(let i=0;i<1800;i++){const t=i/240;if(!m&&X.golpe(t,...T.muda)>=.98)m=t;if(!s&&X.golpe(t,...T.abre)>=.02)s=t}const k=(s-m)/.704;assert.ok(k>=1.28&&k<=1.36,(s-m)+' s, '+k);
+  const T=X.CENAS.foco.tempo;let m=0,s=0;for(let i=0;i<1800;i++){const t=i/240;if(!m&&X.bate(t,...T.muda)>=.98)m=t;if(!s&&X.golpe(t,...T.abre)>=.02)s=t}const k=(s-m)/.704;assert.ok(k>=1.28&&k<=1.36,(s-m)+' s, '+k);
 });
 test('Ao vivo a mudança usa a tabela e dá o mesmo desenho da conta exata',()=>{
   const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},gl:{g:{},textura(){}}});
@@ -64,4 +64,8 @@ test('A mudança ao vivo sai de instantes prontos e fica a menos de meio pixel d
   const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},sobeCampo(){}});f.passos();
   for(const u of [.03,.22,.5,.78,.97]){const e=f.campo(u).slice(),m=f.mistura(u);e.forEach((v,i)=>assert.ok(Math.abs(v-m[i])<.5,u+' '+(v-m[i])))}
   assert.match(motor,/if\(c\.morph\)this\.passos\(\)/);assert.match(motor,/leve\?this\.mistura\(u\):this\.campo\(u\)/);
+});
+test('A mudança do rosto usa a curva do zoom e dura 20% mais que no 149',()=>{   // Caio, 27/12/2026 17:49
+  const T=X.CENAS.foco.tempo,at=v=>{for(let i=0;i<20000;i++)if(X.bate(i/4000,...T.muda)>=v)return i/4000};assert.ok(Math.abs((at(.98)-at(.02))/.3065-1.2)<.02,String(at(.98)-at(.02)));assert.ok(T.muda[0]>T.fecha[1]);
+  const fx=+html.match(/const FX_FOCO = ([\d.]+);/)[1];assert.ok(fx>T.fecha[1]&&fx<T.muda[0]);
 });
