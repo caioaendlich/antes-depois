@@ -25,7 +25,7 @@ const CENAS={
   // a câmera chega perto enquanto o anel acende e fecha em volta, num movimento só (Caio, 27/12/2026 11:46)
   'classica':{...base,olho:{A:[288,860],D:[792,860]},esc:326,teto:300,seloY:1652,perto:{esc:600,lado:true},mais:-.1,tempo:{perto:[1.10,2.60],anel:[1.10,2.70],disco:[1.10,2.20],nome:[2.20,2.75],rot:[2.45,2.85],arroba:[2.55,2.95]}},
   // Foco (Caio, 27/12/2026 15:59 e 17:09): revela, aproxima focando, para, muda, fica parado no Depois, afasta revelando. O anel acende quando a cabeça já passou por ele, senão o recorte do cabelo aparece contra o branco. Luz e câmera são um gesto só: vão juntas até a área e voltam juntas, com o anel
-  'foco':{...base,so:'A',mais:-.3,olho:{A:[540,880],D:[540,880]},esc:440,seloY:1652,rotY:1590,morph:{},foco:1,dura:6,tempo:{antes:[.65,1],fecha:[1.10,2.10],muda:[2.25,2.85],vai:[2.35,2.60],depois:[2.55,2.85],abre:[3.38,4.48],anel:[3.86,5.10],disco:[3.60,4.50],nome:[4.60,5.10],arroba:[4.70,5.15]}},
+  'foco':{...base,so:'A',mais:-.3,olho:{A:[540,880],D:[540,880]},esc:440,seloY:1652,rotY:1590,morph:{},foco:1,dura:6,tempo:{antes:[.65,1],fecha:[1.064,1.855],muda:[2.25,2.85],vai:[2.35,2.60],depois:[2.55,2.85],abre:[3.38,4.48],anel:[3.86,5.10],disco:[3.60,4.50],nome:[4.60,5.10],arroba:[4.70,5.15]}},
   // o rosto muda sozinho na tela, e só depois o anel fecha
   'morph':{...base,so:'A',mais:-.3,olho:{A:[540,880],D:[540,880]},esc:440,seloY:1652,rotY:1590,morph:{},tempo:{muda:[1.72,2.35],anel:[2.18,3.48],disco:[2.18,3.03],antes:[.65,1],depois:[2.10,2.42],nome:[2.68,3.23],arroba:[2.93,3.33]}}}})(),
 };
@@ -405,6 +405,8 @@ const LATERAL={classica:1,espectral:1,detalhe:1},MESES=['JAN','FEV','MAR','ABR',
 const dataDe=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||'');return m?`${m[3]} ${MESES[m[2]-1]} ${m[1]}`:''};
 // golpe: arranque e freada fortes, quase tudo acontece no meio, e o fim é parada de verdade (Caio, 27/12/2026 17:09). O pico passa de 3 vezes a velocidade média; na quin é 1,9
 const golpe=(t,a,b)=>{const x=Math.pow(CLR((t-a)/(b-a),0,1),.85),p=Math.pow(x,3.6),q=Math.pow(1-x,3.6);return p/(p+q)};
+// bate: sai devagar, ganha velocidade até perto do fim e freia curto, sem bater (Caio, 27/12/2026 17:37 e 17:42)
+const bate=(t,a,b)=>1-Math.pow(1-Math.pow(CLR((t-a)/(b-a),0,1),4),2.3);
 const quin=(t,a,b)=>{t=CLR((t-a)/(b-a),0,1);return t*t*t*(10+t*(-15+6*t))};
 class Filme{
   /* fotos: {A, D} como em cabeca(). modo: transversal | classica | espectral | detalhe | morph | foco. foco: {x, y, r, dois}. luz: lado | cima. datas: ['AAAA-MM-DD', ...] */
@@ -439,7 +441,7 @@ class Filme{
     const G=this.gl.g;this.gl.textura('j'+i,G.SRGB8_ALPHA8,j.w,j.h,G.RGBA,G.UNSIGNED_BYTE,x.getImageData(0,0,j.w,j.h).data,!!this.c.foto);solta(cv)}
   // o acelerar e o frear acontecem dentro do zoom. Chegou no foco, a imagem para (Caio, 27/12/2026 17:09)
   // foco vai de 0 (rosto todo aceso, câmera longe) a 1 (só a área, câmera perto) e volta. trava: enquanto o dedo mexe na luz, a câmera espera
-  cena(tv){const T=this.c.tempo,L=this.luzes(0),v=this.trava,k=v?v.k:1,mix=(a,b)=>v?a+(b-a)*k:b,r=(this.foco||this.focoP).r,f=golpe(tv,...T.fecha)*(1-golpe(tv,...T.abre)),x=mix(v?.x,L.reduce((s,l)=>s+l.x,0)/L.length),y=mix(v?.y,L.reduce((s,l)=>s+l.y,0)/L.length),rc=mix(v?.r,r);
+  cena(tv){const T=this.c.tempo,L=this.luzes(0),v=this.trava,k=v?v.k:1,mix=(a,b)=>v?a+(b-a)*k:b,r=(this.foco||this.focoP).r,f=bate(tv,...T.fecha)*(1-golpe(tv,...T.abre)),x=mix(v?.x,L.reduce((s,l)=>s+l.x,0)/L.length),y=mix(v?.y,L.reduce((s,l)=>s+l.y,0)/L.length),rc=mix(v?.r,r);
     return {foco:f,z:Math.pow(Foco.perto(rc),f),x,y,r:rc,dx:(540-x)*.7*f,dy:(930-y)*.6*f}}
   mudaFoco(foco){this.foco=foco?Foco.prende(foco):null;this.ult=null}
   /* onde a luz está na tela (sem espelho) no instante u da mudança: uma mancha, ou duas de frente */
@@ -505,6 +507,6 @@ class Filme{
   fecha(){this.gl?.fecha();this.gl=null;solta(this.out);this.R=null;this.sil=null;this.P=this.T=null}
 }
 function gauss1(a,w,h,sg){let r=(Math.sqrt(4*sg*sg+1)-1)/2;let o=a;for(const q of [Math.floor(r),Math.round(r),Math.ceil(r)]){if(q<1)continue;const t=new Float32Array(w*h);for(let y=0;y<h;y++){let s=0;const k=y*w,n=2*q+1;for(let x=-q;x<w;x++){if(x+q<w)s+=o[k+x+q];if(x-q-1>=0)s-=o[k+x-q-1];if(x>=0)t[k+x]=s/n}}o=t}return o}
-const api={Filme,W,H,BASE,CENAS,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe};
+const api={Filme,W,H,BASE,CENAS,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe,bate};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrismaFeixe=api;
 })(typeof self!=='undefined'?self:globalThis);

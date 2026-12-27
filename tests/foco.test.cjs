@@ -34,7 +34,7 @@ test('Luz pequena ganha halo mínimo, luz normal segue com metade do raio',()=>{
 test('O vídeo revela, aproxima focando, muda e afasta revelando',()=>{
   const c=X.CENAS.foco,T=c.tempo;assert.ok(T.fecha[0]>=1&&T.fecha[1]<=T.muda[0]);assert.ok(T.abre[0]>T.muda[1]&&T.anel[0]>=T.abre[0]);{const i=[...Array(500)].map((_,i)=>4+i/100).find(q=>X.golpe(q,...T.anel)>.08);assert.ok(Math.pow(1.85,1-X.golpe(i,...T.abre))<1.05,'o anel só acende com a câmera quase no lugar')}assert.ok(Math.max(...Object.values(T).flat())<=c.dura-.6);
   const f=Object.create(X.Filme.prototype);Object.assign(f,{c,foco:{x:0,y:0,r:.3},luzes:()=>[{x:700,y:1000}]});
-  const no=t=>f.cena(t);for(const t of [0,1.05,4.5,6]){assert.equal(no(t).foco,0);assert.equal(no(t).z,1);assert.equal(no(t).dx+0,0)}
+  const no=t=>f.cena(t);for(const t of [0,1,4.5,6]){assert.equal(no(t).foco,0);assert.equal(no(t).z,1);assert.equal(no(t).dx+0,0)}
   for(const t of [T.fecha[1],T.muda[1],T.abre[0]]){assert.equal(no(t).foco,1);assert.ok(Math.abs(no(t).z-1.45)<1e-9)}
   f.trava={x:500,y:900,r:.2,k:0};assert.equal(no(2.2).x,500);f.trava.k=1;assert.equal(no(2.2).x,700);
   assert.ok(F.perto(.1)>F.perto(.3)&&F.perto(.3)>F.perto(.9));
@@ -49,7 +49,8 @@ test('A luz fecha e abre no mesmo passo da câmera',()=>{
 });
 test('Zoom com arranque e freada fortes, e parada total de perto',()=>{   // Caio, 27/12/2026 17:09
   const c=X.CENAS.foco,T=c.tempo,f=Object.create(X.Filme.prototype);Object.assign(f,{c,foco:{x:0,y:0,r:.3},luzes:()=>[{x:700,y:1000}]});
-  for(const [p,q] of [T.fecha,T.abre]){let m=0;for(let i=1;i<=500;i++)m=Math.max(m,X.golpe(i/500,0,1)-X.golpe((i-1)/500,0,1));assert.ok(m*500>3.2,'amplitude '+m*500);assert.ok(m*500/(q-p)>2.21*1.35,'mais rápido que no 144')}
+  {let m=0,em=0;for(let i=1;i<=500;i++){const d=X.bate(i/500,0,1)-X.bate((i-1)/500,0,1);if(d>m){m=d;em=i/500}}assert.ok(em>.74&&em<.85,'pico perto do fim '+em);const D=T.fecha[1]-T.fecha[0],at=v=>{for(let i=0;i<=5000;i++)if(X.bate(i/5000,0,1)>=v)return i/5000};assert.ok(Math.abs((at(.98)-at(.02))*D-.51)<.01,'mesmo tempo de zoom')}
+  for(const [p,q] of [T.abre]){let m=0;for(let i=1;i<=500;i++)m=Math.max(m,X.golpe(i/500,0,1)-X.golpe((i-1)/500,0,1));assert.ok(m*500>3.2,'amplitude '+m*500);assert.ok(m*500/(q-p)>2.21*1.35,'mais rápido que no 144')}
   const a=f.cena(T.fecha[1]);for(let t=T.fecha[1];t<=T.abre[0];t+=.02){const b=f.cena(t);assert.equal(b.z,a.z);assert.equal(b.dx,a.dx);assert.equal(b.dy,a.dy)}
 });
 test('A imagem parada no Depois, com foco, dura 30% mais que no 144',()=>{
