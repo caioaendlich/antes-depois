@@ -597,7 +597,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     </div>
 
     <div class="panel tight" id="lookPanel" hidden>
-      <div class="seg" id="bgSeg" role="group" aria-label="Fundo"><button data-bs="simples" aria-pressed="false">Simples</button><button data-bs="gradiente" aria-pressed="true">Degradê</button><button data-bs="onda" aria-pressed="false">Onda</button><button data-bs="foto" aria-pressed="false">Foto</button></div>
+      <div class="seg" id="bgSeg" role="group" aria-label="Fundo"><button data-bs="anel" aria-pressed="false">Anel</button><button data-bs="simples" aria-pressed="false">Simples</button><button data-bs="gradiente" aria-pressed="true">Degradê</button><button data-bs="onda" aria-pressed="false">Onda</button><button data-bs="foto" aria-pressed="false">Foto</button></div>
       <div class="swrow" id="bgSw"></div>
       <div class="seg" id="protoSeg" role="group" aria-label="Protocolo"><button data-p="" aria-pressed="true">Sem título</button><button data-p="lt" aria-pressed="false">Light Touch</button><button data-p="neon" aria-pressed="false">NEON</button><button data-p="bodyhd" aria-pressed="false">Body HD</button></div>
       <div class="duo pilha"><label class="sl" id="fadeRow">Fundo <input type="range" id="fade" min="55" max="92" value="80"><output id="fadeV">80%</output></label>
@@ -769,12 +769,43 @@ const mixRgb = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const lumOf = c => (c[0] * .299 + c[1] * .587 + c[2] * .114) / 255;
 function bgRand(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
 let bgCv = null, bgKey = '';
+// Anel (Caio 27/12/2026): o anel de luz das animações como fundo das fotos. As três imagens saem do próprio feixe.js; aqui o anel
+// vira para o lado do rosto e fica logo abaixo do nome, em qualquer modo, com ou sem título de protocolo, seguindo o controle Topo.
+const ANEL_Y = 304, ANEL_PE = 1893, anelImgs = {}, noAnel = () => bgOf().style === 'anel';
+function anelImg(v) {
+  if (typeof Image === 'undefined') return null; if (anelImgs[v]) return anelImgs[v].ok ? anelImgs[v] : null;
+  const im = anelImgs[v] = new Image(); im.onload = () => { im.ok = true; im.arco = arcoDe(im); bgKey = ''; if (typeof ctx !== 'undefined' && ctx && screen === 'edit') render(); }; im.onerror = () => { delete anelImgs[v]; }; im.src = 'hw/anel-' + v + '.jpg'; return null;
+}
+// altura do arco em cada coluna, lida na própria imagem: é o que mantém o cabelo perto do anel sem encostar
+function arcoDe(im) {
+  const w = 108, h = 192, c = mkCanvas(w, h), q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0, w, h); const d = q.getImageData(0, 0, w, h).data, o = [];
+  for (let x = 0; x < w; x++) { let m = 0, k = 30; for (let y = 24; y < 80; y++) { const i = (y * w + x) * 4, v = d[i] + d[i + 1] + d[i + 2]; if (v > m) { m = v; k = y; } } o.push(k * 10 + 5); } freeCanvas(c); return o;
+}
+function anelTeto(x0, x1) {   // o ponto mais baixo do arco entre duas colunas da montagem
+  const a = anelDaMontagem(), im = anelImg(a.v), e = (a.pe - a.y) / (ANEL_PE - ANEL_Y); if (!im?.arco) return a.y;
+  let v = 0; for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x += 10) v = Math.max(v, im.arco[Math.min(107, (a.esp ? W - 1 - x : x) / 10 | 0)]); return a.y + (v - ANEL_Y) * e;
+}
+const anelPronto = async () => { if (bgOf().style !== 'anel') return; const { v } = anelDaMontagem(); anelImg(v); const im = anelImgs[v]; if (im && !im.ok) await new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }); };
+function anelDaMontagem() {
+  const par = typeof items === 'undefined' ? [] : [items.A[sel.A], items.D[sel.D]].filter(Boolean), lado = par.reduce((s, it) => s + (faceTurn(it) || poseTurn(it) || 0), 0);
+  const v = !par.length || classicFrontal(par) ? 'frente' : /perfil/i.test([curComp?.angle, ...par.map(it => it.shot?.pose)].join(' ')) ? 'perfil' : '45';
+  const classico = !opts.layout || opts.layout === 'classico', nome = classico ? (H - W * 5 / 4) / 2 + 92 : IG.nome, y = opts.title || protoTitle() ? Math.max(40, nome + (+opts.headY || 0)) + (protoTitle() ? 112 : 37) : nome;
+  return { v, esp: v !== 'frente' && lado > 0, y: Math.round(Math.max(90, Math.min(760, y))), pe: classico ? ANEL_PE : 1960 };
+}
+// frase e @ sobem para a parte azul do anel, onde o branco se lê
+const peDoAnel = P => { if (!noAnel()) return P; const frase = !!(opts.proto && protoLine().trim()); return { ...P, lineY: 1706, handY: frase ? 1744 : 1714 }; };
+function pintaAnel(g, a) {
+  g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, W, H); const im = anelImg(a.v); if (!im) return;
+  const e = (a.pe - a.y) / (ANEL_PE - ANEL_Y), y0 = a.y - ANEL_Y * e; g.save(); if (a.esp) { g.translate(W, 0); g.scale(-1, 1); }
+  g.imageSmoothingQuality = 'high'; if (y0 > 0) { g.save(); g.translate(0, y0 + 1); g.scale(1, -1); g.drawImage(im, 0, 0, im.width, y0 + 1, 0, 0, W, y0 + 1); g.restore(); } g.drawImage(im, 0, y0, W, Math.max(H - y0, H * e)); g.restore();
+}
 function bgCanvas() {
-  const B = bgOf(), animOn = B.anim && (B.style === 'gradiente' || B.style === 'onda') && recordingAnim, tt = animOn ? Math.round(bgTime * 60) / 60 : 0;
-  const key = JSON.stringify([B, tt, B.img && bgImgs[B.img] ? 1 : 0]); if (bgCv && bgKey === key) return bgCv;
+  const B = bgOf(), animOn = B.anim && (B.style === 'gradiente' || B.style === 'onda') && recordingAnim, tt = animOn ? Math.round(bgTime * 60) / 60 : 0, anel = B.style === 'anel' ? anelDaMontagem() : null;
+  const key = JSON.stringify([B, tt, B.img && bgImgs[B.img] ? 1 : 0, anel]); if (bgCv && bgKey === key) return bgCv;
   if (!bgCv) { bgCv = document.createElement('canvas'); bgCv.width = W; bgCv.height = H; }
   const g = bgCv.getContext('2d'), c1 = hexRgb(B.c1), c2 = hexRgb(B.c2); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (B.style === 'simples') { g.fillStyle = rgbCss(c1); g.fillRect(0, 0, W, H); }
+  else if (B.style === 'anel') pintaAnel(g, anel);
   else if (B.style === 'foto') {
     const im = B.img && bgImgs[B.img]; g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, W, H);
     if (im) { const s = Math.max(W / im.img.width, H / im.img.height), w = im.img.width * s, h = im.img.height * s; g.imageSmoothingQuality = 'high'; g.drawImage(im.img, (W - w) / 2, (H - h) / 2, w, h); }
@@ -795,7 +826,7 @@ const bgMoves = () => { const B = bgOf(); return !!B.anim && (B.style === 'gradi
 function paintBg(g) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(bgCanvas(), 0, 0); g.restore(); }
 // cor do fundo numa altura (para texto legível e para a lupa)
 function bgAt(fy) { const B = bgOf(), c1 = hexRgb(B.c1), c2 = hexRgb(B.c2);
-  if (B.style === 'simples') return c1; if (B.style === 'foto') { const im = B.img && bgImgs[B.img]; const l = im ? im.lum : .1; return [l * 255, l * 255, l * 255]; }
+  if (B.style === 'simples') return c1; if (B.style === 'anel') return [10, 13, 28]; if (B.style === 'foto') { const im = B.img && bgImgs[B.img]; const l = im ? im.lum : .1; return [l * 255, l * 255, l * 255]; }
   if (B.style === 'onda') return mixRgb(c2, c1, .45);
   const f = fy < .42 ? fy / .42 * .46 : fy < .72 ? .46 + (fy - .42) / .3 * .36 : .82 + (fy - .72) / .28 * .18; return mixRgb(c1, c2, f); }
 function bgTone() {
@@ -820,8 +851,9 @@ function drawTexts(g, tone, P) {   // P: { nameY, titleY, lineY, handY }
   if (opts.title && opts.titleTxt.trim() && P.nameY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 33); spaced(g, opts.titleTxt.trim().toUpperCase(), W / 2, P.nameY, 10); }
   const pt = protoTitle(); if (pt && P.titleY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 50); spaced(g, pt, W / 2, P.titleY, 15);
   }
-  const ln = protoLine().trim(); if (ln && P.lineY != null) { g.fillStyle = tone.soft2; g.font = txtFont(300, 22); spaced(g, ln.toUpperCase(), W / 2, P.lineY, 6); }
-  if (opts.hand && opts.handTxt.trim() && P.handY != null) { g.fillStyle = tone.soft2; g.font = txtFont(400, 26); g.fillText(opts.handTxt.trim(), W / 2, P.handY); }
+  const claro = noAnel() ? 'rgba(255,255,255,.92)' : tone.soft2; if (noAnel()) { g.shadowColor = 'rgba(4,8,30,.55)'; g.shadowBlur = 12; }
+  const ln = protoLine().trim(); if (ln && P.lineY != null) { g.fillStyle = claro; g.font = txtFont(300, 22); spaced(g, ln.toUpperCase(), W / 2, P.lineY, 6); }
+  if (opts.hand && opts.handTxt.trim() && P.handY != null) { g.fillStyle = claro; g.font = txtFont(400, 26); g.fillText(opts.handTxt.trim(), W / 2, P.handY); }
   g.restore();
 }
 // imagens de fundo importadas: guardadas no aparelho e listadas para reaproveitar
@@ -883,18 +915,21 @@ function olhoDoPar(L) {
   }
   return n ? (soma >= 0 ? 0 : 1) : undefined;
 }
-function lupaSpot(it, aspect, ei) {
+let lupaDoFilme = false;   // a animação e o fundo Anel usam a faixa só de bochecha; fotos com os outros fundos ficam como sempre foram
+function lupaSpot(it, aspect, ei, livre) {
   const p = it.pyr && it.pyr.pts;
   if (!p || p.length < 4) return { x: it.w * .5, y: it.h * .45, w: Math.min(it.w, it.h * .22) };
   const P = q => ({ x: q.x * it.w, y: q.y * it.h }), e0 = P(p[0]), e1 = P(p[1]), nose = P(p[2]), lip = P(p[3]);
   const eyeY = (e0.y + e1.y) / 2, d = Math.max(it.h * .04, lip.y - eyeY);
   const eye = ei === 0 ? e0 : ei === 1 ? e1 : Math.abs(e0.x - nose.x) >= Math.abs(e1.x - nose.x) ? e0 : e1, dir = Math.sign(eye.x - nose.x) || 1;
-  const cw = Math.min(it.w * .6, d * 1.05), ch = cw / aspect;
+  let cw = Math.min(it.w * .6, d * 1.05); const ch = cw / aspect;
   // borda de cima da lupa logo abaixo do olho; desloca para fora, para pegar o canto (pés de galinha)
   let x = eye.x + dir * d * .15; const y = eye.y + d * .2 + ch / 2;
   // Caio 03/12/2026 (Helena): com cabelo perto da têmpora a lupa caía no cabelo; ela fica dentro do contorno do rosto
   const ov = it.pyr.oval; if (ov && ov.length > 4) { let lo = Infinity, hi = -Infinity; const O = ov.map(P);
     for (let i = 1; i < O.length; i++) { const a2 = O[i - 1], b2 = O[i]; if (a2.y === b2.y || (a2.y - y) * (b2.y - y) > 0) continue; const xx = a2.x + (y - a2.y) * (b2.x - a2.x) / (b2.y - a2.y); lo = Math.min(lo, xx); hi = Math.max(hi, xx); }
+    if (livre && aspect > 2.5 && lo < hi) {   // faixa larga do Detalhe: de frente, só a bochecha, sem a ponta do nariz nem o cabelo (27/12/2026)
+      const m = (hi - lo) * .05, de = nose.x + dir * d * .3, ate = dir > 0 ? hi - m : lo + m, cabe = (ate - de) * dir; if (cabe > 0 && cabe < cw) { cw = Math.max(cw * .62, cabe); return { x: (de + ate) / 2, y: eye.y + d * .2 + cw / aspect / 2, w: cw }; } }
     if (lo < hi) { const m = (hi - lo) * .05;   // só a borda de fora (lado da orelha) é puxada para dentro do rosto, e pouco
       if (dir > 0 && x + cw / 2 > hi - m) x = Math.max(x - d * .28, hi - m - cw / 2); if (dir < 0 && x - cw / 2 < lo + m) x = Math.min(x + d * .28, lo + m + cw / 2); } }
   return { x, y, w: cw };
@@ -1234,8 +1269,9 @@ function drawMorph(g,S) {
   const u=PrismaMorph.phase(cleanFrame && !recordingAnim ? 1 : animT);
   const tone=bgTone(), layers=S.map((it,i)=>{
     const side=i?'D':'A',P=place(it),T=displayTf(tf[side]);
-    const scale=P.k0*T.s*1.78;
-    const mat=new DOMMatrix().translate(W/2+T.dx,(P.oy===EYE_Y?838:405)+T.dy)
+    const anel=noAnel(),scale=P.k0*T.s*(anel?1.62:1.78),sh=anel&&shapeOf(it); let y0=P.oy===EYE_Y?838:405;
+    if(anel){ const k=P.k0*1.62, topo=new DOMMatrix().translate(W/2,y0).rotate(P.r0).scale(k).translate(-P.ax,-P.ay).transformPoint({x:sh.neckX,y:sh.top}), f=sh.faceH*k*.4; y0+=Math.max(0,anelTeto(topo.x-f,topo.x+f)+26-topo.y); }
+    const mat=new DOMMatrix().translate(W/2+T.dx,y0+T.dy)
       .rotate(T.r+P.r0).scale(scale).translate(-P.ax,-P.ay);
     const pos=p=>mat.transformPoint({x:p.x*it.w,y:p.y*it.h});
     const pts=it.pyr?.pts?.length===4?it.pyr.pts.map(pos):[];
@@ -1276,10 +1312,10 @@ function drawMorph(g,S) {
       }finally{freeCanvas(scratch)}
     }else{g.drawImage(frames[0],0,0);g.globalAlpha=u;g.drawImage(frames[1],0,0);g.globalAlpha=1;}
   }
-  drawTexts(g,tone,{nameY:IG.nome,titleY:IG.titulo,lineY:IG.frase,handY:IG.assinatura});
+  drawTexts(g,tone,peDoAnel({nameY:IG.nome,titleY:IG.titulo,lineY:IG.frase,handY:IG.assinatura}));
   if(opts.labels||middle||cleanFrame){
     g.fillStyle=tone.ink2;g.textAlign='center';g.textBaseline='middle';g.font=txtFont(500,32);
-    spaced(g,middle?'TRANSIÇÃO':u===0?'ANTES':'DEPOIS',W/2,1555,9);
+    spaced(g,middle?'TRANSIÇÃO':u===0?'ANTES':'DEPOIS',W/2,noAnel()?1622:1555,9);
   }
   g.restore();return true;
 }
@@ -1294,7 +1330,7 @@ function drawDisplay(g) {
   if(opts.layout==='morph') return drawMorph(g,S);
   const style = opts.layout, gallery = style === 'galeria', spectral = style === 'espectral';
   const galleryTime = t*.8, galleryEntry = gallery && galleryTime < .63;
-  const disco=spectral && opts.avanco!=='original', sm=x=>x*x*(3-2*x);
+  const anel=noAnel(), disco=spectral && opts.avanco!=='original' && !anel, sm=x=>x*x*(3-2*x);
   const grow = easeO(cl01(t / .22));
   // Caio 06/12/2026 04:29 (Shotcraft): cada elemento entra em várias dimensões ao mesmo tempo, com tempos sobrepostos
   const backO = (v, k = 1.70158) => 1 + (k + 1) * (v - 1) ** 3 + k * (v - 1) ** 2, cubO = v => 1 - (1 - v) ** 3, quartO = v => 1 - (1 - v) ** 4;
@@ -1308,17 +1344,18 @@ function drawDisplay(g) {
   // geometria de cada lado
   // Caio 06/12/2026 12:29: o cabelo nunca sobe por cima do título nem dos rótulos; os dois descem juntos (continuam alinhados)
   const topLim = opts.labels ? (hasProto ? 352 : 303) : (hasProto ? 305 : opts.title ? 233 : IG.topo);
+  const teto = (m, sh, k) => { const x = m.transformPoint({ x: sh.neckX, y: sh.top }).x; return anelTeto(x - 1.1 * k, x + 1.1 * k) + 30; };   // no Anel, o cabelo para logo abaixo do arco
   const dropY = gallery ? 0 : Math.max(0, ...S.map((item, i) => { const side = i ? 'D' : 'A', P = place(item, true), T = displayTf(tf[side]), sh = shapeOf(item);
     const ty = (spectral ? 585 : 415 + (hasProto ? 40 : 0)) + (P.oy - 825) * .8, k0 = P.k0 * T.s * (spectral ? .99 : .86);
     const mm = new DOMMatrix().translate((i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)) + T.dx, ty).rotate(T.r + P.r0).scale(k0).translate(-P.ax, -P.ay);
-    return topLim - mm.transformPoint({ x: sh.neckX, y: sh.top }).y; }));
+    return (anel ? Math.max(IG.topo, teto(mm, sh, sh.faceH * k0 * .35)) : topLim) - mm.transformPoint({ x: sh.neckX, y: sh.top }).y; }));
   const L = S.map((item, i) => {
     const side = i ? 'D' : 'A', P = place(item, true), T = displayTf(tf[side]), face = faceOf(item), sh = shapeOf(item);
-    const cx = gallery ? (i ? 731 : 349) : (i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)), eyeY = gallery ? (i ? 1294 : 505) + (hasProto ? 45 : 0) : (spectral ? 585 : 415 + (hasProto ? 40 : 0));
-    let targetY = eyeY + (P.oy - 825) * .8 + dropY; const k0 = P.k0 * T.s * (gallery ? 1.22 : spectral ? .99 : .86);
+    const cx = gallery ? (i ? 731 : 349) : (i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)), eyeY = gallery ? (i ? (anel ? 1236 : 1294) : 505) + (hasProto ? 45 : 0) : (spectral ? 585 : 415 + (hasProto ? 40 : 0));
+    let targetY = eyeY + (P.oy - 825) * .8 + dropY; const k0 = P.k0 * T.s * (gallery ? (anel ? 1.1 : 1.22) : spectral ? .99 : .86);
     const at = ty => new DOMMatrix().translate(cx + T.dx, ty + T.dy).rotate(T.r + P.r0).scale(k0).translate(-P.ax, -P.ay);
     // galeria: o cabelo do de cima nunca sai pelo topo
-    if (gallery && !i) { const top = at(targetY).transformPoint({ x: sh.neckX, y: sh.top }).y - T.dy, minTop = hasProto ? 300 : opts.title ? 233 : IG.topo; if (top < minTop) targetY += minTop - top; }   // Caio 17/11 04:30: só a posição automática; arrastar para cima continua livre
+    if (gallery && !i) { const top = at(targetY).transformPoint({ x: sh.neckX, y: sh.top }).y - T.dy, minTop = anel ? teto(at(targetY), sh, sh.faceH * k0 * .35) : hasProto ? 300 : opts.title ? 233 : IG.topo; if (top < minTop) targetY += minTop - top; }   // Caio 17/11 04:30: só a posição automática; arrastar para cima continua livre
     const rise = gallery ? 0 : 1 - easeO(prog), m0 = at(targetY);
     let m = new DOMMatrix().translate(0, 65 * rise).multiply(m0);
     const nk = m0.transformPoint({ x: sh.neckX, y: sh.neckY });
@@ -1426,7 +1463,7 @@ function drawDisplay(g) {
         q.restore();
       }
     }
-    const portal = half => { if (!spectral || grow <= 0) return; g.save(); g.globalAlpha = grow; drawPortal(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), tone, half); g.restore(); };   /* o anel abre primeiro */
+    const portal = half => { if (!spectral || grow <= 0 || anel) return; g.save(); g.globalAlpha = grow; drawPortal(g, o.neckX, o.ringY, ringR * (.55 + .45 * grow), tone, half); g.restore(); };   /* o anel abre primeiro */
     portal('back');
     g.drawImage(lay, 0, 0);
     portal('front');
@@ -1444,12 +1481,12 @@ function drawDisplay(g) {
   const lupaEye = olhoDoPar(L);
   for (let i = 0; i < 2; i++) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
-    if (opts.labels && labIn > 0) { g.save(); g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : hasProto ? IG.rotuloProto : IG.rotulo) + 18 * (1 - labIn), 26, gallery ? (lumOf(bgAt((i ? 1210 : 490) / H)) < .5 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)') : undefined); g.restore(); }
+    if (opts.labels && labIn > 0 && (gallery || !anel)) { g.save();   /* no Anel, Antes e Depois ficam só embaixo de cada lupa, como na animação */ g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : hasProto ? IG.rotuloProto : IG.rotulo) + 18 * (1 - labIn), 26, gallery ? (lumOf(bgAt((i ? 1210 : 490) / H)) < .5 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)') : undefined); g.restore(); }
     if (gallery || lupa <= 0) continue;
-    const x = spectral ? 32 + i * 535 : 55, y = disco ? discBase(opts).boxY : spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = disco ? 390 : spectral ? 340 : 324;
+    const x = spectral ? 32 + i * 535 : 55, y = disco || spectral && anel ? discBase(opts).boxY : spectral ? 1360 : 935 + i * 369, w = spectral ? 481 : 970, h = disco || spectral && anel ? 390 : spectral ? 340 : 324;
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
     // um pouco de cada, com zoom para ver a pele e sem mostrar o olho. Fica do lado do rosto que aparece mais.
-    const z = lupaSpot(item, w / h, lupaEye), off = opts.lupa?.[o.side];   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
+    const off = opts.lupa?.[o.side], z = lupaSpot(item, w / h, lupaEye, !off && (anel || lupaDoFilme));   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
     if (off) { z.x = Math.max(z.w / 2, Math.min(item.w - z.w / 2, z.x + off.x * item.w)); z.y = Math.max(0, Math.min(item.h, z.y + off.y * item.h)); }
     const center = [z.x / item.w, z.y / item.h], focus = o.m.transformPoint({ x: z.x, y: z.y });
     // Caio 06/12/2026 04:29: zoom de cada lupa (igual nas duas por padrão) e a imagem gira junto com a cabeça, mais o giro feito na lupa
@@ -1459,7 +1496,7 @@ function drawDisplay(g) {
     // 1) quadrado no rosto: cresce com um quique leve e gira de 45° para 0°
     if (sqIn > 0) { const k = sm(sqIn), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); lensReveal(g,-sz/2,-sz/2,sz,sz,sqIn);g.stroke(); g.restore(); }
     // 2) linha: desenha do quadrado até a lupa, com um ponto de luz na ponta e afinando no fim
-    if (lnIn > 0) { const sx = focus.x, sy = focus.y + 14, ex2 = sx + (end.x - sx) * lnIn, ey2 = sy + (end.y - sy) * lnIn; g.lineWidth = 2; g.globalAlpha = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex2, ey2); g.stroke();
+    if (lnIn > 0 && !(anel && style === 'detalhe')) { const sx = focus.x, sy = focus.y + 14, ex2 = sx + (end.x - sx) * lnIn, ey2 = sy + (end.y - sy) * lnIn; g.lineWidth = 2; g.globalAlpha = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex2, ey2); g.stroke();
       if (lnIn < 1) { g.fillStyle = tone.line; g.globalAlpha = .9 * (1 - lnIn * .5); g.beginPath(); g.arc(ex2, ey2, 4.5, 0, 7); g.fill(); g.globalAlpha = 1; } }
     // 3) caixa da lupa: abre na largura a partir da ponta da linha, depois na altura; a imagem entra com zoom que assenta
     if (bxIn > 0) { const opening=sm(bxIn), bh=2+(h-2)*quartO(bxIn), bw=bh+(w-h)*sm(cl01((bxIn-.16)/.84)), bx2=end.x-bw/2, by2=y, cz=1+.13*(1-opening);
@@ -1480,7 +1517,7 @@ function drawDisplay(g) {
   }
 
   if (gallery) g.globalAlpha = sm(cl01((t-.51)/.32));
-  drawTexts(g, disco ? {...tone,ink:'#eeeeee',ink2:'#cccccc'} : tone, { nameY: IG.nome, titleY: IG.titulo, lineY: IG.frase, handY: IG.assinatura });
+  drawTexts(g, disco ? {...tone,ink:'#eeeeee',ink2:'#cccccc'} : tone, peDoAnel({ nameY: IG.nome, titleY: IG.titulo, lineY: IG.frase, handY: IG.assinatura }));
   g.restore(); return true;
 }
 function lupaZoomOf(side) { const z = opts.lupaZ || {}; return Math.max(.5, Math.min(4, (opts.lupaSolo ? z[side] : z.A) || 1)); }
@@ -1504,7 +1541,7 @@ function syncStyleUI() {
     BG_PAIRS.forEach(([n, a, c]) => box.append(swatch(n, B.style === 'onda' ? `radial-gradient(circle at 35% 35%, ${a}, ${c} 75%)` : `linear-gradient(${a}, ${c})`, B.c1.toLowerCase() === a && B.c2.toLowerCase() === c, () => setBg({ c1: a, c2: c }))));
     box.append(pick(B.c1, v => setBg({ c1: v }), B.style === 'onda' ? 'Cor das ilhas' : 'Cor de cima'), pick(B.c2, v => setBg({ c2: v }), B.style === 'onda' ? 'Cor de fundo' : 'Cor de baixo'));
     if (B.style === 'onda') { const r = document.createElement('button'); r.type = 'button'; r.className = 'btn small'; r.textContent = '↻'; r.setAttribute('aria-label', 'Outro desenho'); r.onclick = () => setBg({ seed: (B.seed || 7) * 7 + 13 & 0xffff }); box.append(r); }
-  } else { bgImgList().forEach(id => { const im = bgImgs[id]; if (!im) { loadBgImg(id); return; } box.append(swatch('Imagem', `center/cover url(${im.url})`, B.img === id, () => setBg({ img: id }))); });
+  } else if (B.style === 'foto') { bgImgList().forEach(id => { const im = bgImgs[id]; if (!im) { loadBgImg(id); return; } box.append(swatch('Imagem', `center/cover url(${im.url})`, B.img === id, () => setBg({ img: id }))); });
     const add = document.createElement('button'); add.type = 'button'; add.className = 'btn small'; add.textContent = '＋ Imagem'; add.onclick = () => document.getElementById('bgFile').click(); box.append(add); }
   const lay = opts.layout || 'classico'; document.getElementById('fadeRow').hidden = lay !== 'classico';
   document.getElementById('titleOn').checked = !!opts.title; document.getElementById('titleTxt').value = opts.titleTxt; document.getElementById('hand').checked = !!opts.hand; document.getElementById('handTxt').value = opts.handTxt; document.getElementById('labels').checked = !!opts.labels;
@@ -1521,7 +1558,7 @@ function restoreFinish(edit) {
   // Montagens salvas antes da v108: quem já tinha descido o Topo à mão não desce duas vezes.
   if (edit?.opts && eo.topoIG == null && eo.layout && eo.layout !== 'classico' && +eo.headY > 0) eo.headY = Math.max(0, +eo.headY - IG.desceu);
   eo.topoIG = 1;
-  Object.assign(opts, DEFAULT_OPTS, pr.bg ? { bg: pr.bg } : {}, eo);
+  ['frente', '45', 'perfil'].forEach(anelImg); Object.assign(opts, DEFAULT_OPTS, pr.bg ? { bg: pr.bg } : edit?.opts ? {} : { bg: { style: 'anel' } }, eo);   // montagem nova nasce no anel; as antigas e a escolha dele ficam como estão
   for (const k of PREF_KEYS) if (pr[k] != null) opts[k] = pr[k];   // configurações fixas (engrenagem) valem para todas as montagens
   if (!eo.proto && typeof curComp !== 'undefined' && curComp) opts.proto = curComp.proto != null ? curComp.proto : curComp.lt ? 'lt' : '';
   $('fade').value = Math.round(opts.fade * 100); $('fadeV').textContent = $('fade').value + '%';
@@ -2468,7 +2505,7 @@ function encaixeClassico(A, D) {
   const a = medeRosto(A, 'A'), d = medeRosto(D, 'D'); if (!a || !d) return null;
   const vira = it => { const v = faceTurn(it) || 0; return Math.abs(v) > .1 ? Math.sign(v) : 0; }, ta = vira(A), td = vira(D);
   const giro = classicFrontal([A, D]) ? 0 : ta && td ? (ta === td ? ta : 0) : ta || td || poseTurn(A) || poseTurn(D);   // um rosto lido basta: os dois estão no mesmo ângulo
-  const larg = m => m.pele[1] - m.pele[0], nome = (H - W * 5 / 4) / 2 + 92, T = nome + (protoTitle() ? 140 : 78), C = opts.fade * H - .13 * H * .86;
+  const larg = m => m.pele[1] - m.pele[0], nome = (H - W * 5 / 4) / 2 + 92, T0 = nome + (protoTitle() ? 140 : 78), T = !noAnel() ? T0 : Math.max(T0, anelTeto(W * .16, W * .84) + 22), C = opts.fade * H - .13 * H * .86;
   const topo = Math.min(a.topo, d.topo), queixo = Math.max(a.queixo, d.queixo), fora = giro ? 30 : 20, entre = giro ? 30 : 32;
   const sv = (C - T) / (queixo - topo), sh = giro ? (W - 2 * fora - entre) / (larg(a) + larg(d)) : (W / 2 - fora - entre / 2) / Math.max(larg(a), larg(d)), s = Math.max(.7, Math.min(2.6, sv, sh));
   // folga na vertical: o rosto fica no meio do espaço, um pouco mais perto dos rótulos do que do nome
@@ -2483,7 +2520,7 @@ function encaixeClassico(A, D) {
     cx.A = W / 4 - s * (a.pele[0] + a.pele[1]) / 2; cx.D = W * 3 / 4 - s * (d.pele[0] + d.pele[1]) / 2;
     corte = { A: { x: W / 2, fe: 3, esq: true }, D: { x: W / 2, fe: 3, esq: false } };
   }
-  const lado = S => { const t = { s, dx: cx[S] - COL[S], dy: olhos - EYE_Y, r: 0 }; return { ...t, b: { s: t.s, dx: t.dx, dy: t.dy, v: ENCAIXE, tit: !!protoTitle(), corte: corte[S], fotoA: fotoDoEncaixe(A), fotoD: fotoDoEncaixe(D) } }; };
+  const lado = S => { const t = { s, dx: cx[S] - COL[S], dy: olhos - EYE_Y, r: 0 }; return { ...t, b: { s: t.s, dx: t.dx, dy: t.dy, v: ENCAIXE, tit: !!protoTitle(), anel: noAnel(), corte: corte[S], fotoA: fotoDoEncaixe(A), fotoD: fotoDoEncaixe(D) } }; };
   return { A: lado('A'), D: lado('D') };
 }
 // só mexe em quem nunca foi ajustado na mão
@@ -2491,7 +2528,7 @@ function precisaEncaixe(t, A, D) {
   if (t.r || t.cut != null) return false;
   const b = t.b;
   if (!b) return t.s === 1 && !t.dx && !t.dy;
-  if (b.v === ENCAIXE && b.tit === !!protoTitle() && b.fotoA === fotoDoEncaixe(A) && b.fotoD === fotoDoEncaixe(D)) return false;
+  if (b.v === ENCAIXE && b.tit === !!protoTitle() && !!b.anel === noAnel() && b.fotoA === fotoDoEncaixe(A) && b.fotoD === fotoDoEncaixe(D)) return false;
   return Math.abs(t.s - b.s) < 1e-6 && Math.abs(t.dx - b.dx) < 1e-6 && Math.abs(t.dy - b.dy) < 1e-6;
 }
 // a emenda acompanha a foto: ao arrastar para o meio, a pele nunca é cortada; ao afastar, o cabelo reaparece
@@ -2702,7 +2739,7 @@ function render() {
     // Caio 14/12/2026 19:23: como era antes, as fotos somem no escuro (a cor de baixo do fundo, preto no padrão), e o degradê
     // não para na linha: chega a ~85% na altura do corte e continua escurecendo até o pé da imagem
     const B = bgOf(), base = B.style === 'simples' ? hexRgb(B.c1) : B.style === 'foto' ? [0, 0, 0] : hexRgb(B.c2);
-    if (lumOf(base) < .35) { const dg = g.createLinearGradient(0, fy - fl, 0, H); const k = fl / (H - fy + fl);
+    if (lumOf(base) < .35 && B.style !== 'anel') { /* no Anel o próprio fundo já fecha a foto */ const dg = g.createLinearGradient(0, fy - fl, 0, H); const k = fl / (H - fy + fl);
       dg.addColorStop(0, rgbCss(base, 0)); dg.addColorStop(k * .55, rgbCss(base, .62)); dg.addColorStop(k, rgbCss(base, .85)); dg.addColorStop(1, rgbCss(base, 1));
       g.fillStyle = dg; g.fillRect(0, fy - fl, W, H - fy + fl); } }
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -3191,7 +3228,7 @@ function compThumb() {
   if (tool === 'cut') render(); savePair(); saveComp();
 }
 $('save').onclick = async () => {
-  compThumb();
+  await anelPronto(); compThumb();
   const { blob, name, file } = makeFile(linked ? pairTag(sel.A) : '');
   if (file && navigator.canShare && navigator.share) {
     try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); setStatus('Compartilhamento concluído', false); return; } }
@@ -3270,7 +3307,7 @@ const fxDia = it => { const s = it?.shot; return s ? s.captureDay || (Number.isF
 const fxLupa = side => { const q = ['espectral', 'detalhe'].includes(opts.layout) && lupaRects.find(q => q && q.side === side); return q ? { x: q.cx, y: q.cy, s: q.iw / q.k, giro: q.giro } : null; };
 function fxLupas(fotos, modo) {   // a lupa que a montagem teria neste modo, mesmo quando ela está aberta em outro
   const antes = opts.layout, at = animT; fotos.A.lupa = fotos.D.lupa = null; if (!['espectral', 'detalhe'].includes(modo)) return;
-  try { opts.layout = modo; animT = 1; render(); for (const s of ['A', 'D']) fotos[s].lupa = fxLupa(s); } finally { opts.layout = antes; animT = at; render(); }
+  try { opts.layout = modo; animT = 1; lupaDoFilme = true; render(); for (const s of ['A', 'D']) fotos[s].lupa = fxLupa(s); } finally { lupaDoFilme = false; opts.layout = antes; animT = at; render(); }
 }
 async function fxFoto(side) {
   const it = items[side][sel[side]]; if (!it?.cut || !it.src?.width) throw new Error('Espere o recorte das duas fotos terminar.');
@@ -4222,7 +4259,7 @@ $('saveAll').onclick = async () => {
     setStatus('Montando ' + (i + 1) + ' de ' + n, true);
     sel.A = sel.D = i; loadPairTf(i);
     await ensureLive(items.A[i]); await ensureLive(items.D[i]);
-    const { file, blob, name } = makeFile(pairTag(i)); files.push(file || new File([blob], name, { type: 'image/jpeg' }));
+    await anelPronto(); const { file, blob, name } = makeFile(pairTag(i)); files.push(file || new File([blob], name, { type: 'image/jpeg' }));
     if (i !== cur) { release(items.A[i]); release(items.D[i]); }
     await new Promise(r => setTimeout(r, 0));
   }
@@ -4715,7 +4752,7 @@ async function autoCompare(zoom = 1, review = false) {
         if (!fitReviewedPair()) Object.assign(tf,initial);
       }
       render(); savePair();
-      const output = makeFile();
+      await anelPronto(); const output = makeFile();
       const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(output.blob); });
       const prev = (c.angles || []).find(x => x.name === angle);
       const rec = { id: prev ? prev.id : newId('angle'), name: angle, t: Date.now(), selA: a.id, selD: d.id, tf: cloneValue(c.tf), edit: cloneValue(c.edit), out: data, auto: true };
@@ -4877,7 +4914,7 @@ async function generateModes(c, layouts, lookArg, ids) {
     for (const ly of layouts) {
       opts.layout = ly; setStatus('Criando ' + a.name + ' · ' + MODE_NAMES[ly], true);
       const name = a.name + ' · ' + MODE_NAMES[ly];
-      const output = makeFile();
+      await anelPronto(); const output = makeFile();
       const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(output.blob); });
       const edit = cloneValue(a.edit) || {}; edit.opts = { ...(edit.opts || {}), ...cloneValue(opts), layout: ly };
       made.push({ id: newId('angle'), name, t: Date.now(), selA: a.selA, selD: a.selD, tf: { ...cloneValue(a.tf), A: { ...tf.A }, D: { ...tf.D } }, edit, out: data });
@@ -4952,7 +4989,7 @@ async function gerarComparacoes(c, g, modos) {
     const par = await prepararPar(c, fonte, t => setStatus(t, true)); if (!par) continue; const antes = opts.layout;
     for (const ly of lista) {
       const refaz = modoDe(fonte) === ly, nome = refaz ? fonte.name : g.nome + ' · ' + MODE_NAMES[ly]; opts.layout = ly; animT = 1; setStatus('Gerando ' + nome, true);
-      const { blob } = makeFile(), data = await new Promise((ok, no) => { const q = new FileReader(); q.onload = () => ok(q.result); q.onerror = () => no(q.error); q.readAsDataURL(blob); });
+      await anelPronto(); const { blob } = makeFile(), data = await new Promise((ok, no) => { const q = new FileReader(); q.onload = () => ok(q.result); q.onerror = () => no(q.error); q.readAsDataURL(blob); });
       const edit = cloneValue(par.a.edit) || {}; edit.opts = { ...(edit.opts || {}), ...cloneValue(opts), layout: ly };
       feitas.push({ id: refaz ? fonte.id : newId('angle'), name: nome, t: Date.now(), selA: g.selA, selD: g.selD, tf: { ...cloneValue(par.a.tf), A: { ...tf.A }, D: { ...tf.D } }, edit, out: data }); await new Promise(q => setTimeout(q, 0));
     }
@@ -5163,7 +5200,7 @@ $('saveAngle').onclick = async () => {
   savingAngle = true; $('saveAngle').disabled = true; $('app').inert = $('top').inert = true;
   const prior = cloneValue(c.angles || []), oldOut = c.out;
   try {
-    savePair(); const output = makeFile();
+    await anelPronto(); savePair(); const output = makeFile();
     const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(output.blob); });
     const saved = { id: previous ? previous.id : newId('angle'), name: angle, t: Date.now(), selA: c.selA, selD: c.selD, tf: cloneValue(c.tf), edit:cloneValue(c.edit), out: data };
     c.angles = [...(c.angles || []).filter(a => a.name !== angle), saved];

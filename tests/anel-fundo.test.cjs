@@ -1,0 +1,13 @@
+// Fundo Anel das fotos (Caio, 27/12/2026)
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
+const html=fs.readFileSync(R+'/index.html','utf8'),sw=fs.readFileSync(R+'/sw.js','utf8');
+const fn=(a,b)=>{const i=html.indexOf(a);assert.ok(i>=0,a);return html.slice(i,html.indexOf(b,i))};
+test('As três imagens do anel existem e entram no pacote sem internet',()=>{for(const v of ['frente','45','perfil']){assert.ok(fs.statSync(`${R}/hw/anel-${v}.jpg`).size>30000);assert.ok(sw.includes(`hw/anel-${v}.jpg`))}assert.match(html,/data-bs="anel"/)});
+const monta=(o,faces,frontal,ang='')=>{const src=fn('function anelDaMontagem()','// frase e @ sobem')+';return anelDaMontagem()';
+ return new Function('items','sel','opts','faceTurn','poseTurn','classicFrontal','curComp','protoTitle','W','H','IG','ANEL_PE',src)({A:[{t:faces[0]}],D:[{t:faces[1]}]},{A:0,D:0},{title:true,headY:0,...o},i=>i.t,()=>0,()=>frontal,{angle:ang},()=>o.tit||'',1080,1920,{nome:185},1893)};
+test('O anel vira para o lado do rosto e fica logo abaixo do nome',()=>{
+ assert.deepEqual(monta({layout:'espectral'},[0,0],true),{v:'frente',esp:false,y:222,pe:1960});
+ assert.equal(monta({layout:'classico'},[0,0],true).y,414);assert.ok(monta({layout:'espectral',tit:'NEON'},[0,0],true).y>280);
+ assert.deepEqual([monta({layout:'morph'},[-.5,-.5],false).v,monta({layout:'morph'},[-.5,-.5],false).esp],['45',false]);assert.equal(monta({layout:'morph'},[.5,.5],false).esp,true);
+ assert.equal(monta({layout:'morph'},[.9,.9],false,'Perfil direito').v,'perfil')});
+test('Montagem nova nasce no anel; as antigas e a preferência ficam como estão',()=>{assert.match(html,/pr\.bg \? \{ bg: pr\.bg \} : edit\?\.opts \? \{\} : \{ bg: \{ style: 'anel' \} \}/);assert.match(html,/BG_DEF = \{ style: 'gradiente'/)});

@@ -21,10 +21,12 @@ test('O módulo entra no pacote sem internet e na página, e o botão não troca
 });
 test('Lado a lado: cada rosto no centro da sua coluna, olhos na mesma linha e mesmo tamanho, com qualquer cabelo',()=>{
  const cab=(esq,dir)=>{const gw=160,gh=200,a=new Float32Array(gw*gh),f=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const u=x-80,l=u<0?esq:dir;if((u/l)**2+((y-90)/80)**2<1)a[y*gw+x]=1;if((u/40)**2+((y-105)/50)**2<1)f[y*gw+x]=1}
-  const lm=Array.from({length:468},()=>[80,100,0]);lm[234]=[40,100,0];lm[454]=[120,100,0];return new F.Sil({gw,gh,kg:1,l:90,lm,o:[80,70],sil:{a,f,c:a}},0)};
- for(const [a,d] of [[cab(50,50),cab(50,50)],[cab(46,70),cab(74,48)]]){const c=F.enquadra('detalhe',a,d);assert.ok(Math.abs(c.olho.A[0]-292)<2&&Math.abs(c.olho.D[0]-788)<2,JSON.stringify(c.olho));assert.equal(c.olho.A[1],c.olho.D[1]);assert.ok(c.esc>=240&&c.esc<=290)}
- // Espectral: o rosto cabe entre o anel e os detalhes, em qualquer ângulo
- for(const v of ['frente','45','perfil'])for(const [a,d] of [[cab(50,50),cab(50,50)],[cab(46,70),cab(74,48)]]){const c=F.enquadra('espectral',a,d,v==='frente',v);assert.equal(c.olho.A[1],c.olho.D[1]);assert.ok(c.olho.A[1]+c.esc<=c.queixo,v);assert.ok(c.pv.every(Number.isFinite));assert.equal(c.rol===0,v==='frente',v)}
+  const lm=Array.from({length:468},()=>[80,100,0]);lm[234]=[40,100,0];lm[454]=[120,100,0];return new F.Sil({gw,gh,kg:1,l:90,lm,o:[80,70],sil:{a,f,p:f,c:a}},0)};
+ for(const m of ['espectral','detalhe'])for(const v of ['frente','45','perfil'])for(const [a,d] of [[cab(50,50),cab(50,50)],[cab(46,70),cab(74,48)]]){const c=F.enquadra(m,a,d,v==='frente',v);assert.equal(c.olho.A[1],c.olho.D[1]);assert.ok(c.olho.A[1]+c.esc<=c.queixo,m+v);assert.ok(c.pv.every(Number.isFinite));assert.equal(c.rol===0,v==='frente',v);if(v==='frente')assert.ok(Math.abs(c.olho.A[0]-288)<2&&Math.abs(c.olho.D[0]-792)<2,JSON.stringify(c.olho))}
+ // Clássica de perto: cada rosto na sua metade, mesmo tamanho, olhos na mesma linha, sem encolher em relação à abertura
+ for(const v of ['frente','45','perfil']){const c=F.enquadra('classica',cab(50,50),cab(46,54),v==='frente',v),P=c.perto;assert.equal(P.olho.A[1],P.olho.D[1]);assert.ok(P.olho.A[0]<540&&P.olho.D[0]>540);assert.ok(P.esc>=c.esc*.98,v+P.esc);assert.ok(P.faixa.A[1]<=560&&P.faixa.D[0]>=520)}
+ // Morph: um rosto só, os dois no mesmo ponto e do mesmo tamanho
+ for(const v of ['frente','45','perfil']){const c=F.enquadra('morph',cab(50,50),cab(46,60),v==='frente',v);assert.deepEqual(c.olho.A,c.olho.D);assert.equal(c.so,'A')}
 });
 test('O Feixe herda o ponto, o zoom e o giro da lupa escolhida na montagem',()=>{
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8'),i=html.indexOf('const fxLupa = '),cod=html.slice(i,html.indexOf('\n',i)).replace('const fxLupa =','return');
@@ -32,10 +34,15 @@ test('O Feixe herda o ponto, o zoom e o giro da lupa escolhida na montagem',()=>
  assert.deepEqual(f('espectral',q)('A'),{x:.4,y:.5,s:750,giro:.1});assert.ok(!f('espectral',q)('D'));assert.ok(!f('classico',q)('A'));
 });
 test('Espectral: os rostos começam no centro, esperam a luz passar e pousam no lugar da foto sem voltar',()=>{
- const c={sobe:F.CENAS.espectral.sobe,pousa:{A:[288,716],D:[791,716]},olho:{}},em=t=>{F.Filme.prototype.pousa.call({c},t);return c.olho.A[1]};
+ const c={sobe:F.CENAS.espectral.sobe,tempo:F.CENAS.espectral.tempo,pousa:{A:[288,716],D:[791,716]},olho:{}},em=t=>{F.Filme.prototype.pousa.call({c},t);return c.olho.A[1]};
  assert.equal(em(0),870);assert.equal(em(.9),870);assert.equal(em(2.2),716);assert.equal(em(5),716);let y=1e9;for(let t=0;t<3;t+=1/60){const n=em(t);assert.ok(n<=y+1e-9);y=n}
 });
-test('Espectral: um pulso só, com rastro, e as outras composições sem anel nem pulso',()=>{
- const cod=fs.readFileSync(require.resolve('../feixe.js'),'utf8');assert.match(cod,/pu:c\.foto\?\(tv-2\)\/\.8:0/);assert.match(cod,/for\(int s=0;s<7;s\+\+\)/);
- for(const n of Object.keys(F.CENAS))assert.equal(!!F.CENAS[n].foto,n==='espectral',n);
+test('O acontecimento de cada modo vem antes ou junto do anel, nunca disputando com ele',()=>{
+ const T=n=>F.CENAS[n].tempo;for(const n of ['espectral','detalhe']){assert.equal(T(n).pulso,2);assert.ok(T(n).anel[0]<T(n).pulso)}
+ assert.ok(T('morph').anel[0]>=T('morph').muda[1]-.2,'o anel do Morph espera o rosto mudar');assert.ok(T('classica').anel[0]>=T('classica').perto[1]-.3,'o anel da Clássica espera a câmera chegar');
+ for(const n of ['espectral','detalhe','classica','morph'])for(const [k,v] of Object.entries(T(n)))if(Array.isArray(v))assert.ok(v[1]>v[0]&&v[1]<=4,n+' '+k);
+});
+test('Um pulso só, com rastro, e a Transversal sem anel nem pulso',()=>{
+ const cod=fs.readFileSync(require.resolve('../feixe.js'),'utf8');assert.match(cod,/pu:JN\?\(tv-TE\.pulso\)\/\.8:0/);assert.match(cod,/for\(int s=0;s<7;s\+\+\)/);
+ for(const n of Object.keys(F.CENAS))assert.equal(!!F.CENAS[n].foto,!/^[AB]-/.test(n),n);
 });

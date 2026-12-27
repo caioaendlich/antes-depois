@@ -15,7 +15,7 @@ test('Volta do cabelo sobre a parede fica aberta; furo dentro do rosto continua 
 
 const mede=(pele,topo=-300,queixo=260)=>({pele,topo,queixo,cab:pele});
 function monta(vira=[0,0],frontal=true){
-  const c={W:1080,H:1920,COL:{A:274.32,D:805.68},EYE_Y:825.6,opts:{fade:.8},protoTitle:()=>c.tit,tit:false,poseTurn:()=>0,classicFrontal:()=>frontal,faceTurn:i=>i.v,tf:{A:{s:1,dx:0,dy:0,r:0},D:{s:1,dx:0,dy:0,r:0}},sel:{A:0,D:0},syncSliders(){},med:{A:mede([-170,170]),D:mede([-190,180])}};
+  const c={W:1080,H:1920,COL:{A:274.32,D:805.68},EYE_Y:825.6,opts:{fade:.8},protoTitle:()=>c.tit,tit:false,noAnel:()=>false,poseTurn:()=>0,classicFrontal:()=>frontal,faceTurn:i=>i.v,tf:{A:{s:1,dx:0,dy:0,r:0},D:{s:1,dx:0,dy:0,r:0}},sel:{A:0,D:0},syncSliders(){},med:{A:mede([-170,170]),D:mede([-190,180])}};
   const it=(id,v)=>({id,v,cut:1,partes:1,pyr:1,_cutVer:1});c.items={A:[it('a',vira[0])],D:[it('d',vira[1])]};
   vm.createContext(c);vm.runInContext(corta('const ENCAIXE','function medeRosto')+corta('const fotoDoEncaixe','// posição inicial: com os pontos')+';function medeRosto(i,s){return med[s]};this.roda=encaixaSeCru;this.em=emendaEm',c);return c;
 }

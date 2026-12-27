@@ -135,7 +135,7 @@ test('saving angles keeps separate outputs, requires replacement confirmation an
   const curComp = {id:'c',angle:'Frente',angles:[],selA:'a',selD:'d',tf:{A:{s:1},D:{s:1}},edit:{opts:{fade:.6},A:{id:'a',plus:'paint'},backgroundRemoved:true}};
   class Reader { readAsDataURL() { this.result='data:image/jpeg;base64,AQID'; queueMicrotask(()=>this.onload()); } }
   const {ctx,elements} = context({curComp,linked:true,savingAngle:false,cloneValue:plain,confirm:()=>false,FileReader:Reader,
-    savePair:()=>{},makeFile:()=>({blob:new Blob(['output'])}),newId:()=>Math.random()+'',rememberDraft:()=>{},
+    savePair:()=>{},anelPronto:async()=>{},makeFile:()=>({blob:new Blob(['output'])}),newId:()=>Math.random()+'',rememberDraft:()=>{},
     saveComp:async()=>{},setStatus:()=>{},angleUI:()=>{}});
   vm.runInContext(source.slice(source.indexOf("$('saveAngle').onclick ="),source.indexOf('function exButton(')),ctx);
   await elements.saveAngle.onclick(); assert.equal(curComp.angles.length,1);
