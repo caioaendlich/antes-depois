@@ -513,7 +513,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
       <p class="note" id="pickHelp" aria-live="polite" hidden></p>
     </div>
     <div id="mountControls" hidden>
-      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button><button id="lyF" aria-pressed="false">Foco</button><button id="lyE" type="button">Evolução</button></div>
+      <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button><button id="lyF" aria-pressed="false">Foco</button><button id="lyE" type="button" disabled>Evolução</button></div>
       <div id="focoTools" hidden>
         <div class="duo"><label class="sl">Luz <input type="range" id="focoTam" min="7" max="110" value="36" aria-label="Tamanho do foco de luz"><output id="focoTamV"></output></label><label class="check" id="focoDoisL" hidden><input type="checkbox" id="focoDois" checked> Dois lados</label></div>
         <small>Arraste a luz com um dedo e abra com a pinça. Dois toques voltam ao início. No vídeo a câmera chega perto junto com ela.</small>
@@ -3275,7 +3275,7 @@ function updateSave() {
   const ok = ['A', 'D'].every(s => items[s][sel[s]]?.cut && !items[s][sel[s]]._live && !items[s][sel[s]].savedPaint);
   mountState(ok);
   $('save').disabled = !ok; $('saveFile').disabled = !ok; $('saveAngle').disabled = !ok || savingAngle;
-  ['feixeTop','feixeBottom','morphPlay'].forEach(id => $(id).disabled = !ok || recordingAnim);
+  ['feixeTop','feixeBottom','lyE','morphPlay'].forEach(id => $(id).disabled = !ok || recordingAnim);
   $('cutRecovery').hidden = !linked || picking || ok || !['A','D'].some(side => items[side][sel[side]]?.status === 'erro');
 }
 let downloads = null;
