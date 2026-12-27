@@ -3280,7 +3280,7 @@ async function fxFoto(side) {
   if (mexeu) { src = mkCanvas(it.src.width, it.src.height); const g = src.getContext('2d'); g.drawImage(it.src, 0, 0); g.drawImage(it.cut, 0, 0, src.width, src.height); }   // tom, limpeza e touca feitos à mão entram na luz
   return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: null, vazado: it._fio || null };
 }
-const fxSelo = () => $('fxSelo').checked ? [protoTitle(), opts.hand ? opts.handTxt.trim() : ''] : [];   // o mesmo título e @ da montagem
+const fxSelo = () => [...($('fxSelo').checked ? [protoTitle(), opts.hand ? opts.handTxt.trim() : ''] : ['', '']), opts.title ? opts.titleTxt.trim().toUpperCase() : ''];   // o mesmo título e @ da montagem. O nome aparece no Espectral, acima do anel
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
 function fxBotoes() {
   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
