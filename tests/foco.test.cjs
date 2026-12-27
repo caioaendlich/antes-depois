@@ -32,11 +32,11 @@ test('Luz pequena ganha halo mínimo, luz normal segue com metade do raio',()=>{
   assert.equal(F.halo(.3),.5);assert.equal(F.halo(.6),.5);assert.ok(Math.abs(F.halo(.1)*.1-.15)<1e-9);assert.equal(F.queda(1,F.halo(.1)),0);assert.equal(F.queda(1+F.halo(.1),F.halo(.1)),1);
 });
 test('O vídeo revela, aproxima focando, muda e afasta revelando',()=>{
-  const c=X.CENAS.foco,T=c.tempo;assert.ok(T.fecha[0]>=1.2&&T.fecha[1]<T.muda[0]);assert.ok(T.abre[0]>T.muda[1]&&T.anel[0]>=T.abre[0]);assert.ok(Math.max(...Object.values(T).flat())<=c.dura-.6);
+  const c=X.CENAS.foco,T=c.tempo;assert.ok(T.fecha[0]>=1&&X.seda(T.muda[0],...T.fecha)>.999);assert.ok(T.abre[0]>T.muda[1]&&T.anel[0]>=T.abre[0]);{const i=[...Array(500)].map((_,i)=>4+i/100).find(q=>X.seda(q,...T.anel)>.08);assert.ok(Math.pow(1.85,1-X.seda(i,...T.abre))<1.05,'o anel só acende com a câmera quase no lugar')}assert.ok(Math.max(...Object.values(T).flat())<=c.dura-.6);
   const f=Object.create(X.Filme.prototype);Object.assign(f,{c,foco:{x:0,y:0,r:.3},luzes:()=>[{x:700,y:1000}]});
-  const no=t=>f.cena(t);for(const t of [0,1.2,4.6,5.6]){assert.equal(no(t).foco,0);assert.equal(no(t).z,1);assert.equal(no(t).dx+0,0)}
-  for(const t of [T.fecha[1],T.muda[0],T.muda[1]]){assert.equal(no(t).foco,1);assert.ok(Math.abs(no(t).z-1.45)<1e-9)}
-  f.trava={x:500,y:900,r:.2,k:0};assert.equal(no(2.3).x,500);f.trava.k=1;assert.equal(no(2.3).x,700);
+  const no=t=>f.cena(t);for(const t of [0,1.05,6.2,8]){assert.equal(no(t).foco,0);assert.equal(no(t).z,1);assert.equal(no(t).dx+0,0)}
+  for(const t of [T.fecha[1],T.muda[1],T.abre[0]]){assert.equal(no(t).foco,1);assert.ok(no(t).z>1.45&&no(t).z<1.45*1.07)}
+  f.trava={x:500,y:900,r:.2,k:0};assert.equal(no(2.8).x,500);f.trava.k=1;assert.equal(no(2.8).x,700);
   assert.ok(F.perto(.1)>F.perto(.3)&&F.perto(.3)>F.perto(.9));
 });
 test('A cena é redesenhada até o último movimento acabar',()=>{   // 27/12/2026: o anel do Foco parava em 4 s
@@ -46,4 +46,18 @@ test('A luz fecha e abre no mesmo passo da câmera',()=>{
   const escuro=(f,r,cx,cy)=>{const l=F.luz(1-f,r),g=F.forma('45',r*l.raio);let s=0,n=0;for(let x=-.6;x<=1;x+=.04)for(let y=-.75;y<=1.05;y+=.04){if(((x-.2)/.8)**2+((y-.15)/.9)**2>1)continue;n++;s+=(1-l.nivel)*F.queda(F.onde({x:cx,y:cy,...g},[x,y]),l.halo)}return s/n};
   for(const [q,cx,cy,max] of [[.295,.37,.24,.07],[.45,.3,.3,.12],[.12,0,.9,.12]])for(let f=0;f<=1.001;f+=.1){const d=escuro(f,q,cx,cy)/escuro(1,q,cx,cy);assert.ok(Math.abs(d-f)<=max,`raio ${q}, câmera ${f.toFixed(1)}, luz ${d.toFixed(2)}`)}
   assert.deepEqual(F.luz(0,.3),{raio:1,halo:.5,nivel:.5});assert.equal(F.luz(1,.3).nivel,1);
+});
+test('O movimento é de seda: sem tranco, com pico no meio e chegada longa',()=>{   // Caio, 27/12/2026 16:33
+  const c=X.CENAS.foco,T=c.tempo,f=Object.create(X.Filme.prototype);Object.assign(f,{c,foco:{x:0,y:0,r:.3},luzes:()=>[{x:700,y:1000}]});
+  const h=1/240,z=t=>Math.log(f.cena(t).z),v=t=>(z(t+h)-z(t-h))/(2*h),a=t=>(z(t+h)-2*z(t)+z(t-h))/(h*h);let am=0,sm=0;for(let t=.02;t<c.dura;t+=h){am=Math.max(am,Math.abs(a(t)));sm=Math.max(sm,Math.abs(a(t+h)-a(t))/h)}
+  assert.ok(am<2,'aceleração '+am);assert.ok(sm<16,'tranco '+sm);
+  for(const [p,q] of [T.fecha,T.abre]){let m=0,em=0;for(let i=1;i<200;i++){const d=X.seda(i/200,0,1)-X.seda((i-1)/200,0,1);if(d>m){m=d;em=i/200}}assert.ok(m*200>2.4);assert.ok(em>.3&&em<.45);assert.ok(q-p>=1.8)}
+  for(let t=T.fecha[1]+.01;t<T.abre[0];t+=.05)assert.ok(v(t)>.005&&v(t)<.03,'perto, a câmera segue viva em '+t.toFixed(2));
+});
+test('O Depois de perto fica pelo menos 30% mais tempo na tela que no 144',()=>{
+  const T=X.CENAS.foco.tempo;let m=0,s=0;for(let i=0;i<1800;i++){const t=i/240;if(!m&&X.funde(t,...T.muda)>=.98)m=t;if(!s&&X.seda(t,...T.abre)>=.02)s=t}assert.ok((s-m)/.704>=1.3,String(s-m));
+});
+test('Ao vivo a mudança usa a tabela e dá o mesmo desenho da conta exata',()=>{
+  const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},gl:{g:{},textura(){}}});
+  for(const u of [.2,.7]){f.campo(u,false);const e=f.dv.o.slice();f.campo(u,true);assert.ok(e.some(v=>Math.abs(v)>1));e.forEach((v,i)=>assert.ok(Math.abs(v-f.dv.o[i])<.01))}
 });
