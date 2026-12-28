@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icone.png">
 <title>Teleprompter</title>
 <!-- Teleprompter em blocos para o iPad Air de 2013 (Caio, 27/12/2026). O Safari dele para no iOS 12: aqui só entra JavaScript antigo (ES5) e CSS sem gap em flex, inset, min() ou clamp().
-     Um bloco por vez, parado. O controle Bluetooth avança e volta. O texto fica só no aparelho. -->
+     Dois modos: contínuo, que sobe sozinho na velocidade escolhida (Caio, 28/12/2026 00:51), e por blocos, um por vez, parado. O texto fica só no aparelho. -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0c0c0e;color:#ecebe7;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%}
@@ -45,6 +45,16 @@ textarea{display:block;width:100%;height:230px;background:#151517;border:1px sol
 #conta{position:absolute;top:14px;left:20px;color:#5c5c5c;font-size:18px}
 #barra{position:absolute;top:0;left:0;right:0;background:#17171a;padding:12px;display:flex;flex-wrap:wrap;justify-content:center}
 #barra button{margin:4px}
+/* contínuo: o texto sobe por transição, que o aparelho antigo faz sem engasgar */
+#rolo{position:absolute;top:0;left:50%;font-weight:600;line-height:1.36;white-space:pre-wrap;word-wrap:break-word;will-change:transform}
+#veu{position:absolute;top:0;left:0;right:0;height:24%;background:-webkit-linear-gradient(top,#000 20%,rgba(0,0,0,0));background:linear-gradient(to bottom,#000 20%,rgba(0,0,0,0))}
+.guia{position:absolute;width:0;height:0;border-top:13px solid transparent;border-bottom:13px solid transparent}
+#gE{left:1.6%;border-left:18px solid #6b6b6b}#gD{right:1.6%;border-right:18px solid #6b6b6b}
+#aviso{position:absolute;left:0;right:0;bottom:7%;text-align:center;pointer-events:none}
+#aviso span{display:inline-block;background:#1d1d20;border-radius:14px;padding:12px 22px;font-size:24px;color:#dcdbd6}
+#espera{position:absolute;left:0;right:0;top:3%;text-align:center;font-size:120px;line-height:150px;font-weight:600;color:#ecebe7;pointer-events:none}
+.vel{display:flex;align-items:center}.vel button{width:72px;font-size:24px;padding:8px}.vel b{flex:1;text-align:center;font-size:22px;font-weight:600}
+#barra .vel{width:330px;margin:4px}
 </style>
 </head>
 <body>
@@ -54,9 +64,24 @@ textarea{display:block;width:100%;height:230px;background:#151517;border:1px sol
   <button id="ler" type="button">Começar a leitura</button>
   <p class="nota" id="resumo"></p>
 
+  <h2>Modo de leitura</h2>
+  <div class="fila" id="modo"><button type="button" data-v="cont">Contínuo</button><button type="button" data-v="bloco">Por blocos</button></div>
+
+  <div id="soCont">
+    <h2>Velocidade</h2>
+    <div class="vel" style="max-width:420px"><button type="button" id="casaMenos" aria-label="Mais devagar">−</button><b id="casaVel"></b><button type="button" id="casaMais" aria-label="Mais rápido">+</button></div>
+    <p class="nota">palavras por minuto</p>
+    <h2>Espera antes de começar</h2>
+    <div class="fila" id="esp"><button type="button" data-v="3">3 s</button><button type="button" data-v="5">5 s</button><button type="button" data-v="10">10 s</button></div>
+    <p class="nota">Durante a leitura: toque no meio para pausar e continuar, à esquerda para ir mais devagar, à direita para ir mais rápido. Arraste para voltar ou adiantar o texto. Toque no alto para os outros botões.</p>
+    <p class="nota">Para o iPad não apagar no meio da fala: Ajustes, Tela e Brilho, Bloqueio Automático, Nunca.</p>
+  </div>
+
+  <div id="soBloco">
   <h2>Tamanho de cada bloco</h2>
   <div class="fila" id="tam"><button type="button" data-v="60">Curto</button><button type="button" data-v="110">Médio</button><button type="button" data-v="180">Longo</button></div>
   <p class="nota">Para separar do seu jeito, deixe uma linha em branco entre uma ideia e outra.</p>
+  </div>
 
   <h2>Controle</h2>
   <div class="fila"><button type="button" id="apAv">Ensinar o botão de avançar</button><button type="button" id="apVo">Ensinar o botão de voltar</button></div>
@@ -66,13 +91,15 @@ textarea{display:block;width:100%;height:230px;background:#151517;border:1px sol
   <div id="lista"></div>
   <button type="button" id="novo" style="margin-top:12px">Novo texto</button>
 
-  <h2>Blocos deste texto</h2>
-  <ol id="blocos"></ol>
+  <div id="listaBlocos"><h2>Blocos deste texto</h2>
+  <ol id="blocos"></ol></div>
 </main>
 
 <div id="palco" tabindex="-1" hidden>
-  <div id="vidro"><div id="conta"></div><div id="atual"></div><div id="depois"></div></div>
+  <div id="vidro"><div id="conta"></div><div id="atual"></div><div id="depois"></div><div id="cont" hidden><div id="rolo"></div><div id="veu"></div><div class="guia" id="gE"></div><div class="guia" id="gD"></div></div><div id="espera" hidden></div></div>
+  <div id="aviso" hidden><span></span></div>
   <div id="barra" hidden>
+    <div class="vel" id="barraVel"><button type="button" id="menos" aria-label="Mais devagar">−</button><b id="vel"></b><button type="button" id="mais" aria-label="Mais rápido">+</button></div>
     <button type="button" id="sair">Sair</button><button type="button" id="inicio">Voltar ao começo</button><button type="button" id="menor">Letra menor</button><button type="button" id="maior">Letra maior</button><button type="button" id="espelho">Espelhar</button><button type="button" id="ponta">De cabeça para baixo</button>
   </div>
 </div>
@@ -119,20 +146,29 @@ function direcao(tecla, av, vo) {
   if (!tecla) return 0; if (tecla === av) return 1; if (tecla === vo) return -1;
   if (/^(ArrowRight|ArrowDown|PageDown|Enter| )$/.test(tecla)) return 1; if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(tecla)) return -1; return 0;
 }
+// Contínuo. Pixels por segundo para o texto inteiro passar no tempo de quem fala nessa velocidade
+function palavras(t) { return (String(t || '').match(/\S+/g) || []).length; }
+function passoVel(v, d) { return Math.max(50, Math.min(260, Math.round((v + d) / 5) * 5)); }
+function pxPorSegundo(altura, n, ppm) { return n > 0 ? altura / (n / ppm * 60) : 0; }
+function tempo(s) { s = Math.max(1, Math.round(s)); var m = Math.floor(s / 60), q = s % 60; return m ? m + ' min' + (q ? ' ' + q + ' s' : '') : q + ' s'; }
+// lugar do toque: no alto os botões, à esquerda mais devagar, à direita mais rápido, no meio pausa
+function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos' : x > W * .76 ? 'mais' : 'pausa'; }
 /*fim*/
 (function () {
   function $(id) { return document.getElementById(id); }
-  var CH = 'tp-blocos', S = { textos: [{ id: 1, x: '', i: 0 }], sel: 1, max: 110, letra: 1, esp: true, vira: false, av: '', vo: '' }, B = [], i = 0, lendo = false, ensina = '', ultimo = 0, some = 0;
+  var CH = 'tp-blocos', S = { textos: [{ id: 1, x: '', i: 0 }], sel: 1, max: 110, letra: 1, esp: true, vira: false, av: '', vo: '', modo: 'cont', ppm: 130, letraC: 1, espera: 5 }, B = [], i = 0, lendo = false, ensina = '', ultimo = 0, some = 0;
   try { var g = JSON.parse(localStorage.getItem(CH) || 'null'), k; if (g && g.textos && g.textos.length) for (k in g) S[k] = g[k]; } catch (e) {}
   function guarda() { try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) {} }
   function atual() { for (var n = 0; n < S.textos.length; n++) if (S.textos[n].id === S.sel) return S.textos[n]; S.sel = S.textos[0].id; return S.textos[0]; }
   function titulo(t) { var l = (t.x || '').trim().split('\n')[0]; return l ? l.slice(0, 80) : 'Texto vazio'; }
   function mostraTecla(t) { return { ' ': 'espaço', ArrowRight: 'seta para a direita', ArrowLeft: 'seta para a esquerda', ArrowUp: 'seta para cima', ArrowDown: 'seta para baixo', PageDown: 'página para baixo', PageUp: 'página para cima' }[t] || t; }
 
+  function marca(id, v) { Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === String(v)); }); }
   function desenha() {
     var t = atual(), lista = $('lista'), ol = $('blocos'), n; B = separa(t.x, S.max); if (t.i >= B.length) t.i = 0;
-    $('ler').disabled = !B.length; $('ler').textContent = t.i > 0 ? 'Continuar do bloco ' + (t.i + 1) : 'Começar a leitura';
-    n = (t.x.match(/\S+/g) || []).length; $('resumo').textContent = B.length ? B.length + (B.length === 1 ? ' bloco' : ' blocos') + ', cerca de ' + Math.max(1, Math.round(n / 2.5)) + ' segundos de fala' : '';
+    var cont = S.modo === 'cont'; $('soCont').hidden = !cont; $('soBloco').hidden = $('listaBlocos').hidden = cont; $('casaVel').textContent = S.ppm; marca('modo', S.modo); marca('esp', S.espera);
+    $('ler').disabled = !B.length; $('ler').textContent = cont ? (t.p > 0 ? 'Continuar de onde parou' : 'Começar a leitura') : t.i > 0 ? 'Continuar do bloco ' + (t.i + 1) : 'Começar a leitura';
+    n = palavras(t.x); $('resumo').textContent = !B.length ? '' : cont ? n + ' palavras, cerca de ' + tempo(n / S.ppm * 60) + ' nessa velocidade' : B.length ? B.length + (B.length === 1 ? ' bloco' : ' blocos') + ', cerca de ' + Math.max(1, Math.round(n / 2.5)) + ' segundos de fala' : '';
     Array.prototype.forEach.call(document.querySelectorAll('#tam button'), function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-v') === S.max); });
     lista.innerHTML = ''; S.textos.forEach(function (q) {
       var l = document.createElement('div'), a = document.createElement('button'), x = document.createElement('button'); l.className = 'linha'; a.type = x.type = 'button'; a.className = 'nome' + (q.id === S.sel ? ' sel' : ''); a.textContent = titulo(q); x.className = 'apaga'; x.textContent = 'Apagar';
@@ -144,43 +180,82 @@ function direcao(tecla, av, vo) {
 
   // leitura: a maior letra que cabe na tela, com o bloco no meio, onde fica a lente
   function pinta() {
-    if (!lendo) return; var W = window.innerWidth, H = window.innerHeight, a = $('atual'), larg = Math.round(W * .84), alt = H * .70, lo = 24, hi = Math.min(W, H) * .15 * S.letra, m; if (hi < lo) hi = lo;
+    if (!lendo) return; $('cont').hidden = $('barraVel').hidden = S.modo !== 'cont'; $('atual').hidden = $('depois').hidden = $('conta').hidden = S.modo === 'cont'; vidro(); if (S.modo === 'cont') { arruma(); return; }
+    var W = window.innerWidth, H = window.innerHeight, a = $('atual'), larg = Math.round(W * .84), alt = H * .70, lo = 24, hi = Math.min(W, H) * .15 * S.letra, m; if (hi < lo) hi = lo;
     a.textContent = B[i]; a.style.width = larg + 'px'; a.style.marginLeft = -larg / 2 + 'px';
     for (var n = 0; n < 9; n++) { m = (lo + hi) / 2; a.style.fontSize = m + 'px'; if (a.offsetHeight <= alt && a.scrollWidth <= larg + 1) lo = m; else hi = m; } a.style.fontSize = Math.floor(lo) + 'px';
     a.style.top = Math.round((H * .96 - a.offsetHeight) / 2) + 'px';
     $('depois').textContent = i + 1 < B.length ? B[i + 1].replace(/\n/g, ' ') : 'fim'; $('conta').textContent = (i + 1) + ' de ' + B.length;
-    $('vidro').style.webkitTransform = $('vidro').style.transform = 'scale(' + (S.esp ? -1 : 1) + ',' + (S.vira ? -1 : 1) + ')';
-    $('espelho').textContent = S.esp ? 'Tirar o espelho' : 'Espelhar';
   }
+  function vidro() { $('vidro').style.webkitTransform = $('vidro').style.transform = 'scale(' + (S.esp ? -1 : 1) + ',' + (S.vira ? -1 : 1) + ')'; $('espelho').textContent = S.esp ? 'Tirar o espelho' : 'Espelhar'; }
+
+  // ---- contínuo. y é quanto o texto já subiu; a linha de leitura fica a 40% da altura
+  var R = { y: 0, alt: 1, v: 0, roda: false, quando: 0, conta: 0, fim: 0, aviso: 0, trava: null, dedo: null };
+  function poe(y, seg) { var e = $('rolo'), t = seg ? 'transform ' + seg + 's linear' : 'none'; e.style.webkitTransition = seg ? '-webkit-' + t : t; e.style.transition = t; e.style.webkitTransform = e.style.transform = 'translate3d(0,' + (Math.round(window.innerHeight * .40 - R.linha / 2) - y) + 'px,0)'; }
+  function onde() { return R.roda ? Math.min(R.alt, R.y + R.v * (Date.now() - R.quando) / 1000) : R.y; }
+  function arruma() {   // letra, largura e velocidade para esta tela, sem perder o lugar
+    var W = window.innerWidth, H = window.innerHeight, e = $('rolo'), f = R.pronto ? onde() / R.alt : (atual().p || 0), larg = Math.round(W * .86), px = Math.round(Math.min(W, H) * .085 * S.letraC), rodava = R.roda;
+    e.textContent = atual().x.replace(/\r/g, '').trim(); e.style.width = larg + 'px'; e.style.marginLeft = -larg / 2 + 'px'; e.style.fontSize = px + 'px'; R.linha = px * 1.36; R.alt = Math.max(1, e.offsetHeight); R.y = f * R.alt; R.v = pxPorSegundo(R.alt, palavras(atual().x), S.ppm); R.pronto = true; R.roda = false;
+    $('gE').style.top = $('gD').style.top = Math.round(H * .40 - 13) + 'px'; $('vel').textContent = S.ppm; poe(R.y); if (rodava) solta();
+  }
+  function solta() {
+    clearTimeout(R.fim); if (R.y >= R.alt - 1) { R.y = 0; poe(0); } var falta = (R.alt - R.y) / R.v; if (!(falta > 0)) return; void $('rolo').offsetHeight; R.roda = true; R.quando = Date.now(); poe(R.alt, falta);
+    R.fim = setTimeout(function () { R.y = R.alt; R.roda = false; poe(R.alt); lugar(0); avisa('Fim. Toque para recomeçar', true); }, falta * 1000 + 60); acesa();
+  }
+  function segura() { var y = onde(); clearTimeout(R.fim); clearInterval(R.conta); R.conta = 0; $('espera').hidden = true; R.y = y; R.roda = false; poe(y); }
+  function lugar(p) { atual().p = p; guarda(); }
+  function guardaLugar() { var p = R.y / R.alt; lugar(p > .002 && p < .995 ? p : 0); }
+  function avisa(t, fica) { clearTimeout(R.aviso); $('aviso').hidden = false; $('aviso').firstChild.textContent = t; if (!fica) R.aviso = setTimeout(function () { $('aviso').hidden = true; }, 1400); }
+  function comeca() {   // contagem e larga
+    var n = S.espera, e = $('espera'); clearInterval(R.conta); $('aviso').hidden = true; e.textContent = n; e.hidden = false; R.conta = setInterval(function () { n--; if (n > 0) { e.textContent = n; return; } clearInterval(R.conta); R.conta = 0; e.hidden = true; solta(); }, 1000);
+  }
+  function pausa() { if (R.roda || R.conta) { segura(); guardaLugar(); avisa('Pausado. Toque para continuar', true); } else { $('aviso').hidden = true; if (R.y >= R.alt - 1) { R.y = 0; poe(0); } solta(); } }
+  function velocidade(d) { S.ppm = passoVel(S.ppm, d); guarda(); $('vel').textContent = $('casaVel').textContent = S.ppm; if (!lendo) { desenha(); return; } var rodava = R.roda; if (rodava) { R.y = onde(); R.roda = false; poe(R.y); } R.v = pxPorSegundo(R.alt, palavras(atual().x), S.ppm); if (rodava) solta(); avisa(S.ppm + ' palavras por minuto'); }
+  function volta(linhas) { var rodava = R.roda; if (rodava) segura(); R.y = Math.max(0, Math.min(R.alt, R.y - linhas * R.linha)); poe(R.y); guardaLugar(); if (rodava) solta(); }
+  function acesa() { if (navigator.wakeLock && !R.trava) navigator.wakeLock.request('screen').then(function (w) { R.trava = w; w.addEventListener('release', function () { R.trava = null; }); }, function () {}); }
+  function apaga() { if (R.trava) { R.trava.release(); R.trava = null; } }
   function anda(d) { var n = i + d; if (n < 0 || n >= B.length) return; i = n; atual().i = i; guarda(); pinta(); }
-  function abre() { if (!B.length) return; ensina = ''; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); i = Math.min(atual().i || 0, B.length - 1); lendo = true; $('palco').hidden = false; $('casa').hidden = true; window.scrollTo(0, 0); barra(false); pinta(); $('palco').focus(); }
-  function fecha() { if (i === B.length - 1) atual().i = 0; guarda(); lendo = false; $('palco').hidden = true; $('casa').hidden = false; desenha(); }
+  function abre() { if (!B.length) return; ensina = ''; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); i = Math.min(atual().i || 0, B.length - 1); lendo = true; $('palco').hidden = false; $('casa').hidden = true; window.scrollTo(0, 0); barra(false); $('aviso').hidden = true; R.pronto = false; R.roda = false; pinta(); $('palco').focus(); if (S.modo === 'cont') comeca(); }
+  function fecha() { if (S.modo === 'cont') { segura(); guardaLugar(); $('aviso').hidden = true; apaga(); } else if (i === B.length - 1) atual().i = 0; guarda(); lendo = false; $('palco').hidden = true; $('casa').hidden = false; desenha(); }
   function barra(v) { clearTimeout(some); $('barra').hidden = !v; if (v) some = setTimeout(function () { $('barra').hidden = true; }, 6000); }
 
   $('txt').value = atual().x;
-  $('txt').oninput = function () { var t = atual(); t.x = this.value; t.i = 0; guarda(); desenha(); };
+  $('txt').oninput = function () { var t = atual(); t.x = this.value; t.i = 0; t.p = 0; guarda(); desenha(); };
   $('tam').onclick = function (e) { var v = +e.target.getAttribute('data-v'); if (v) { S.max = v; atual().i = 0; guarda(); desenha(); } };
   $('novo').onclick = function () { var t = { id: Date.now(), x: '', i: 0 }; S.textos.unshift(t); S.sel = t.id; $('txt').value = ''; guarda(); desenha(); window.scrollTo(0, 0); $('txt').focus(); };
   $('ler').onclick = abre; $('sair').onclick = fecha;
-  $('inicio').onclick = function () { i = 0; atual().i = 0; guarda(); pinta(); barra(false); };
-  function letra(f) { S.letra = Math.max(.4, Math.min(1.6, S.letra * f)); guarda(); pinta(); barra(true); }
+  $('modo').onclick = function (e) { var v = e.target.getAttribute('data-v'); if (v) { S.modo = v; guarda(); desenha(); } };
+  $('esp').onclick = function (e) { var v = +e.target.getAttribute('data-v'); if (v) { S.espera = v; guarda(); desenha(); } };
+  $('casaMenos').onclick = function () { velocidade(-5); }; $('casaMais').onclick = function () { velocidade(5); };
+  $('menos').onclick = function () { velocidade(-5); barra(true); }; $('mais').onclick = function () { velocidade(5); barra(true); };
+  $('inicio').onclick = function () { if (S.modo === 'cont') { segura(); R.y = 0; poe(0); lugar(0); barra(false); comeca(); return; } i = 0; atual().i = 0; guarda(); pinta(); barra(false); };
+  function letra(f) { if (S.modo === 'cont') S.letraC = Math.max(.5, Math.min(2, S.letraC * f)); else S.letra = Math.max(.4, Math.min(1.6, S.letra * f)); guarda(); pinta(); barra(true); }
   $('menor').onclick = function () { letra(1 / 1.12); }; $('maior').onclick = function () { letra(1.12); };
   $('espelho').onclick = function () { S.esp = !S.esp; guarda(); pinta(); barra(true); }; $('ponta').onclick = function () { S.vira = !S.vira; guarda(); pinta(); barra(true); };
   function aprende(q) { return function () { ensina = q; $('tecla').textContent = 'Aperte agora, no controle, o botão que vai ' + (q === 'av' ? 'avançar' : 'voltar') + '.'; if (this.blur) this.blur(); }; }
   $('apAv').onclick = aprende('av'); $('apVo').onclick = aprende('vo');
 
   // toque: no alto da tela abre os botões, na esquerda volta, no resto avança
-  $('palco').addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
-  $('palco').addEventListener('click', function (e) { var n = e.target; while (n && n !== this) { if (n.id === 'barra') return; n = n.parentNode; } if (!$('barra').hidden) { barra(false); return; } if (e.clientY < window.innerHeight * .18) barra(true); else anda(e.clientX < window.innerWidth * .33 ? -1 : 1); });
+  $('palco').addEventListener('touchmove', function (e) { e.preventDefault(); arrasta(e); }, { passive: false });
+  // contínuo: arrastar move o texto na mão; ao soltar, ele segue se estava andando
+  function noTexto(e) { var n = e.target; while (n && n.id !== 'palco') { if (n.id === 'barra') return false; n = n.parentNode; } return true; }
+  $('palco').addEventListener('touchstart', function (e) { R.dedo = null; if (S.modo === 'cont' && !R.conta && e.touches.length === 1 && noTexto(e)) R.dedo = { y: e.touches[0].clientY, on: false }; });
+  function arrasta(e) { var d = R.dedo; if (!d) return; var m = e.touches[0].clientY - d.y; if (!d.on) { if (Math.abs(m) < 14) return; d.on = true; d.rodava = R.roda; segura(); d.y0 = R.y; d.y = e.touches[0].clientY; m = 0; $('aviso').hidden = true; } R.y = Math.max(0, Math.min(R.alt, d.y0 - m * (S.vira ? -1 : 1))); poe(R.y); }
+  function larga() { var d = R.dedo; R.dedo = null; if (!d || !d.on) return; R.soltou = Date.now(); guardaLugar(); if (d.rodava) solta(); else avisa('Pausado. Toque para continuar', true); }
+  $('palco').addEventListener('touchend', larga); $('palco').addEventListener('touchcancel', larga);
+  $('palco').addEventListener('click', function (e) { var n = e.target; while (n && n !== this) { if (n.id === 'barra') return; n = n.parentNode; } if (R.soltou && Date.now() - R.soltou < 500) return; if (!$('barra').hidden) { barra(false); return; }
+    if (S.modo === 'cont') { var z = R.conta ? 'pausa' : zona(e.clientX, e.clientY, window.innerWidth, window.innerHeight); if (z === 'barra') barra(true); else if (z === 'pausa') pausa(); else velocidade(z === 'mais' ? 5 : -5); return; }
+    if (e.clientY < window.innerHeight * .18) barra(true); else anda(e.clientX < window.innerWidth * .33 ? -1 : 1); });
 
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return; var t = nomeTecla(e), alvo = e.target, escreve = alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'INPUT');
     if (!lendo) { if (escreve) return; if (ensina && t) { e.preventDefault(); S[ensina] = t; if (S.av === S.vo) S[ensina === 'av' ? 'vo' : 'av'] = ''; $('tecla').textContent = 'Pronto. O botão "' + mostraTecla(t) + '" agora vai ' + (ensina === 'av' ? 'avançar' : 'voltar') + '.'; ensina = ''; guarda(); return; }
       if (t && alvo === document.body) { var q = direcao(t, S.av, S.vo); $('tecla').textContent = 'Chegou: ' + mostraTecla(t) + (q ? '. Na leitura, ele ' + (q > 0 ? 'avança.' : 'volta.') : '. Ensine nos botões acima o que ele faz.'); } return; }
     if (t === 'Escape' && S.av !== t && S.vo !== t) { e.preventDefault(); fecha(); return; }
-    var d = direcao(t, S.av, S.vo); if (!d) return; e.preventDefault(); if (e.repeat || Date.now() - ultimo < 120) return; ultimo = Date.now(); barra(false); anda(d);
+    var d = direcao(t, S.av, S.vo); if (!d) return; e.preventDefault(); if (e.repeat || Date.now() - ultimo < 120) return; ultimo = Date.now(); barra(false); if (S.modo === 'cont') { if (t === 'ArrowUp' && S.vo !== t && S.av !== t) velocidade(5); else if (t === 'ArrowDown' && S.av !== t && S.vo !== t) velocidade(-5); else if (d > 0) pausa(); else volta(3); } else anda(d);
   });
   window.addEventListener('resize', pinta); window.addEventListener('orientationchange', function () { setTimeout(pinta, 350); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && lendo && S.modo === 'cont' && (R.roda || R.conta)) { segura(); guardaLugar(); avisa('Pausado. Toque para continuar', true); } });
   desenha();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();

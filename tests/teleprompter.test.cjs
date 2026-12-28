@@ -15,3 +15,10 @@ test('O controle avança e volta, com os nomes antigos do Safari e com botão en
   assert.equal(direcao('b','b',''),1);assert.equal(direcao('ArrowRight','ArrowLeft','ArrowRight'),-1);
 });
 test('Abrir o teleprompter não mexe na cópia do Prisma guardada no aparelho',()=>{assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/\(termos\|tp\)/);assert.ok(!/Maria|Simone|Rita|paciente/.test(html))});
+test('Contínuo: a velocidade sai das palavras por minuto e o toque sabe onde está',()=>{
+  const {palavras,passoVel,pxPorSegundo,tempo,zona}=new Function(puro+';return {palavras,passoVel,pxPorSegundo,tempo,zona}')();
+  assert.equal(palavras(' um dois\n\ntrês '),3);assert.equal(pxPorSegundo(6000,130,130),100);assert.equal(pxPorSegundo(6000,130,260),200);assert.equal(pxPorSegundo(100,0,130),0);
+  assert.equal(passoVel(130,5),135);assert.equal(passoVel(50,-5),50);assert.equal(passoVel(260,5),260);assert.equal(tempo(80),'1 min 20 s');assert.equal(tempo(45),'45 s');assert.equal(tempo(120),'2 min');
+  assert.deepEqual([[500,50],[100,400],[900,400],[500,400]].map(p=>zona(p[0],p[1],1024,768)),['barra','menos','mais','pausa']);
+  assert.match(html,/data-v="cont">Contínuo/);assert.match(html,/data-v="bloco">Por blocos/);
+});
