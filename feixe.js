@@ -326,7 +326,7 @@ vec2 orbita(sampler2D zt,mat3 im,vec2 g,float piv){if(orb==0.)return g;float x0=
 float rampa(vec4 s,vec2 p,float ca){if(s.x==0.||(qz<=0.&&s.w<.5))return 1.;if(s.w>.5)p.y+=min(110.,(p.x-540.)*(p.x-540.)/800.);if(foto>0.&&s.x>1.5&&s.z>20.){float v=130.*max(S((ca-.08)/.35),.7*S((p.y-qx)/90.));s.y-=v;s.z+=v;}float c=abs(s.x)>1.5?p.x:p.y,k=S((c-s.y)/s.z);return s.x>0.?1.-k:k;}
 // Foco: quanto da luz fica em cada ponto da tela. Medido no brilho que se ve
 float cair(vec4 l,vec2 p){if(l.z<=0.)return 1.;vec2 d=p-l.xy;float c=cos(lzp.x),s=sin(lzp.x);return S((length(vec2(c*d.x+s*d.y,c*d.y-s*d.x)/l.zw)-1.)/lzp.z);}
-float fica(vec2 p){return lzp.w<.5?1.:pow(mix(1.,lzp.y,cair(lz1,p)*cair(lz2,p)),2.2);}
+float fica(vec2 p){return lzp.w<.5?1.:pow(mix(1.,lzp.y,cair(lz1,p)*cair(lz2,p))*lzp.w,2.2);}
 vec4 parado(sampler2D c,sampler2D m,sampler2D n,sampler2D zt,mat3 im,vec4 h,vec2 g){R r=le(c,m,n,zt,im,h,g);return vec4(r.f*r.a*r.vis,r.a);}
 void main(){vec2 p=vec2(q.x,1.-q.y)*vec2(W,H),pb=vec2(p.x-orb*780.,p.y),pf=cam.x==1.?p:cam.yz+(p-cam.yz-cad)/cam.x,qf=cam.x==1.?q:vec2(pf.x/W,1.-pf.y/H);
  vec3 fd=fundo(pb,cai.y>0.?1.:1.+.10*qz,mix(es.x,.5,fim));if(foto>0.)fd=fd*vec3(.15,.20,.36)*(1.-ponte)+cenario(p);vec3 im=fd;float livre=1.,fo=0.;vec3 pp=vec3(pb,520.);vec2 up=vec2(dot(pp,Nn),dot(pp,Vv));
@@ -388,16 +388,18 @@ class Desenho{
 /* ---------- foco de luz (Caio, 27/12/2026 14:20 e 14:40) ----------
    Dentro da área a foto fica como é, 100% no diâmetro inteiro. Da borda para fora a luz cai aos poucos, em metade do raio, até 50%.
    O formato é uma elipse leve, com a inclinação do anel; de frente, um círculo.
-   foco: {x, y, r, dois} no rosto do Antes: origem entre os olhos, y para o queixo, unidade = distância dos olhos ao queixo */
+   foco: {x, y, r} ou {lista, i, modo} no rosto do Antes: origem entre os olhos, y para o queixo, unidade = distância dos olhos ao queixo */
 const Foco={NIVEL:.5,HALO:.5,HMIN:.15,LARGA:1.2,MIN:.07,MAX:1.1,
   giro:(lm)=>giroDe(lm),vista:g=>Math.abs(g)<15?'frente':Math.abs(g)<50?'45':'perfil',
   base(lm){const o=meio(lm[33],lm[263]),q=lm[152],l=dist(q,o)||1,ey=[(q[0]-o[0])/l,(q[1]-o[1])/l];return {o,l,ey,ex:[ey[1],-ey[0]]}},
   rosto(b,p){const x=(p[0]-b.o[0])/b.l,y=(p[1]-b.o[1])/b.l;return [x*b.ex[0]+y*b.ex[1],x*b.ey[0]+y*b.ey[1]]},
   foto(b,p){return [0,1].map(i=>b.o[i]+b.l*(p[0]*b.ex[i]+p[1]*b.ey[i]))},
-  prende(f){return {x:CLR(f.x,-1.5,1.5),y:CLR(f.y,-1.1,1.6),r:CLR(f.r,Foco.MIN,Foco.MAX),dois:f.dois!==false}},
+  prende(f){return {x:CLR(f.x,-1.5,1.5),y:CLR(f.y,-1.1,1.6),r:CLR(f.r,Foco.MIN,Foco.MAX)}},
   // olheira e maçã, do lado que aparece mais
   padrao(lm){const b=Foco.base(lm),lado=(L)=>{const P=L.map(i=>Foco.rosto(b,lm[i])),e=i=>[Math.min(...P.map(p=>p[i])),Math.max(...P.map(p=>p[i]))],X=e(0),Y=e(1),c=[(X[0]+X[1])/2,(Y[0]+Y[1])/2];return {x:c[0],y:c[1],r:Math.max(...P.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])))}},
-    a=lado([340,346,347,348,329,425,411,376,352,449,450,451,350]),d=lado([111,117,118,119,100,205,187,147,123,229,230,231,121]);return {...(a.r>=d.r?a:d),dois:true}},
+    a=lado([340,346,347,348,329,425,411,376,352,449,450,451,350]),d=lado([111,117,118,119,100,205,187,147,123,229,230,231,121]);return {...(a.r>=d.r?a:d)}},
+  // outro foco: o primeiro lugar do rosto que ainda não tem luz. Canto da boca, mandíbula, testa e a outra maçã
+  outro(lm,L){const b=Foco.base(lm),lado=Math.sign((L[0]||Foco.padrao(lm)).x)||1,p=i=>Foco.rosto(b,lm[i]),esq=p(263)[0]>0,v=lado>0===esq;for(const i of v?[291,397,151,118]:[61,172,151,347]){let [x,y]=p(i);if(i===397||i===172)x*=.85;if(L.every(f=>Math.hypot(f.x-x,f.y-y)>.25))return Foco.prende({x,y,r:.24})}const u=L[L.length-1];return Foco.prende({x:u.x*.4,y:u.y-.25,r:u.r})},
   // o mesmo ponto da pele na outra foto
   leva(A,D,p){const a=Foco.base(A),d=Foco.base(D);let s=0,x=0,y=0;for(let i=0;i<468;i++){const q=Foco.rosto(a,A[i]),v=Foco.rosto(d,D[i]),w=Math.pow(.004+(p[0]-q[0])**2+(p[1]-q[1])**2,-1.45);s+=w;x+=w*(v[0]-q[0]);y+=w*(v[1]-q[1])}return [p[0]+x/s,p[1]+y/s]},
   // meias medidas e inclinação da mancha para um raio dado
@@ -421,7 +423,7 @@ const golpe=(t,a,b)=>{const x=Math.pow(CLR((t-a)/(b-a),0,1),.85),p=Math.pow(x,3.
 const bate=(t,a,b)=>1-Math.pow(1-Math.pow(CLR((t-a)/(b-a),0,1),4),2.3);
 const quin=(t,a,b)=>{t=CLR((t-a)/(b-a),0,1);return t*t*t*(10+t*(-15+6*t))};
 class Filme{
-  /* fotos: {A, D} como em cabeca(). modo: transversal | classica | espectral | detalhe | morph | foco. foco: {x, y, r, dois}. luz: lado | cima. datas: ['AAAA-MM-DD', ...] */
+  /* fotos: {A, D} como em cabeca(). modo: transversal | classica | espectral | detalhe | morph | foco. foco: {x, y, r} ou {lista, i, modo}. luz: lado | cima. datas: ['AAAA-MM-DD', ...] */
   static async cria({fotos,meio=null,dias=[],foco=null,modo='transversal',luz='lado',datas=[],selo=[],ajuste=null,aviso=()=>{}}){
     const f=new Filme();f.fotos=fotos;f.foco=foco;const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),g=(ga+gd)/2;f.giro=g;f.vista=Math.abs(g)<15?'frente':Math.abs(g)<50?'45':'perfil';
     f.esp=f.vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;f.R={};
@@ -475,7 +477,7 @@ class Filme{
     if(aj||!this.ajuste)this.ajusta(aj);this.aj={...this.ajuste};this.K=null;
     this.guarda();this.desfila();
     const nome=modo==='transversal'?(this.vista==='frente'?(luz==='cima'?'B-frontal':'A-frontal'):this.vista==='45'?'A-45':'A-perfil'):modo,lat=LATERAL[nome]&&this.esp,{A,D}=this.sil;
-    const fr=this.vista==='frente',c=this.c=lat?enquadra(nome,D,A,fr,this.vista):enquadra(nome,A,D,fr,this.vista,(this.meio||[]).map(q=>q.sil));if(c.evo)this.tempos(c);this.modo=modo;this.luz=luz;this.nome=nome;
+    const fr=this.vista==='frente',c=this.c=lat?enquadra(nome,D,A,fr,this.vista):enquadra(nome,A,D,fr,this.vista,(this.meio||[]).map(q=>q.sil));if(c.evo)this.tempos(c);if(c.foco)this.temposFoco(c);this.modo=modo;this.luz=luz;this.nome=nome;
     if(this.vista==='frente'&&c.fundo===114&&!c.foto)c.fundo=204;
     if(lat){c.olho={A:c.olho.D,D:c.olho.A};if(c.perto)c.perto.olho={A:c.perto.olho.D,D:c.perto.olho.A};
       if(c.janelas)for(const j of c.janelas.caixas)j.x=W-j.x-j.w}
@@ -489,21 +491,44 @@ class Filme{
     if(c.janelas){if(this.vista==='frente')c.janelas.pele=[280,425,266];if(this.esp)c.janelas.pele=c.janelas.pele.map(i=>({280:50,352:123,425:205,266:36})[i]);c.janelas.caixas.forEach((j,i)=>this.janela(j,i))}
     this.sombra();this.NU=1600;this.P=new Float32Array(this.NU*NV*3);this.T=new Float32Array(this.P.length);this.fim=2.5+c.mais;this.dv=null;
     this.t0=this.toque();if(c.morph&&!c.evo)this.passos();this.dura=c.dura||(c.perto&&!c.foto?6.4:5.2);this.parado={}}
+  // que janela de pele está debaixo do dedo (x e y da tela)
+  caixaEm(x,y){const j=(this.c.janelas?.caixas||[]).find(j=>{const X=this.esp?W-j.x-j.w:j.x;return x>=X&&x<=X+j.w&&y>=j.y&&y<=j.y+j.h});return j?j.k:null}
+  // anda, aproxima e gira a pele da janela. d: dedo na tela, desde L0 (como estava quando ele encostou)
+  mexePele(k,L0,d){const r=this.R[k],g=(this.esp?-1:1)*this.K[k].g+L0.giro,c=Math.cos(-g),s=Math.sin(-g),mx=d.x*c-d.y*s,my=d.x*s+d.y*c,L=this.fotos[k].lupa={x:CLR(L0.x-mx/L0.s,0,1),y:CLR(L0.y-my*r.w/(L0.s*r.h),0,1),s:L0.s*(d.k||1),giro:L0.giro+(d.r||0)};return L}
+  trocaPele(k){this.c.janelas?.caixas.forEach((j,i)=>{if(j.k===k)this.janela(j,i)});this.ult=null}
   janela(j,i){   // pedaço de pele tirado da foto original, no mesmo nível do rosto; se a montagem tem lupa escolhida, vale o ponto dela
     const r=this.R[j.k],L=this.fotos[j.k].lupa,P=this.c.janelas.pele.map(i=>r.lm[i]);let s=this.c.janelas.esc/r.l,g=this.K[j.k].g,px=P.reduce((q,v)=>q+v[0],0)/3,py=P.reduce((q,v)=>q+v[1],0)/3;
     if(L){s=L.s/r.w;g+=(this.esp?-1:1)*L.giro;px=(this.esp?1-L.x:L.x)*r.w;py=L.y*r.h}
-    const mx=Math.min(r.w/2,j.w/2/s);px=CLR(px,mx,r.w-mx);j.pt=[px,py];const src=this.fotos[j.k].src,cv=tela(j.w,j.h),x=cv.getContext('2d');x.imageSmoothingQuality='high';x.translate(j.w/2,j.h/2);x.rotate(g);x.scale(s,s);x.translate(-px,-py);if(this.c.foto){const q=tela(r.w,r.h);q.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.cor.buffer,r.cor.byteOffset,r.w*r.h*4),r.w,r.h),0,0);x.save();x.setTransform(1,0,0,1,0,0);const f=x.createLinearGradient(0,0,0,j.h);f.addColorStop(0,'#070a14');f.addColorStop(1,'#04050a');x.fillStyle=f;x.fillRect(0,0,j.w,j.h);x.restore();x.drawImage(q,0,0,r.w,r.h);solta(q)}   // no Espectral a sala não aparece dentro do detalhe
+    const mx=Math.min(r.w/2,j.w/2/s);px=CLR(px,mx,r.w-mx);j.pt=[px,py];const src=this.fotos[j.k].src,cv=tela(j.w,j.h),x=cv.getContext('2d');x.imageSmoothingQuality='high';x.translate(j.w/2,j.h/2);x.rotate(g);x.scale(s,s);x.translate(-px,-py);if(this.c.foto){let q=this.pele?.[j.k];if(!q){q=tela(r.w,r.h);q.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.cor.buffer,r.cor.byteOffset,r.w*r.h*4),r.w,r.h),0,0);(this.pele||(this.pele={}))[j.k]=q}x.save();x.setTransform(1,0,0,1,0,0);const f=x.createLinearGradient(0,0,0,j.h);f.addColorStop(0,'#070a14');f.addColorStop(1,'#04050a');x.fillStyle=f;x.fillRect(0,0,j.w,j.h);x.restore();x.drawImage(q,0,0,r.w,r.h)}   // no Espectral a sala não aparece dentro do detalhe
     else{if(this.esp){x.translate(r.w,0);x.scale(-1,1)}x.drawImage(src,0,0,r.w,r.h)}
     const G=this.gl.g;this.gl.textura('j'+i,G.SRGB8_ALPHA8,j.w,j.h,G.RGBA,G.UNSIGNED_BYTE,x.getImageData(0,0,j.w,j.h).data,!!this.c.foto);solta(cv)}
   // o acelerar e o frear acontecem dentro do zoom. Chegou no foco, a imagem para (Caio, 27/12/2026 17:09)
   // foco vai de 0 (rosto todo aceso, câmera longe) a 1 (só a área, câmera perto) e volta. trava: enquanto o dedo mexe na luz, a câmera espera
-  cena(tv){const T=this.c.tempo,L=this.luzes(0),v=this.trava,k=v?v.k:1,mix=(a,b)=>v?a+(b-a)*k:b,r=(this.foco||this.focoP).r,f=bate(tv,...T.fecha)*(1-golpe(tv,...T.abre)),x=mix(v?.x,L.reduce((s,l)=>s+l.x,0)/L.length),y=mix(v?.y,L.reduce((s,l)=>s+l.y,0)/L.length),rc=mix(v?.r,r);
-    return {foco:f,z:Math.pow(Foco.perto(rc),f),x,y,r:rc,dx:(540-x)*.7*f,dy:(930-y)*.6*f}}
-  mudaFoco(foco){this.foco=foco?Foco.prende(foco):null;this.ult=null}
-  /* onde a luz está na tela (sem espelho) no instante u da mudança: uma mancha, ou duas de frente */
-  luzes(u){
-    const {A,D}=this.R,esp=this.esp?-1:1,f=this.foco||(this.focoP||(this.focoP=(()=>{const p=Foco.padrao(A.lm);return {...p,x:p.x*esp}})())),px=(k,p)=>{const r=this.R[k],b=Foco.base(r.lm),q=Foco.foto(b,p),g=this.K[k].g,s=this.K[k].s,x=(q[0]-r.o[0])*s,y=(q[1]-r.o[1])*s,o=this.c.olho[k];return [o[0]+Math.cos(g)*x-Math.sin(g)*y,o[1]+Math.sin(g)*x+Math.cos(g)*y]};
-    const m=Foco.forma(this.vista,f.r*this.c.esc);return (this.vista==='frente'&&f.dois!==false?[1,-1]:[1]).map(v=>{const p=[f.x*esp*v,f.y],a=px('A',p),d=px('D',Foco.leva(A.lm,D.lm,p));return {x:a[0]+(d[0]-a[0])*u,y:a[1]+(d[1]-a[1])*u,...m}})}
+  cena(tv){const T=this.c.tempo,q=this.lente(tv),F=this.listaFoco(),a=this.luzes(0,q.i)[0],b=q.k?this.luzes(0,q.i+1)[0]:a,v=this.trava,k=v?v.k:1,mix=(a,b)=>v?a+(b-a)*k:b,vai=(a,b)=>a+(b-a)*q.k,f=bate(tv,...T.fecha)*(1-golpe(tv,...T.abre)),x=mix(v?.x,vai(a.x,b.x)),y=mix(v?.y,vai(a.y,b.y)),rc=mix(v?.r,q.k?vai(F[q.i].r,F[q.i+1].r):F[q.i].r);
+    return {foco:f,z:Math.pow(Foco.perto(rc),f*(1-.42*4*q.k*(1-q.k))),x,y,r:rc,dx:(540-x)*.7*f,dy:(930-y)*.6*f,luz:q.luz}}
+  // um foco ou vários em sequência: {lista:[...], i: o escolhido, modo: 'cada' muda em cada área, 'fim' passa por todas no Antes e muda depois de abrir}
+  set foco(v){const L=v&&(v.lista||[v]);this.focos=L&&L.length?L.map(Foco.prende):null;this.focoI=CLR(v?.i|0,0,(L?.length||1)-1);this.focoModo=v?.modo==='fim'?'fim':'cada'}
+  get foco(){return this.focos?this.focos[this.focoI]:null}
+  mudaFoco(foco){this.foco=foco;this.ult=null}
+  listaFoco(){return this.focos||[this.focoP||(this.focoP=(()=>{const p=Foco.padrao(this.R.A.lm);return {...p,x:p.x*(this.esp?-1:1)}})())]}
+  /* Vários focos (Caio, 28/12/2026 01:01). Chega no primeiro, muda, fica; no caminho até o próximo a lente anda, a luz baixa e o rosto volta ao Antes no escuro; chega, muda de novo. No último, clareia enquanto afasta, já no Depois.
+     Com um foco só, os tempos são os aprovados */
+  temposFoco(c){const n=this.listaFoco().length,T=c.tempo;if(n<2)return;const cada=this.focoModo!=='fim',O=CENAS.foco.tempo,ANDA=1.0;let t=T.fecha[1],fim;T.anda=[];T.trocas=[];T.paradas=[];
+    for(let i=0;i<n;i++){T.paradas.push(t+.16);if(cada){T.trocas.push({t:[t+.34,t+.91],para:1});fim=t+.91+(i<n-1?.60:.676)}else fim=t+.72;if(i<n-1){T.anda.push([fim,fim+ANDA]);if(cada)T.trocas.push({t:[fim+.10,fim+.70],para:0});t=fim+ANDA}}
+    T.abre=[fim,fim+1.1];let d=fim-O.abre[0];if(!cada){const m=[fim+.98,fim+1.55];T.trocas.push({t:m,para:1});d=m[1]+.05-O.anel[0]}for(const k of ['anel','disco','nome','arroba'])T[k]=O[k].map(v=>Math.round((v+d)*1e3)/1e3);T.muda=T.trocas[0].t;c.dura=Math.round((O.arroba[1]+d+.889)*10)/10}
+  // quanto do Depois aparece no instante tv
+  mudou(tv){const T=this.c.tempo;if(!T.trocas)return bate(tv,...T.muda);let u=0;for(const q of T.trocas)u+=(q.para-u)*bate(tv,...q.t);return u}
+  // entre quais focos a lente está, e quanto a luz baixa no caminho
+  lente(tv){const A=this.c.tempo.anda;if(!A)return {i:0,k:0,luz:1};let i=0,k=0,luz=1;for(const [a,b] of A){const x=CLR((tv-a)/(b-a),0,1);if(x<=0)break;k=bate(tv,a,b);if(x<1){luz=1-(this.focoModo==='fim'?.22:.44)*S(x/.32)*S((1-x)/.30);break}i++;k=0}return {i,k,luz}}
+  // focos acrescentados, tirados ou com outro jeito de mudar: os tempos saem de novo, sem remontar os rostos
+  refazTempos(){const c=this.c;c.tempo=JSON.parse(JSON.stringify(CENAS.foco.tempo));c.dura=CENAS.foco.dura;c.acaba=0;this.temposFoco(c);this.dura=c.dura;this.ult=null}
+  novoFoco(){const e=this.esp?-1:1,q=Foco.outro(this.R.A.lm,this.listaFoco().map(f=>({...f,x:f.x*e})));return {...q,x:q.x*e}}
+  parada(i=this.focoI||0){return this.c.tempo.paradas?.[i]??2}
+  focoEm(tv){const q=this.lente(tv);return q.i+(q.k>.5?1:0)}
+  /* onde a luz do foco i está na tela (sem espelho) no instante u da mudança: uma só, também de frente (Caio, 28/12/2026 01:01) */
+  luzes(u,i=this.focoI||0){
+    const {A,D}=this.R,esp=this.esp?-1:1,f=this.listaFoco()[i],px=(k,p)=>{const r=this.R[k],b=Foco.base(r.lm),q=Foco.foto(b,p),g=this.K[k].g,s=this.K[k].s,x=(q[0]-r.o[0])*s,y=(q[1]-r.o[1])*s,o=this.c.olho[k];return [o[0]+Math.cos(g)*x-Math.sin(g)*y,o[1]+Math.sin(g)*x+Math.cos(g)*y]};
+    const m=Foco.forma(this.vista,f.r*this.c.esc);return [1].map(()=>{const p=[f.x*esp,f.y],a=px('A',p),d=px('D',Foco.leva(A.lm,D.lm,p));return {x:a[0]+(d[0]-a[0])*u,y:a[1]+(d[1]-a[1])*u,...m}})}
   halo(q){   // luz do fundo: acompanha as cabeças e some na base do pescoço
     const c=this.c,A=c.olho.A,B=c.olho.D,E=c.esc,P=c.perto;if(/^[AB]-/.test(c.nome))return {g1:[A[0]-300,A[1]+34,380,420],g2:[B[0]-250,B[1]+94,330,270],g3:[700,150,420,200],t1:[A[0]-60,A[1]+1.33*E,460,115],t2:[B[0]+60,B[1]+1.30*E,760,170],ga:[1,.95,.3],cai:[0,0]};
     const e=P?E*Math.pow(P.esc/E,q):E,y=P?A[1]*(1-q)+P.olho.A[1]*q:A[1],n=[0,-4000,1,1];return {g1:[520,y-.05*e,560,1.45*e],g2:[540,y-.12*e,300,.95*e],g3:n,t1:n,t2:n,ga:[.5,.8,0],cai:[y+.35*e,.98*e]}}
@@ -535,10 +560,10 @@ class Filme{
   pousa(tv){   // Espectral: os rostos sobem depois que a luz passou. Devolve quanto já subiram
     const c=this.c,k=bate(tv,...c.tempo.sobe);if(k!==c.subiu){c.subiu=k;for(const q of 'AD')c.olho[q]=[c.pousa[q][0],c.pousa[q][1]+c.sobe*(1-k)]}return k}
   quadro(tv,leve=false){
-    if(this.c.pousa)this.pousa(tv);const c=this.c,G=this.G,gl=this.gl,t=tv+this.t0,PX=c.perto,MO=c.morph,JN=c.janelas,TE=c.tempo,qz=PX?TE?bate(tv,...TE.perto):quin(t,PX.t0,PX.t0+PX.dura):0,sg=c.evo?this.passo(tv):null,u=sg?sg[1]:MO?bate(tv,...TE.muda):0,fim=su(t,this.fim-.12,this.fim+.3),chave=[qz,sg?sg[0]:0,u,fim>=1?1:t,c.foto?Math.min(tv,c.acaba||(c.acaba=Math.max(4,...Object.values(TE).flat().filter(Number.isFinite)))):0].join();
+    if(this.c.pousa)this.pousa(tv);const c=this.c,G=this.G,gl=this.gl,t=tv+this.t0,PX=c.perto,MO=c.morph,JN=c.janelas,TE=c.tempo,qz=PX?TE?bate(tv,...TE.perto):quin(t,PX.t0,PX.t0+PX.dura):0,sg=c.evo?this.passo(tv):null,u=sg?sg[1]:MO?this.mudou(tv):0,fim=su(t,this.fim-.12,this.fim+.3),chave=[qz,sg?sg[0]:0,u,fim>=1?1:t,c.foto?Math.min(tv,c.acaba||(c.acaba=Math.max(4,...Object.values(TE).flat().filter(Number.isFinite)))):0].join();
     if(sg&&sg[0]!==this.seg)this.liga(sg[0]);
     if(chave!==this.ult){this.ult=chave;const viva=t<this.fim+.35&&fim<1,e=viva?this.luzDo(t,leve):(this.est||estado(t,c));this.est=e;if(!viva&&!this.vazia){this.luzDo(9,true);this.vazia=true}if(viva)this.vazia=false;
-      const th=t<this.fim+.3?-7.5*RAD*(1-S((t+.35)/2.8)):0,a=1-Math.pow(1-CLR((t+.25)/2.1,0,1),3),p=1-a,dz=260*p,nev=.8*(1-S((t+.15)/1.05)),s=1-.1*p,un={foto:c.foto||0,...(c.foto?{pv:c.pv,rol:c.rol,qx:this.olho('A',qz)[1]+(PX?c.esc*Math.pow(PX.esc/c.esc,qz):c.esc),vira:this.esp?-1:1,evo:c.evo?.orbita?[0,0,0,0]:this.luzEvo(tv),og:[0,0,0,0],...(this.gira(tv)||{}),ponte:1-(1-quin(tv,.75,1.7))*(this.vista==='perfil'?.38:1),volta:(PX?bate:golpe)(tv,...TE.anel),disco:(PX?bate:golpe)(tv,...TE.disco)}:0),...this.halo(qz),Nn:G.N,Vv:G.V,Dd:G.D,Hh:(()=>{const v=[-G.D[0],-G.D[1],-G.D[2]-1],l=Math.hypot(...v);return v.map(q=>q/l)})(),ux:[G.U0,G.V0,c.faixa[0],c.faixa[1]],es:[e.contra,e.frente,c.macio,2.1],es2:[fim<1?1:0,0,0,0],fim,orb:Math.sin(th),qz,morf:MO?u:0,soA:c.so==='A'?1:0,...(c.foco?(()=>{const L=this.luzes(u),C=this.cena(tv),Z=Foco.luz(1-C.foco,(this.foco||this.focoP).r),k=Z.raio,v=l=>[l.x,l.y,l.rx*k,l.ry*k];return {lz1:v(L[0]),lz2:L[1]?v(L[1]):[0,0,0,0],lzp:[L[0].ang,Z.nivel,Z.halo,1],cam:[C.z,C.x,C.y,0],cad:[C.dx,C.dy],nua:Math.max(fim,su(tv,.90,1.20))}})():{lz1:[0,0,0,0],lz2:[0,0,0,0],lzp:[0,1,1,0],cam:[1,0,0,0],cad:[0,0],nua:0})};
+      const th=t<this.fim+.3?-7.5*RAD*(1-S((t+.35)/2.8)):0,a=1-Math.pow(1-CLR((t+.25)/2.1,0,1),3),p=1-a,dz=260*p,nev=.8*(1-S((t+.15)/1.05)),s=1-.1*p,un={foto:c.foto||0,...(c.foto?{pv:c.pv,rol:c.rol,qx:this.olho('A',qz)[1]+(PX?c.esc*Math.pow(PX.esc/c.esc,qz):c.esc),vira:this.esp?-1:1,evo:c.evo?.orbita?[0,0,0,0]:this.luzEvo(tv),og:[0,0,0,0],...(this.gira(tv)||{}),ponte:1-(1-quin(tv,.75,1.7))*(this.vista==='perfil'?.38:1),volta:(PX?bate:golpe)(tv,...TE.anel),disco:(PX?bate:golpe)(tv,...TE.disco)}:0),...this.halo(qz),Nn:G.N,Vv:G.V,Dd:G.D,Hh:(()=>{const v=[-G.D[0],-G.D[1],-G.D[2]-1],l=Math.hypot(...v);return v.map(q=>q/l)})(),ux:[G.U0,G.V0,c.faixa[0],c.faixa[1]],es:[e.contra,e.frente,c.macio,2.1],es2:[fim<1?1:0,0,0,0],fim,orb:Math.sin(th),qz,morf:MO?u:0,soA:c.so==='A'?1:0,...(c.foco?(()=>{const q=this.lente(tv),F=this.listaFoco(),a=this.luzes(u,q.i)[0],b=q.k?this.luzes(u,q.i+1)[0]:a,m=n=>a[n]+(b[n]-a[n])*q.k,L=[q.k?{x:m('x'),y:m('y'),rx:m('rx'),ry:m('ry'),ang:a.ang}:a],C=this.cena(tv),Z=Foco.luz(1-C.foco,q.k?F[q.i].r+(F[q.i+1].r-F[q.i].r)*q.k:F[q.i].r),k=Z.raio,v=l=>[l.x,l.y,l.rx*k,l.ry*k];return {lz1:v(L[0]),lz2:[0,0,0,0],lzp:[L[0].ang,Z.nivel,Z.halo,C.luz],cam:[C.z,C.x,C.y,0],cad:[C.dx,C.dy],nua:Math.max(fim,su(tv,.90,1.20))}})():{lz1:[0,0,0,0],lz2:[0,0,0,0],lzp:[0,1,1,0],cam:[1,0,0,0],cad:[0,0],nua:0})};
       for(const k of 'AD'){const r=this.R[k],K=this.K[k],o=c.olho[k],sc=(PX?c.esc*Math.pow(PX.esc/c.esc,qz):c.esc)*this.aj[k].s/r.l;un['i'+k]=this.matriz(k,qz);un['po'+k]=[s,o[0]*(1-s)+(k==='A'?-26:26)*p,(o[1]+90)*(1-s)+46*p,dz];un['p2'+k]=[nev,this.du[k],0,0];un['p'+k]=[K.piv,0,0,0];un['f'+k]=[0,0,0,0];un['h'+k]=[r.w*c.esc*this.aj[k].s/r.l,r.h*c.esc*this.aj[k].s/r.l,K.nuca,r.q1/r.h];
         if(PX){const lado=!!PX.lado,cima=(k==='A')!==(lado&&this.esp),[a0,a1]=PX.faixa[cima?'A':'D'],anda=lado?(v=>cima?Math.max(0,v):Math.min(0,v))(PX.olho[k][0]-c.auto.perto[k][0]+(a0-c.auto.perto[k][0])*(this.aj[k].s-1)):0,f0=a0+anda,f1=a1+anda,L=f1-f0,qq=Math.pow(qz,.8);let w0;if(lado){w0=f0*qq+(cima?W:-L)*(1-qq)}else w0=f0*qq+(cima?H:c.olho.D[1]-1.35*c.esc-L)*(1-qq);un['se'+k]=[(cima?1:-1)*(lado?2:1),w0,L,0]}else un['se'+k]=MO?[1,1436,146,1]:[0,0,1,0]}
       if(MO&&u>0&&u<1){this.sobeCampo(leve?this.mistura(u):this.campo(u));this.dvz=-1}else if(!gl.tx.dv||MO&&this.dvz!==u){this.sobeCampo(new Float32Array(16320));this.dvz=u}
@@ -558,6 +583,7 @@ class Filme{
       // um ponto pequeno para cada data. O que já passou fica aceso
       const O=this.gira(tv),P=this.marcas(),ini=O?T.volta[0]+.55:T.anel[0]+.35,nasce=quin(tv,...T.entra)*(1-quin(tv,ini,ini+.5)),[at,u]=this.passo(tv);if(nasce>0)P.forEach((a,i)=>{const [x,y]=O?this.noAro(a,O.og[3],O.pv):this.noAnel(this.esp?-a:a);let g,perto;if(O){const d=O.og[0]-a;g=S((d+.05)/.05);perto=O.og[1]*Math.exp(-d*d/.0025)}else{g=i<=at?1:i===at+1?u:0;perto=i===at?1-S(u*8):i===at+1?S(u*8-7):0;if(i===P.length-1&&at===i)perto=1-quin(tv,T.anel[0]+.1,T.anel[0]+.4)}
         o.globalAlpha=nasce*(.62+.38*g)*(1-perto);o.fillStyle='#fff';o.shadowColor='rgba(120,170,255,.9)';o.shadowBlur=8+8*g;o.beginPath();o.arc(this.esp?W-x:x,y,3.6+1.6*g,0,7);o.fill();o.shadowBlur=0})}
+    else if(T.trocas){const u=this.mudou(tv);rotulo(0,540,c.rotY,em(T.antes)*(1-S(u/.45)));rotulo(1,540,c.rotY,S((u-.55)/.45))}
     else if(c.morph){rotulo(0,540,c.rotY,em(T.antes)*(1-(T.vai?quin(tv,...T.vai):quin(tv,T.muda[0],T.muda[0]+.33))));rotulo(1,540,c.rotY,em(T.depois))}else if(c.rot)c.rot.forEach((p,i)=>rotulo(i,p[0],p[1],b));
     if(ar>0&&this.selo?.[1]){o.globalAlpha=ar;o.fillStyle=cor(.78);o.font='400 24px Figtree, sans-serif';cen(this.selo[1],540,c.seloY+9,.4)}
     o.globalAlpha=1}
@@ -566,7 +592,7 @@ class Filme{
     const esp=(s,x,y,e,dir)=>{let w=0;const m=[...s].map(q=>{const v=o.measureText(q).width+e;w+=v;return v});let X=dir?x-w+e:x;o.textAlign='left';[...s].forEach((q,i)=>{o.fillText(q,X,y);X+=m[i]})};
     const par=(i,[x,y],op)=>{if(op<=0)return;const dir=this.esp,X=dir?W-x:x;o.fillStyle=cor(.96*op);o.shadowColor='rgba(0,0,0,.35)';o.shadowBlur=14;o.font='300 46px Figtree, sans-serif';esp(i?'Depois':'Antes',X,y+46,0,dir);const d=dataDe(this.datas[i]);if(d){o.font='400 21px Figtree, sans-serif';esp(d,X+(dir?-2:2),y+84,2.2,dir)}o.shadowBlur=0};
     const s=1-su(t,PX.t0-.12,PX.t0+.18),e=su(t,PX.t0+PX.dura-.15,PX.t0+PX.dura+.25);par(0,c.rot[0],a0*s);par(1,c.rot[1],a0*s);par(0,PX.rot[0],e);par(1,PX.rot[1],e)}
-  fecha(){if(this.par)this.desfila();this.gl?.fecha();this.gl=null;solta(this.out);this.R=null;this.sil=null;this.P=this.T=null}
+  fecha(){if(this.par)this.desfila();Object.values(this.pele||{}).forEach(solta);this.pele=null;this.gl?.fecha();this.gl=null;solta(this.out);this.R=null;this.sil=null;this.P=this.T=null}
 }
 function gauss1(a,w,h,sg){let r=(Math.sqrt(4*sg*sg+1)-1)/2;let o=a;for(const q of [Math.floor(r),Math.round(r),Math.ceil(r)]){if(q<1)continue;const t=new Float32Array(w*h);for(let y=0;y<h;y++){let s=0;const k=y*w,n=2*q+1;for(let x=-q;x<w;x++){if(x+q<w)s+=o[k+x+q];if(x-q-1>=0)s-=o[k+x-q-1];if(x>=0)t[k+x]=s/n}}o=t}return o}
 const api={Filme,W,H,BASE,CENAS,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe,bate};

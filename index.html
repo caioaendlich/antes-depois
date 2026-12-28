@@ -388,7 +388,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 .seg[aria-label="Montagem"] button{padding-inline:4px}
 #fxModo{display:grid;grid-template-columns:repeat(4,1fr)}#fxEvo[hidden]{display:none}#fxEvo{display:grid;gap:4px}.evoFaixa{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}.evoFaixa figure{position:relative;flex:none;width:54px;margin:0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.25}.evoFaixa img{width:54px;height:66px;object-fit:cover;border-radius:8px;display:block;margin-bottom:3px;background:#111}.evoFaixa .tira{position:absolute;top:0;right:0;width:32px;height:32px;padding:0;border:0;background:none;color:#fff;font-size:15px;line-height:1;text-shadow:0 0 5px #000,0 0 3px #000}.evoFaixa .mais{flex:none;width:54px;height:66px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--fg);font-size:22px}#fxEvo small{color:var(--muted);line-height:1.35}#fxEvo small:empty{display:none}
 #evoDlg h3{margin:0 0 10px;font-size:18px;font-weight:500}#evoDlg p{color:var(--muted);margin:0 0 10px}.evoGrade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:52dvh;overflow:auto}.evoGrade button{padding:0;border:2px solid transparent;border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:11px;line-height:1.3}.evoGrade button[aria-pressed=true]{border-color:#e8ebf3;color:var(--fg)}.evoGrade img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;margin-bottom:3px}.evoPe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.evoPe .btn{flex:1}
-#fxModo button{font-size:12px!important;padding-inline:2px!important;letter-spacing:0}.seg:has(>#lyF) button{font-size:13px;padding-inline:3px;letter-spacing:0}#focoTools small{display:block;line-height:1.35;color:var(--muted);margin-top:6px}#fxTela canvas{touch-action:none}#fxAj{display:grid;gap:8px}#fxAj[hidden]{display:none}#fxAj small{color:var(--muted);text-align:center}#feixe.ajusta .feixePe>:not(#fxAj),#feixe.lote #fxAjustar{display:none}#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
+#fxModo button{font-size:12px!important;padding-inline:2px!important;letter-spacing:0}.seg:has(>#lyF) button{font-size:13px;padding-inline:3px;letter-spacing:0}#focoTools small{display:block;line-height:1.35;color:var(--muted);margin-top:6px}.focoLinha{display:flex;gap:8px;align-items:center}.focoLinha>:first-child:not([hidden]){flex:1;min-width:0}.hist{display:inline-flex;gap:4px;margin-left:auto}#app .hist button,#feixe .hist button{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1;display:grid;place-items:center;color:#d9dbe0;background:var(--vao,#0d0e11);border:0}.hist button:disabled{opacity:.3}.ajT{font-size:12.5px;font-weight:500;color:var(--fg,#eee)}#etools .activeLabel{display:none}#etools .hist{order:1}#etools .hist+.gear{margin-left:0!important}.focoBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.focoBar .fb{min-width:38px;height:38px;padding:0 12px;border-radius:19px;border:0;font:inherit;font-size:13px;color:#a9adb6;background:var(--vao,#0d0e11)}.focoBar .fb[aria-pressed=true]{color:#fff;background:linear-gradient(180deg,#33353c,#25272d);box-shadow:inset 0 .75px 0 #ffffff24}.focoBar .fm{flex-basis:100%;display:flex;gap:6px}.focoBar .fm .fb{flex:1;padding:0 6px}#focoTools{display:grid;gap:8px}#focoTools[hidden]{display:none}#lupaBox{display:grid;gap:8px}#lupaBox[hidden]{display:none}#lupaBox small{color:var(--muted);line-height:1.35}#fxTela canvas{touch-action:none}#fxAj{display:grid;gap:8px}#fxAj[hidden]{display:none}#fxAj small{color:var(--muted);text-align:center}#feixe.ajusta .feixePe>:not(#fxAj),#feixe.lote #fxAjustar{display:none}#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
 /* A foto permanece no gesto. Só uma família de ajustes fica aberta. */
 #app:not(.picking){gap:8px}
 #mountControls,#photosPanel,#paintTools{display:grid;gap:10px;min-width:0}
@@ -495,6 +495,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     </div>
     <div class="etools" id="etools" hidden>
         <span class="activeLabel">Foto ativa</span>
+        <span class="hist"><button class="ebtn desf" type="button" aria-label="Desfazer" disabled>↶</button><button class="ebtn ref" type="button" aria-label="Refazer" disabled>↷</button></span>
         <button class="ebtn gear" id="gearBtn" type="button" aria-label="Configurações">⚙︎</button>
         <div class="seg sm" role="group" aria-label="Foto"><button data-s="A" aria-pressed="true">Antes</button><button data-s="D" aria-pressed="false">Depois</button><button id="asDuas" type="button" aria-pressed="false">As duas</button></div>
         <button class="ebtn" id="eUndo" type="button" hidden>Desfazer</button>
@@ -517,8 +518,8 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     <div id="mountControls" hidden>
       <div class="seg" role="group" aria-label="Montagem"><button id="lyC" aria-pressed="true">Clássica</button><button id="lyA" aria-pressed="false">Espectral</button><button id="lyB" aria-pressed="false">Galeria</button><button id="lyD" aria-pressed="false">Detalhe</button><button id="lyM" aria-pressed="false">Morph</button><button id="lyF" aria-pressed="false">Foco</button><button id="lyE" type="button" disabled>Evolução</button></div>
       <div id="focoTools" hidden>
-        <div class="duo"><label class="sl">Luz <input type="range" id="focoTam" min="7" max="110" value="36" aria-label="Tamanho do foco de luz"><output id="focoTamV"></output></label><label class="check" id="focoDoisL" hidden><input type="checkbox" id="focoDois" checked> Dois lados</label></div>
-        <small>Arraste a luz com um dedo e abra com a pinça. Dois toques voltam ao início. No vídeo a câmera chega perto junto com ela.</small>
+        <div class="focoBar"></div><label class="sl">Luz <input type="range" id="focoTam" min="7" max="110" value="36" aria-label="Tamanho do foco de luz"><output id="focoTamV"></output></label>
+        <small>Arraste a luz com um dedo e abra com a pinça. Com mais de um foco, o vídeo passa por eles em ordem; a foto mostra o escolhido.</small>
       </div>
       <div id="morphTools" hidden>
         <div class="seg"><button id="morphA">Antes</button><button id="morphPlay">▶ Ver Morph</button><button id="morphD">Depois</button></div>
@@ -560,7 +561,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 
     <div class="panel tight" id="framePanel" hidden>
       <div class="seg" role="group" aria-label="Lado ajustado" hidden><button id="segA" aria-pressed="true">Antes</button><button id="segD" aria-pressed="false">Depois</button></div>
-      <div id="lupaBox" class="duo" hidden><label class="sl">Lupas <input type="range" id="lupaZoom" min="50" max="400" value="100"><output id="lupaZoomV">1,0×</output></label><label class="check"><input type="checkbox" id="lupaSolo"> Separadas</label></div>
+      <div id="lupaBox" hidden><strong class="ajT">Dentro dos quadrados</strong><div class="seg sm" id="lupaQual" role="group" aria-label="Quadrados"><button type="button" data-q="A" aria-pressed="false">Antes</button><button type="button" data-q="D" aria-pressed="false">Depois</button><button type="button" data-q="AD" aria-pressed="true">Juntos</button></div><label class="sl">Zoom <input type="range" id="lupaZoom" min="50" max="400" value="100" aria-label="Zoom dos quadrados"><output id="lupaZoomV">1,0×</output></label><small>Arraste dentro do quadrado para andar na pele. Pinça dá zoom e gira. Dois toques voltam ao automático.</small><strong class="ajT">Rostos</strong></div>
       <div class="sliders">
         <label class="sl">Zoom <input type="range" id="zoom" min="30" max="300" value="100"><output id="zoomV">100%</output></label>
         <label class="sl">Giro <input type="range" id="rot" min="-105" max="105" value="0"><output id="rotV">0,0°</output></label>
@@ -644,13 +645,15 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button><button type="button" data-m="foco">Foco</button><button type="button" data-m="evolucao">Evolução</button></div>
     <div id="fxEvo" hidden><div class="evoFaixa" id="evoFaixa"></div><div class="seg" id="evoArco" role="group" aria-label="Movimento do arco"><button type="button" data-a="fecha">Estrela por estrela</button><button type="button" data-a="orbita">Aro completo</button></div><small id="evoNota" aria-live="polite"></small></div>
     <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><label class="check" id="fxSeloL"><input type="checkbox" id="fxSelo" checked aria-label="Assinatura e título do protocolo"> @</label><button class="btn small" id="fxRepetir" type="button" aria-label="Repetir">↻</button></div>
+    <div id="fxFocos" hidden><div class="focoLinha"><div class="focoBar"></div><span class="hist"><button class="ebtn desf" type="button" aria-label="Desfazer" disabled>↶</button><button class="ebtn ref" type="button" aria-label="Refazer" disabled>↷</button></span></div></div>
     <div id="fxAj" hidden>
+      <div class="focoLinha"><div class="seg" id="fxAjAlvo" role="group" aria-label="O que ajustar" hidden><button type="button" data-v="rosto">Rostos</button><button type="button" data-v="pele">Quadrados</button></div><span class="hist"><button class="ebtn desf" type="button" aria-label="Desfazer" disabled>↶</button><button class="ebtn ref" type="button" aria-label="Refazer" disabled>↷</button></span></div>
       <div class="seg" id="fxAjLado" role="group" aria-label="Rosto a ajustar"><button type="button" data-k="A">Antes</button><button type="button" data-k="D">Depois</button><button type="button" data-k="AD">Os dois</button></div>
-      <small>Arraste o rosto com um dedo. Pinça para tamanho e giro.</small>
+      <small id="fxAjDica"></small>
       <label class="sl">Zoom <input type="range" id="fxAjS" min="30" max="300"><output></output></label><label class="sl">Giro <input type="range" id="fxAjR" min="-105" max="105"><output></output></label><label class="sl">Altura <input type="range" id="fxAjY" min="-350" max="350"><output></output></label><label class="sl">Lado <input type="range" id="fxAjX" min="-350" max="350"><output></output></label>
       <div class="saveDuo"><button class="btn" id="fxAjAuto" type="button">Automático</button><button class="btn primary" id="fxAjOk" type="button">Pronto</button></div>
     </div>
-    <button class="btn" id="fxAjustar" type="button" disabled>Ajustar os rostos</button>
+    <button class="btn" id="fxAjustar" type="button" disabled>Ajustar</button>
     <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
   </div>
 </section>
@@ -1527,14 +1530,14 @@ function drawDisplay(g) {
     const x = cxa ? cxa[0] : spectral ? 32 + i * 535 : 55, y = cxa ? cxa[1] + desl : disco || spectral && anel ? discBase(opts).boxY : spectral ? 1360 : 935 + i * 360, w = cxa ? cxa[2] : spectral ? 481 : 970, h = cxa ? cxa[3] : disco || spectral && anel ? 390 : spectral ? 340 : 352;   // Detalhe: faixas quase coladas, Antes em cima e Depois embaixo (Caio, 27/12/2026 12:15)
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
     // um pouco de cada, com zoom para ver a pele e sem mostrar o olho. Fica do lado do rosto que aparece mais.
-    const off = opts.lupa?.[o.side], solta = !off && (anel || lupaDoFilme);
+    const off = opts.lupa?.[o.side], solta = off ? !!off.s : anel || lupaDoFilme;   // s: o deslocamento conta a partir do lugar novo, sem pulo no primeiro toque
     if (solta && !lupaFrac) { const f = L.slice(0, 2).map(q => lupaSpot(q.item, w / h, lupaEye, true).frac); lupaFrac = f.every(Boolean) ? Math.min(...f) : -1; }
     const z = lupaSpot(item, w / h, lupaEye, solta, solta && lupaFrac > 0 ? lupaFrac : 0);   // Caio 08/11 01:37: arrastar o dedo na lupa muda o lugar
     if (off) { z.x = Math.max(z.w / 2, Math.min(item.w - z.w / 2, z.x + off.x * item.w)); z.y = Math.max(0, Math.min(item.h, z.y + off.y * item.h)); }
     const center = [z.x / item.w, z.y / item.h], focus = o.m.transformPoint({ x: z.x, y: z.y });
     // Caio 06/12/2026 04:29: zoom de cada lupa (igual nas duas por padrão) e a imagem gira junto com a cabeça, mais o giro feito na lupa
     const zm = lupaZoomOf(o.side), cw = z.w / zm, ch = cw * h / w, rot = Math.atan2(o.m.b, o.m.a) + (opts.lupaR?.[o.side] || 0) * Math.PI / 180;
-    lupaRects[i] = { side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h, rot, cx: center[0], cy: center[1], giro: (opts.lupaR?.[o.side] || 0) * Math.PI / 180 };
+    lupaRects[i] = { solta, side: o.side, x, y, w, h, k: cw / w, iw: item.w, ih: item.h, rot, cx: center[0], cy: center[1], giro: (opts.lupaR?.[o.side] || 0) * Math.PI / 180 };
     const end = { x: x + w / 2, y }; g.save(); g.strokeStyle = disco ? 'rgba(255,255,255,.75)' : tone.line; g.lineCap = 'round';
     // 1) quadrado no rosto: cresce com um quique leve e gira de 45° para 0°
     if (sqIn > 0) { const k = sm(sqIn), a = Math.min(1, sqIn * 2.2), sz = 28 * k; g.save(); g.globalAlpha = a; g.translate(focus.x, focus.y); g.rotate((1 - cubO(sqIn)) * Math.PI / 4); g.lineWidth = 2 + 2 * (1 - sqIn); lensReveal(g,-sz/2,-sz/2,sz,sz,sqIn);g.stroke(); g.restore(); }
@@ -1563,10 +1566,16 @@ function drawDisplay(g) {
   drawTexts(g, disco ? {...tone,ink:'#eeeeee',ink2:'#cccccc'} : tone, peDoAnel({ nameY: IG.nome, titleY: IG.titulo, lineY: IG.frase, handY: IG.assinatura }));
   g.restore(); return true;
 }
-function lupaZoomOf(side) { const z = opts.lupaZ || {}; return Math.max(.5, Math.min(4, (opts.lupaSolo ? z[side] : z.A) || 1)); }
-function syncLupaUI() { const el = typeof document !== 'undefined' && document.getElementById('lupaZoom'); if (!el) return; const side = opts.lupaSolo && typeof active !== 'undefined' ? active : 'A', v = lupaZoomOf(side);
-  el.value = Math.round(v * 100); document.getElementById('lupaZoomV').textContent = v.toFixed(1).replace('.', ',') + '×' + (opts.lupaSolo ? (side === 'A' ? ' · antes' : ' · depois') : ''); document.getElementById('lupaSolo').checked = !!opts.lupaSolo; }
-function setLupaZoom(side, v) { v = Math.max(.5, Math.min(4, v)); const z = { ...(opts.lupaZ || {}) }; if (opts.lupaSolo) z[side] = v; else z.A = z.D = v; opts.lupaZ = z; syncLupaUI(); }
+// quadrados: juntos ou um de cada vez (Caio, 28/12/2026 01:01). lupaQ é só da tela; o que vale fica por lado em opts.lupa, lupaZ e lupaR
+let lupaQ = 'AD';
+const lupaLados = s => lupaQ === 'AD' ? ['A', 'D'] : [s || lupaQ], LUPA_LIM = v => Math.max(.5, Math.min(4, v));
+function lupaZoomOf(side) { const z = opts.lupaZ || {}; return LUPA_LIM((opts.lupaSolo === false ? z.A : z[side] ?? z.A) || 1); }
+function syncLupaUI() { const el = typeof document !== 'undefined' && document.getElementById('lupaZoom'); if (!el) return; const v = lupaZoomOf(lupaQ === 'A' ? 'A' : 'D');
+  el.value = Math.round(v * 100); document.getElementById('lupaZoomV').textContent = v.toFixed(1).replace('.', ',') + '×'; document.querySelectorAll('#lupaQual button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === lupaQ))); }
+function setLupaZoom(side, v) { opts.lupaZ = { A: lupaZoomOf('A'), D: lupaZoomOf('D'), [side]: LUPA_LIM(v) }; delete opts.lupaSolo; syncLupaUI(); }
+// como cada quadrado estava quando o dedo encostou
+const lupaInicio = lados => lados.map(s => { const r = lupaRects.find(q => q && q.side === s), o = opts.lupa?.[s]; return r && { s, r, x: o?.x || 0, y: o?.y || 0, solta: o ? o.s : r.solta ? 1 : 0, z: lupaZoomOf(s), g: opts.lupaR?.[s] || 0 }; }).filter(Boolean);
+function lupaAuto(lados) { const l = { ...(opts.lupa || {}) }, g = { ...(opts.lupaR || {}) }; for (const s of lados) { delete l[s]; delete g[s]; setLupaZoom(s, 1); } opts.lupa = l; opts.lupaR = g; }
 function setLook() { syncStyleUI(); }   // compatibilidade: os looks viraram estilos de fundo
 function prefsGet() { try { return JSON.parse(localStorage.getItem('prisma.prefs') || '{}'); } catch (e) { return {}; } }
 function prefsSet(patch) { try { localStorage.setItem('prisma.prefs', JSON.stringify({ ...prefsGet(), ...patch })); } catch (e) {} }
@@ -2781,8 +2790,29 @@ function drawSide(g, side, pose, frontal=false) {
 let focoArea = { A: null, D: null }, focoDrag = null, focoTap = 0;
 const focoPar = () => { const A = items.A[sel.A], D = items.D[sel.D]; return A?._lm && D?._lm ? [A, D] : null; };
 const focoVista = P => PrismaFeixe.Foco.vista((PrismaFeixe.Foco.giro(P[0]._lm) + PrismaFeixe.Foco.giro(P[1]._lm)) / 2);
-function focoAtual() { const P = focoPar(); return !P ? null : opts.foco || (P[0]._focoP ||= PrismaFeixe.Foco.padrao(P[0]._lm)); }
-function focoGuarda(f) { opts.foco = PrismaFeixe.Foco.prende(f); focoUI(); }
+// opts.foco: null (automático), um foco {x, y, r}, ou vários em ordem {lista, i: o escolhido, modo: 'cada' | 'fim'} (Caio, 28/12/2026 01:01)
+const FOCO_MAX = 5, focoNoVideo = () => !$('feixe').hidden && Fx.f && Fx.modo === 'foco';
+const focoLista = () => { const P = focoPar(); return opts.foco?.lista || (opts.foco ? [opts.foco] : P ? [P[0]._focoP ||= PrismaFeixe.Foco.padrao(P[0]._lm)] : focoNoVideo() ? Fx.f.listaFoco() : []); };
+const focoEsc = () => opts.foco?.lista ? Math.min(opts.foco.lista.length - 1, opts.foco.i | 0) : 0;
+const focoAtual = () => focoLista()[focoEsc()] || null;
+function focoPoe(L, i = focoEsc(), modo = opts.foco?.modo) { L = L.map(PrismaFeixe.Foco.prende); opts.foco = L.length > 1 ? { lista: L, i: Math.max(0, Math.min(L.length - 1, i)), modo: modo === 'fim' ? 'fim' : 'cada' } : L[0]; focoUI(); }
+function focoGuarda(f) { const L = [...focoLista()]; L[focoEsc()] = f; focoPoe(L); }
+const focoNovo = L => focoNoVideo() ? Fx.f.novoFoco() : PrismaFeixe.Foco.outro(focoPar()[0]._lm, L);
+// depois de escolher, somar, tirar ou trocar o jeito: desenha a foto, ou leva o vídeo até a parada daquele foco
+function focoFeito(tempos) {
+  if (focoNoVideo()) { const f = Fx.f; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); f.trava = null; f.mudaFoco(opts.foco); if (tempos) f.refazTempos(); fxMostra(f.parada()); } else render();
+  savePair();
+}
+function focoBarra() {
+  const L = focoLista(), n = L.length, k = focoEsc(), B = (t, p, fn, rot) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fb'; b.textContent = t; if (p != null) b.setAttribute('aria-pressed', String(p)); if (rot) b.setAttribute('aria-label', rot); b.onclick = () => { if (!Fx.gravando) fn(); }; return b; };
+  document.querySelectorAll('.focoBar').forEach(el => {
+    const F = n ? L.map((_, i) => B(String(i + 1), i === k, () => { if (n > 1) { focoPoe(L, i); focoFeito(); } else if (focoNoVideo()) focoFeito(); }, 'Foco ' + (i + 1))) : [];
+    if (n && n < FOCO_MAX) F.push(B('+ Foco', null, () => { const M = focoLista(); focoPoe([...M, focoNovo(M)], M.length); focoFeito(true); }));
+    if (n > 1) { F.push(B('Tirar', null, () => { const M = focoLista().filter((_, i) => i !== focoEsc()); focoPoe(M, Math.min(focoEsc(), M.length - 1)); focoFeito(true); }, 'Tirar o foco ' + (k + 1)));
+      const m = document.createElement('div'); m.className = 'fm'; m.append(...[['cada', 'Muda em cada foco'], ['fim', 'Muda no fim']].map(([v, t]) => B(t, (opts.foco.modo || 'cada') === v, () => { focoPoe(focoLista(), focoEsc(), v); focoFeito(true); if (focoNoVideo()) fxToca(); }))); F.push(m); }
+    el.replaceChildren(...F);
+  });
+}
 async function focoPronto() {
   if (opts.layout !== 'foco') return; let novo = false;
   for (const s of ['A', 'D']) { const it = items[s][sel[s]], im = it && (it.src?.width ? it.src : null); if (!im || it._lm || it._lmNao) continue;
@@ -2791,15 +2821,15 @@ async function focoPronto() {
   if (novo) { focoUI(); if (screen === 'edit') render(); }
 }
 function focoUI() {
-  const f = focoAtual(), P = focoPar(); $('focoTam').disabled = !f; if (!f) return;
-  $('focoTam').value = Math.round(f.r * 100); $('focoTamV').textContent = Math.round(f.r * 100); $('focoDois').checked = f.dois !== false; $('focoDoisL').hidden = focoVista(P) !== 'frente';
+  focoBarra(); const f = focoAtual(); $('focoTam').disabled = !f; if (!f) return;
+  $('focoTam').value = Math.round(f.r * 100); $('focoTamV').textContent = Math.round(f.r * 100);
 }
 function focoEntra() { const on = opts.layout === 'foco', b = $('focoTools'); if (b) b.hidden = !on; focoDrag = null; if (on) { focoUI(); focoPronto(); } }
 let focoCv = null;
 function focoNaFoto(q, it, side, P) {   // q está na escala da foto: origem no ponto de encaixe
   focoArea[side] = null; const par = focoPar(); if (!par) { if (!it._lmNao) focoPronto(); return; }
-  const F = PrismaFeixe.Foco, f = focoAtual(), vista = focoVista(par), dois = vista === 'frente' && f.dois !== false, B = F.base(it._lm), e = it.w / it._lmT[0], m = q.getTransform(), k = Math.hypot(m.a, m.b), esp = anelDaMontagem().esp ? -1 : 1;
-  const L = (dois ? [1, -1] : [1]).map(v => { let p = [f.x * v, f.y]; if (side === 'D') p = F.leva(par[0]._lm, it._lm, p); const c = F.foto(B, p), t = m.transformPoint({ x: c[0] * e - P.ax, y: c[1] * e - P.ay }), g = F.forma(vista, f.r * B.l * e * k); return { x: t.x, y: t.y, rx: g.rx, ry: g.ry, ang: g.ang * esp, v }; });
+  const F = PrismaFeixe.Foco, f = focoAtual(), vista = focoVista(par), B = F.base(it._lm), e = it.w / it._lmT[0], m = q.getTransform(), k = Math.hypot(m.a, m.b), esp = anelDaMontagem().esp ? -1 : 1;
+  const L = [1].map(v => { let p = [f.x, f.y]; if (side === 'D') p = F.leva(par[0]._lm, it._lm, p); const c = F.foto(B, p), t = m.transformPoint({ x: c[0] * e - P.ax, y: c[1] * e - P.ay }), g = F.forma(vista, f.r * B.l * e * k); return { x: t.x, y: t.y, rx: g.rx, ry: g.ry, ang: g.ang * esp, v }; });
   focoArea[side] = { luzes: L, l: B.l * e * k, giro: Math.atan2(m.b, m.a) + Math.atan2(B.ex[1], B.ex[0]) };
   focoCv ||= Object.assign(document.createElement('canvas'), { width: W, height: H }); const c = focoCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'destination-out';
   const halo = F.halo(f.r); for (const l of L) { const fim = 1 + halo, G = c.createRadialGradient(0, 0, 0, 0, 0, fim); G.addColorStop(0, '#000'); G.addColorStop(1 / fim, '#000');
@@ -2813,10 +2843,9 @@ function focoPega(areas, p, folga = 0) {
 }
 // o dedo anda na tela, a luz anda no rosto. a: área pega; v: -1 na luz espelhada
 function focoAnda(o, dx, dy, v, esp = 1) { const c = Math.cos(o.giro), s = Math.sin(o.giro); return { x: o.f.x + v * esp * (dx * c + dy * s) / o.l, y: o.f.y + (dy * c - dx * s) / o.l }; }
-const focoVolta = () => { opts.foco = null; focoUI(); };
+const focoVolta = () => { const L = focoLista(); if (L.length > 1) { const M = L.filter((_, i) => i !== focoEsc()); focoGuarda(PrismaFeixe.Foco.outro(focoPar()[0]._lm, M)); return; } opts.foco = null; focoUI(); };
 $('focoTam').oninput = e => { const f = focoAtual(); if (!f) return; focoGuarda({ ...f, r: e.target.value / 100 }); quickRender(); };
 $('focoTam').onchange = () => { fullRender(); if (typeof savePair === 'function') savePair(); };
-$('focoDois').onchange = e => { const f = focoAtual(); if (!f) return; focoGuarda({ ...f, dois: e.target.checked }); render(); if (typeof savePair === 'function') savePair(); };
 
 // texto com espaçamento entre letras, centralizado (desenha letra por letra; funciona em qualquer Safari)
 function spaced(g, txt, cx, y, sp) {
@@ -2967,16 +2996,15 @@ function setActive(side) {
   syncSliders(); syncLupaUI();
 }
 // Os controles mostram a diferença em relação ao encaixe automático: 100% e zero são sempre o automático, em qualquer montagem
-let asDuas = false, autoAntes = null;
+let asDuas = false;
 const baseDe = t => t.b || { s: 1, dx: 0, dy: 0 }, ladosDoAjuste = () => asDuas ? ['A', 'D'] : [active];
-const ajustaLados = fn => { autoAntes = null; for (const s of ladosDoAjuste()) fn(tf[s], baseDe(tf[s])); };
+const ajustaLados = fn => { for (const s of ladosDoAjuste()) fn(tf[s], baseDe(tf[s])); };
 function marcaDuas(v) { asDuas = v; $('asDuas').setAttribute('aria-pressed', String(v)); if (v) document.querySelectorAll('#etools [data-s]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
 function syncSliders() {
   const t = tf[active], b = baseDe(t), sinal = v => (v > 0 ? '+' : '') + Math.round(v / 10);
   $('zoom').value = Math.round(t.s / b.s * 100); $('zoomV').textContent = Math.round(t.s / b.s * 100) + '%';
   $('rot').value = Math.round(t.r * 10); $('rotV').textContent = (Math.round(t.r * 10) / 10 + 0).toFixed(1).replace('.', ',') + '°';
   $('posY').value = Math.round(t.dy - b.dy); $('posYV').textContent = sinal(t.dy - b.dy); $('posX').value = Math.round(t.dx - b.dx); $('posXV').textContent = sinal(t.dx - b.dx);
-  $('reset').textContent = autoAntes ? 'Desfazer' : 'Voltar ao automático';
   const it = items[active][sel[active]]; const ed = it && it.edge != null ? it.edge : 20; $('edge').value = ed; $('edgeV').textContent = ed;
   if (typeof setTool === 'function' && tool !== 'move') setTool(tool);
 }
@@ -3013,11 +3041,10 @@ $('rot').oninput = e => { ajustaLados(t => { t.r = e.target.value / 10; }); quic
 $('posY').oninput = e => { ajustaLados((t, b) => { t.dy = b.dy + +e.target.value; }); quickRender(true); };
 $('posX').oninput = e => { ajustaLados((t, b) => { t.dx = b.dx + +e.target.value; }); quickRender(true); };
 ['zoom', 'rot', 'posY', 'posX'].forEach(id => $(id).addEventListener('change', () => { fullRender(); if (typeof savePair === 'function') savePair(); }));
-$('match').onclick = () => { const o = active === 'A' ? 'D' : 'A'; tf[o].s = tf[active].s / baseDe(tf[active]).s * baseDe(tf[o]).s; autoAntes = null; syncSliders(); render(); savePair(); };
-// volta as duas fotos desta montagem ao encaixe automático; o mesmo botão desfaz
+$('match').onclick = () => { const o = active === 'A' ? 'D' : 'A'; tf[o].s = tf[active].s / baseDe(tf[active]).s * baseDe(tf[o]).s; syncSliders(); render(); savePair(); };
+// volta as duas fotos desta montagem ao encaixe automático
 $('reset').onclick = () => {
-  if (autoAntes) { const v = autoAntes; autoAntes = null; for (const s of ['A', 'D']) tf[s] = v[s]; }
-  else { autoAntes = { A: { ...tf.A }, D: { ...tf.D } }; for (const s of ['A', 'D']) tf[s] = { ...T0(), por: tf[s].por, em: tf[s].em }; }
+  for (const s of ['A', 'D']) tf[s] = { ...T0(), por: tf[s].por, em: tf[s].em };
   render(); syncSliders(); savePair();
 };
 $('asDuas').onclick = () => { if (tool !== 'move') setTool('move'); marcaDuas(true); syncSliders(); };
@@ -3097,9 +3124,9 @@ $('gearClose').onclick = () => $('gearDlg').close();
 $('gearDlg').addEventListener('click', e => { if (e.target === $('gearDlg')) $('gearDlg').close(); });
 $('fontSel').onchange = e => { opts.font = e.target.value; prefsSet({ font: opts.font }); loadFonts(); render(); };
 $('lineTxt').oninput = e => { if (!opts.proto) return; opts.lines = { ...(opts.lines || {}), [opts.proto]: e.target.value }; render(); };
-$('lupaZoom').oninput = e => { setLupaZoom(opts.lupaSolo ? active : 'A', e.target.value / 100); quickRender(); };
-$('lupaZoom').onchange = () => { fullRender(); if (typeof savePair === 'function') savePair(); };
-$('lupaSolo').onchange = e => { const z0 = lupaZoomOf('A'); opts.lupaSolo = e.target.checked; if (opts.lupaSolo) opts.lupaZ = { A: z0, D: z0 }; syncLupaUI(); render(); };
+$('lupaZoom').oninput = e => { const k = e.target.value / 100 / lupaZoomOf(lupaQ === 'A' ? 'A' : 'D'); for (const s of lupaLados()) setLupaZoom(s, lupaZoomOf(s) * k); quickRender(); };
+$('lupaZoom').onchange = () => { fullRender(); savePair(); };
+document.querySelectorAll('#lupaQual button').forEach(b => b.onclick = () => { lupaQ = b.dataset.q; syncLupaUI(); });
 
 // gestos na prévia: 1 dedo move, 2 dedos zoom e giro
 const ptrs = new Map(); let g0 = null;
@@ -3146,6 +3173,7 @@ function finishStroke() {
   loupePoint=null; $('brushLoupe').hidden=true;
 }
 function syncHistory() {
+  Hist.ui();
   const h=items[active][sel[active]]?.history;
   $('undoBrush').disabled=$('eUndo').disabled=!!stroke || !h?.past.length;
   $('redoBrush').disabled=$('eRedo').disabled=!!stroke || !h?.future.length;
@@ -3235,8 +3263,8 @@ cv.addEventListener('pointerdown', e => {
     else if (ptrs.size === 1) { const m = focoPega([focoArea.A, focoArea.D], p); if (m) { const now = Date.now(); if (now - focoTap < 320) { focoTap = 0; focoVolta(); render(); if (typeof savePair === 'function') savePair(); g0 = null; return; } focoTap = now; focoDrag = { p, f: { ...focoAtual() }, l: m.a.l, giro: m.a.giro, v: m.l.v }; g0 = null; return; } }
   }
   const disp = !ehClassica(opts.layout);
-  if (lupaDrag && ptrs.size === 2) { const [a, b] = [...ptrs.values()], sd = lupaDrag.r.side;
-    lupaDrag.pinch = { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), z: lupaZoomOf(sd), r: opts.lupaR?.[sd] || 0 }; g0 = null; return; }
+  if (lupaDrag && ptrs.size === 2) { const [a, b] = [...ptrs.values()];
+    lupaDrag = { ...lupaDrag, b: lupaInicio(lupaLados(lupaDrag.lado)), pinch: { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), giro: 0 } }; g0 = null; return; }
   if (disp && tool === 'move' && ptrs.size === 1) {
     const rh = opts.layout === 'espectral' && ringHits.find(h => h && Math.abs(p.y - h.y) < 70 && Math.abs(p.x - h.x) < h.r + 30);
     if (rh) {
@@ -3249,12 +3277,13 @@ cv.addEventListener('pointerdown', e => {
     const r = lupaRects.find(r => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
     if (r) {
       const now = Date.now();
-      if (now - lupaTap < 320) { const l = { ...(opts.lupa || {}) }; delete l[r.side]; opts.lupa = l; const lr = { ...(opts.lupaR || {}) }; delete lr[r.side]; opts.lupaR = lr; setLupaZoom(r.side, 1); lupaTap = 0; render(); return; }   // dois toques: volta ao padrão
-      lupaTap = now; lupaDrag = { r, p, o: { ...(opts.lupa?.[r.side] || { x: 0, y: 0 }) } }; g0 = null; return;
+      if (lupaQ !== 'AD' && lupaQ !== r.side) { lupaQ = r.side; syncLupaUI(); }
+      if (now - lupaTap < 320) { lupaAuto(lupaLados(r.side)); lupaTap = 0; render(); savePair(); return; }   // dois toques: volta ao padrão
+      lupaTap = now; lupaDrag = { lado: r.side, p, b: lupaInicio(lupaLados(r.side)) }; g0 = null; return;
     }
   }
   if (ptrs.size === 1 && tool === 'move' && !asDuas) setActive(opts.layout==='morph' ? (animT<.82?'A':'D') : disp && opts.layout === 'galeria' ? (p.y < meioDaGaleria ? 'A' : 'D') : (p.x < W / 2 ? 'A' : 'D'));
-  g0 = snap(); autoAntes = null;
+  g0 = snap();
 });
 let duasBase = null;
 function segueAOutra() { if (!duasBase) return; const { o, t, a } = duasBase, n = tf[active], q = tf[o]; q.s = Math.min(3, Math.max(.3, t.s * n.s / a.s)); q.r = t.r + n.r - a.r; q.dx = t.dx + n.dx - a.dx; q.dy = t.dy + n.dy - a.dy; }
@@ -3287,15 +3316,14 @@ cv.addEventListener('pointermove', e => {
     quickRender(); return;
   }
   if (lupaDrag && lupaDrag.pinch && ptrs.size >= 2) {
-    ptrs.set(e.pointerId, toCanvas(e)); const [a, b] = [...ptrs.values()], d = lupaDrag, P0 = d.pinch, sd = d.r.side;
-    setLupaZoom(sd, P0.z * Math.hypot(b.x - a.x, b.y - a.y) / P0.d);
-    opts.lupaR = { ...(opts.lupaR || {}), [sd]: P0.r + EditorActions.turnDelta(P0.ang, Math.atan2(b.y - a.y, b.x - a.x)) * 180 / Math.PI };
+    ptrs.set(e.pointerId, toCanvas(e)); const [a, b] = [...ptrs.values()], P0 = lupaDrag.pinch, k = Math.hypot(b.x - a.x, b.y - a.y) / P0.d, n = Math.atan2(b.y - a.y, b.x - a.x);
+    P0.giro += EditorActions.turnDelta(P0.ang, n); P0.ang = n;
+    for (const q of lupaDrag.b) { setLupaZoom(q.s, q.z * k); opts.lupaR = { ...(opts.lupaR || {}), [q.s]: q.g + P0.giro }; }
     quickRender(); return;
   }
   if (lupaDrag && ptrs.size === 1 && !lupaDrag.pinch) {
-    const p = toCanvas(e), d = lupaDrag, k = d.r.k;
-    const c = Math.cos(-(d.r.rot || 0)), sn = Math.sin(-(d.r.rot || 0)), mx = (p.x - d.p.x) * c - (p.y - d.p.y) * sn, my = (p.x - d.p.x) * sn + (p.y - d.p.y) * c;
-    opts.lupa = { ...(opts.lupa || {}), [d.r.side]: { x: d.o.x - mx * k / d.r.iw, y: d.o.y - my * k / d.r.ih } };
+    const p = toCanvas(e), dx = p.x - lupaDrag.p.x, dy = p.y - lupaDrag.p.y; if (!lupaDrag.on && Math.hypot(dx, dy) < 6) return; if (!lupaDrag.on) { lupaDrag.on = true; lupaDrag.p = p; lupaTap = 0; return; }
+    for (const q of lupaDrag.b) { const c = Math.cos(-(q.r.rot || 0)), sn = Math.sin(-(q.r.rot || 0)); opts.lupa = { ...(opts.lupa || {}), [q.s]: { x: q.x - (dx * c - dy * sn) * q.r.k / q.r.iw, y: q.y - (dx * sn + dy * c) * q.r.k / q.r.ih, s: q.solta } }; }
     quickRender(); return;
   }
   if (!g0) return;
@@ -3317,9 +3345,54 @@ function endPtr(e) { if (tool === 'rt') rtEnd(e); ptrs.delete(e.pointerId); if (
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault();
   if (opts.layout === 'foco' && tool === 'move' && focoAtual() && focoPega([focoArea.A, focoArea.D], toCanvas(e), .4)) { focoGuarda({ ...focoAtual(), r: focoAtual().r * (e.deltaY < 0 ? 1.03 : 0.97) }); quickRender(); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fullRender(); savePair(); }, 200); return; }
+  const rp = toCanvas(e), rq = !ehClassica(opts.layout) && tool === 'move' && ['espectral', 'detalhe'].includes(opts.layout) && lupaRects.find(r => r && rp.x >= r.x && rp.x <= r.x + r.w && rp.y >= r.y && rp.y <= r.y + r.h);
+  if (rq) { if (lupaQ !== 'AD') lupaQ = rq.side; for (const s of lupaLados(rq.side)) setLupaZoom(s, lupaZoomOf(s) * (e.deltaY < 0 ? 1.03 : 0.97)); quickRender(); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fullRender(); savePair(); }, 200); return; }
   const t = tf[active]; t.s = Math.min(3, Math.max(0.3, t.s * (e.deltaY < 0 ? 1.03 : 0.97)));
-  quickRender(true); clearTimeout(wheelEnd); wheelEnd = setTimeout(fullRender, 110);
+  quickRender(true); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fullRender(); savePair(); }, 200);
 }, { passive: false });
+
+// ---------- desfazer e refazer (Caio, 28/12/2026 01:01) ----------
+// Vale para enquadramento, quadrados, focos, corte e posições. O estado é anotado quando o dedo encosta e comparado quando a mudança é gravada, então cada gesto é um passo e o encaixe automático não entra na conta.
+// Cada montagem tem a sua fila; dentro do vídeo também
+const Hist = {
+  pronto: false, q: new Map(), c: null, dedos: new Set(), quando: 0, OP: ['lupa', 'lupaZ', 'lupaR', 'lupaSolo', 'foco', 'neckCut', 'headY', 'fade', 'baseY', 'boxGap'],
+  video: () => !$('feixe').hidden && !!Fx.f,
+  chave() { return this.video() ? ['v', Fx.abre, Fx.modo, Fx.aj ? 'aj' : 'foco'].join('|') : ['f', curComp?.id, items.A[sel.A]?.id, items.D[sel.D]?.id, opts.layout].join('|'); },
+  fila() { const k = this.chave(); if (!this.q.has(k)) { this.q.set(k, { past: [], future: [] }); if (this.q.size > 24) this.q.delete(this.q.keys().next().value); } return this.q.get(k); },
+  pega() {
+    if (this.video()) return JSON.stringify(Fx.aj ? { v: Fx.aj.v, b: Fx.aj.base, L: Fx.aj.base && { A: Fx.f.fotos.A.lupa, D: Fx.f.fotos.D.lupa } } : { foco: opts.foco ?? null });
+    return JSON.stringify({ t: ['A', 'D'].map(s => ({ ...tf[s], por: undefined })), o: Object.fromEntries(this.OP.map(k => [k, opts[k] ?? null])) });
+  },
+  antes(ja) {
+    const n = performance.now(), novo = ja || !this.dedos.size && n - this.quando > 700; this.quando = n; if (!this.pronto || screen !== 'edit' && !this.video()) return;
+    if (novo || !this.c) this.c = { k: this.chave(), s: this.pega() };
+  },
+  depois() {   // guarda o passo, se algo mudou
+    const c = this.c; if (!c || this.dedos.size || performance.now() - this.quando > 1500) return this.ui(); const k = this.chave(), s = this.pega();
+    const so = t => t.replace(/"i":\d+,?/, '');   // escolher outro foco não é passo
+    if (c.k === k && so(c.s) !== so(s)) { const f = this.fila(); f.past.push(c.s); if (f.past.length > 60) f.past.shift(); f.future = []; } this.c = { k, s }; this.ui();
+  },
+  anda(refaz) {
+    if (!this.video() && (tool === 'add' || tool === 'del')) { travelHistory(refaz); return this.ui(); }
+    const f = this.fila(), de = refaz ? f.future : f.past, para = refaz ? f.past : f.future; if (!de.length || Fx.gravando) return; para.push(this.pega()); this.c = null; this.poe(JSON.parse(de.pop())); this.ui();
+  },
+  poe(e) {
+    if (this.video()) {
+      if (Fx.aj) { Fx.aj.v = e.v; if (e.b) { Fx.aj.base = e.b; Fx.f.fotos.A.lupa = e.L.A; Fx.f.fotos.D.lupa = e.L.D; Fx.aj.pele = true; } Fx.aj.mexeu = true; fxAjMostra(); }
+      else { opts.foco = e.foco; focoUI(); focoFeito(true); } return; }
+    ['A', 'D'].forEach((s, i) => { tf[s] = { ...e.t[i], por: tf[s].por }; }); for (const k of this.OP) { if (e.o[k] == null && (k === 'lupaSolo' || !(k in DEFAULT_OPTS))) delete opts[k]; else opts[k] = e.o[k]; }
+    $('headY').value = +opts.headY || 0; $('headYV').textContent = headLbl(+opts.headY || 0); $('fade').value = Math.round((opts.fade ?? .8) * 100); $('fadeV').textContent = $('fade').value + '%'; syncDiscBase(); syncLupaUI(); if (opts.layout === 'foco') focoUI(); syncSliders(); render(); savePair();
+  },
+  ui() {
+    if (!this.pronto) return; const v = this.video(), pincel = !v && (tool === 'add' || tool === 'del'), h = pincel ? items[active]?.[sel[active]]?.history : this.q.get(this.chave());
+    document.querySelectorAll('.desf').forEach(b => { b.disabled = !h?.past.length; }); document.querySelectorAll('.ref').forEach(b => { b.disabled = !h?.future.length; });
+  }
+};
+setTimeout(() => { Hist.pronto = true; Hist.ui(); }, 0);   // a primeira pintura acontece antes de o resto da tela existir
+document.addEventListener('pointerdown', e => { if (!Hist.dedos.size && !e.target.closest?.('.hist')) Hist.antes(true); Hist.dedos.add(e.pointerId); }, true);
+for (const t of ['wheel', 'input', 'keydown']) document.addEventListener(t, () => Hist.antes(), { capture: true, passive: true });
+for (const t of ['pointerup', 'pointercancel', 'click', 'change']) window.addEventListener(t, e => { if (t[0] === 'p') Hist.dedos.delete(e.pointerId); Hist.quando = performance.now(); setTimeout(() => Hist.depois(), 0); }, true);
+document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(false)); document.querySelectorAll('.ref').forEach(b => b.onclick = () => Hist.anda(true));
 
 // ---------- salvar ----------
 let savingAngle = false;
@@ -3489,7 +3562,7 @@ function fxGuardaAjuste(modo, aj) {   // aj null: volta ao automático também n
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
 function fxBotoes() {
   $('fxTela').dataset.modo = Fx.modo;   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
-  evoTela(); $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo', 'fxAjustar'].forEach(id => { $(id).disabled = !pronto; });
+  evoTela(); $('fxFocos').hidden = Fx.modo !== 'foco' || !Fx.f; if (!$('fxFocos').hidden) focoUI(); Hist.ui(); $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo', 'fxAjustar'].forEach(id => { $(id).disabled = !pronto; });
 }
 function fxProgresso(t, duracao) {
   const faixa = $('fxTempo');
@@ -3598,70 +3671,93 @@ function abrirVideo(layout) {
 }
 ['feixeTop', 'feixeBottom'].forEach(id => $(id).onclick = () => abrirVideo(opts.layout || 'classico'));
 // ---- mexer nos rostos com o dedo, dentro do vídeo
-const fxAjK = () => Fx.aj.k === 'AD' ? ['A', 'D'] : [Fx.aj.k], fxAjPts = new Map(); let fxAjG = null, fxAjRaf = 0;
-function fxAjEntra(k) {
-  const f = Fx.f; if (!f || Fx.gravando || Fx.lote || Fx.aj) return; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); f.trava = null;
-  Fx.aj = { k: k || 'D', v: fxAjuste(Fx.modo) }; $('feixe').classList.add('ajusta'); $('fxAj').hidden = false; $('fxFechar').textContent = 'Pronto'; fxAjMostra();
+const fxAjK = () => Fx.aj.k === 'AD' ? ['A', 'D'] : [Fx.aj.k], fxAjPts = new Map(), fxPele = () => Fx.aj?.alvo === 'pele'; let fxAjG = null, fxAjRaf = 0;
+// base: de onde cada quadrado partiu, para devolver a diferença à montagem. Foto e vídeo mostram a mesma pele
+const fxPeleBase = s => ({ L: { ...Fx.f.fotos[s].lupa }, o: opts.lupa?.[s] ? { ...opts.lupa[s] } : null, z: lupaZoomOf(s), g: opts.lupaR?.[s] || 0 });
+const fxTemPele = () => !!(Fx.f?.c.janelas && Fx.f.fotos.A.lupa && Fx.f.fotos.D.lupa);
+function fxAjEntra(k, alvo = 'rosto') {
+  const f = Fx.f; if (!f || Fx.gravando || Fx.lote || Fx.aj) return; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); f.trava = null; const tem = fxTemPele();
+  Fx.aj = { k: k || 'D', v: fxAjuste(Fx.modo), alvo: tem ? alvo : 'rosto', ks: { rosto: 'D', pele: 'AD' }, base: tem ? { A: fxPeleBase('A'), D: fxPeleBase('D') } : null }; $('feixe').classList.add('ajusta'); $('fxAj').hidden = false; $('fxFechar').textContent = 'Pronto'; Hist.antes(true); fxAjMostra();
 }
+function fxAjAlvo(v, k) { const J = Fx.aj; if (!J || v === J.alvo || v === 'pele' && !J.base) return; J.ks[J.alvo] = J.k; J.alvo = v; J.k = J.ks[v]; if (k && J.k !== 'AD') J.k = k; }
+const fxPeleZoom = s => { const b = Fx.aj.base[s]; return b.z * Fx.f.fotos[s].lupa.s / b.L.s; };
+function fxPeleEscala(s, v) { const b = Fx.aj.base[s]; Fx.f.fotos[s].lupa.s = b.L.s * LUPA_LIM(v) / b.z; }
 function fxAjMostra() {   // para no instante em que o rosto escolhido está aceso
-  const J = Fx.aj; if (!J || !Fx.f) return; const sinal = v => (v > 0 ? '+' : '') + Math.round(v / 10), a = J.v[J.k === 'AD' ? 'D' : J.k], poe = (id, v, t) => { $(id).value = v; $(id).nextElementSibling.textContent = t; };
-  document.querySelectorAll('#fxAjLado button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === J.k)));
-  poe('fxAjS', Math.round(a.s * 100), Math.round(a.s * 100) + '%'); poe('fxAjR', Math.round(a.r * 10), (Math.round(a.r * 10) / 10 + 0).toFixed(1).replace('.', ',') + '°'); poe('fxAjY', a.dy, sinal(a.dy)); poe('fxAjX', a.dx, sinal(a.dx));
-  if (!fxAjRaf) fxAjRaf = requestAnimationFrame(() => { fxAjRaf = 0; if (!Fx.aj || !Fx.f) return; Fx.f.mexe(Fx.aj.v); Fx.t = Fx.f.instante(Fx.aj.k === 'A' ? 'A' : 'D'); Fx.f.quadro(Fx.t); });
+  const J = Fx.aj; if (!J || !Fx.f) return; const sinal = v => (v > 0 ? '+' : '') + Math.round(v / 10), u = J.k === 'AD' ? 'D' : J.k, a = J.v[u], pele = fxPele(), poe = (id, v, t, min, max) => { const el = $(id); if (min != null) { el.min = min; el.max = max; } el.value = v; el.nextElementSibling.textContent = t; }, grau = v => (Math.round(v * 10) / 10 + 0).toFixed(1).replace('.', ',') + '°';
+  $('fxAjAlvo').hidden = !J.base; document.querySelectorAll('#fxAjAlvo button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === J.alvo))); $('fxAjDica').textContent = pele ? 'Arraste dentro do quadrado para andar na pele. Pinça para zoom e giro.' : 'Arraste o rosto com um dedo. Pinça para tamanho e giro.';
+  document.querySelectorAll('#fxAjLado button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.k === J.k)); if (b.dataset.k === 'AD') b.textContent = pele ? 'Juntos' : 'Os dois'; });
+  $('fxAjY').parentElement.hidden = $('fxAjX').parentElement.hidden = pele;
+  if (pele) { const z = fxPeleZoom(u), b = J.base[u], g = b.g + (Fx.f.fotos[u].lupa.giro - b.L.giro) * 180 / Math.PI; poe('fxAjS', Math.round(z * 100), z.toFixed(1).replace('.', ',') + '×', 50, 400); poe('fxAjR', Math.round(g * 10), grau(g), -900, 900); }
+  else { poe('fxAjS', Math.round(a.s * 100), Math.round(a.s * 100) + '%', 30, 300); poe('fxAjR', Math.round(a.r * 10), grau(a.r), -105, 105); poe('fxAjY', a.dy, sinal(a.dy)); poe('fxAjX', a.dx, sinal(a.dx)); }
+  if (!fxAjRaf) fxAjRaf = requestAnimationFrame(() => { fxAjRaf = 0; const J = Fx.aj, f = Fx.f; if (!J || !f) return; if (J.base) for (const s of ['A', 'D']) { const c = JSON.stringify(f.fotos[s].lupa); if ((J.tela ||= {})[s] !== c) { if (J.tela[s] || c !== JSON.stringify(J.base[s].L)) f.trocaPele(s); J.tela[s] = c; } } f.mexe(J.v); Fx.t = f.instante(J.k === 'A' ? 'A' : 'D'); f.quadro(Fx.t); });
 }
 async function fxAjSai(toca = true) {
-  const J = Fx.aj, f = Fx.f; if (!J) return; Fx.aj = null; fxAjPts.clear(); fxAjG = null; cancelAnimationFrame(fxAjRaf); fxAjRaf = 0; $('feixe').classList.remove('ajusta'); $('fxAj').hidden = true; $('fxFechar').textContent = 'Fechar';
-  if (J.mexeu) fxGuardaAjuste(Fx.modo, J.v); if (!f) return; fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30)); if (Fx.f !== f) return;
-  try { f.monta(evoCena(Fx.modo), Fx.luz, fxAjuste(Fx.modo)); fxAviso(''); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); return; } fxBotoes(); if (toca) fxToca();
+  const J = Fx.aj, f = Fx.f; if (!J) return; fxAjPts.clear(); fxAjG = null; cancelAnimationFrame(fxAjRaf); fxAjRaf = 0;
+  if (f && J.pele) fxPeleGuarda(); Fx.aj = null; $('feixe').classList.remove('ajusta'); $('fxAj').hidden = true; $('fxFechar').textContent = 'Fechar';
+  if (J.mexeu) fxGuardaAjuste(Fx.modo, J.v); if (J.pele) savePair(); if (!f) return; fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30)); if (Fx.f !== f) return;
+  try { if (J.pele) fxLupas(f.fotos, Fx.modo); f.monta(evoCena(Fx.modo), Fx.luz, fxAjuste(Fx.modo)); fxAviso(''); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); return; } fxBotoes(); if (toca) fxToca();
+}
+function fxPeleGuarda() {   // o que mudou no vídeo volta para a montagem
+  const J = Fx.aj, l = { ...(opts.lupa || {}) }, g = { ...(opts.lupaR || {}) }, z = {};
+  for (const s of ['A', 'D']) { const b = J.base[s], L = Fx.f.fotos[s].lupa, dx = L.x - b.L.x, dy = L.y - b.L.y; if (b.o || dx || dy) l[s] = { x: (b.o?.x || 0) + dx, y: (b.o?.y || 0) + dy, s: b.o ? b.o.s : 1 }; else delete l[s]; z[s] = LUPA_LIM(fxPeleZoom(s)); g[s] = b.g + (L.giro - b.L.giro) * 180 / Math.PI; }
+  opts.lupa = l; opts.lupaR = g; opts.lupaZ = z; delete opts.lupaSolo; syncLupaUI();
+}
+function fxPeleAuto() {   // o quadrado volta ao lugar que o Prisma escolheria
+  const f = Fx.f, K = fxAjK(), antes = { lupa: opts.lupa, lupaR: opts.lupaR, lupaZ: opts.lupaZ }, outro = ['A', 'D'].filter(s => !K.includes(s)).map(s => [s, f.fotos[s].lupa]);
+  lupaAuto(K); fxLupas(f.fotos, Fx.modo); for (const [s, L] of outro) f.fotos[s].lupa = L; for (const s of K) Fx.aj.base[s] = { L: { ...f.fotos[s].lupa }, o: null, z: 1, g: 0 }; Object.assign(opts, antes); Fx.aj.pele = true;
 }
 $('fxAjustar').onclick = () => fxAjEntra(); $('fxAjOk').onclick = () => fxAjSai();
-$('fxAjAuto').onclick = () => { for (const s of fxAjK()) Fx.aj.v[s] = { ...NEUTRO }; Fx.aj.mexeu = true; fxAjMostra(); };
+document.querySelectorAll('#fxAjAlvo button').forEach(b => b.onclick = () => { fxAjAlvo(b.dataset.v); fxAjMostra(); });
+$('fxAjAuto').onclick = () => { if (fxPele()) { fxPeleAuto(); fxAjMostra(); return; } for (const s of fxAjK()) Fx.aj.v[s] = { ...NEUTRO }; Fx.aj.mexeu = true; fxAjMostra(); };
 document.querySelectorAll('#fxAjLado button').forEach(b => b.onclick = () => { Fx.aj.k = b.dataset.k; fxAjMostra(); });
-for (const [id, fn] of [['fxAjS', (a, v) => { a.s = v / 100; }], ['fxAjR', (a, v) => { a.r = v / 10; }], ['fxAjY', (a, v) => { a.dy = v; }], ['fxAjX', (a, v) => { a.dx = v; }]]) $(id).oninput = e => { for (const s of fxAjK()) fn(Fx.aj.v[s], +e.target.value); Fx.aj.mexeu = true; fxAjMostra(); };
+for (const [id, fn] of [['fxAjS', (a, v) => { a.s = v / 100; }], ['fxAjR', (a, v) => { a.r = v / 10; }], ['fxAjY', (a, v) => { a.dy = v; }], ['fxAjX', (a, v) => { a.dx = v; }]]) $(id).oninput = e => { const v = +e.target.value; if (fxPele()) { const u = Fx.aj.k === 'A' ? 'A' : 'D'; if (id === 'fxAjS') { const k = v / 100 / fxPeleZoom(u); for (const s of fxAjK()) fxPeleEscala(s, fxPeleZoom(s) * k); } else { const b = Fx.aj.base[u], d = (v / 10 - b.g) * Math.PI / 180 + b.L.giro - Fx.f.fotos[u].lupa.giro; for (const s of fxAjK()) Fx.f.fotos[s].lupa.giro += d; } Fx.aj.pele = true; fxAjMostra(); return; } for (const s of fxAjK()) fn(Fx.aj.v[s], v); Fx.aj.mexeu = true; fxAjMostra(); };
 const fxAjP = e => { const q = Fx.f.out.getBoundingClientRect(); return { x: (e.clientX - q.left) * W / q.width, y: (e.clientY - q.top) * H / q.height }; };
-const fxAjBase = () => { const [a, b] = [...fxAjPts.values()]; fxAjG = { v: cloneValue(Fx.aj.v), a: { ...a }, d: b && (Math.hypot(b.x - a.x, b.y - a.y) || 1), ang: b && Math.atan2(b.y - a.y, b.x - a.x), giro: 0, c: b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { ...a } }; };
+const fxAjBase = () => { const [a, b] = [...fxAjPts.values()]; fxAjG = { v: cloneValue(Fx.aj.v), L: fxPele() ? { A: { ...Fx.f.fotos.A.lupa }, D: { ...Fx.f.fotos.D.lupa } } : null, a: { ...a }, d: b && (Math.hypot(b.x - a.x, b.y - a.y) || 1), ang: b && Math.atan2(b.y - a.y, b.x - a.x), giro: 0, c: b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { ...a } }; };
 // fora do modo Ajustar, arrastar o rosto já entra nele; no Foco o arraste continua sendo da luz, e o ajuste é pelo botão
 let fxAjToque = null;
 $('fxTela').addEventListener('pointerdown', e => {
   if (!Fx.f || Fx.gravando || Fx.lote || !Fx.f.out.contains(e.target)) return; if (!Fx.aj) { fxAjToque = Fx.modo === 'foco' ? null : { x: e.clientX, y: e.clientY, id: e.pointerId, p: fxAjP(e) }; return; }
-  e.stopImmediatePropagation(); try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {} const p = fxAjP(e); if (!fxAjPts.size && Fx.aj.k !== 'AD') { const k = Fx.f.rostoEm(p.x, p.y); if (k && k !== Fx.aj.k) { Fx.aj.k = k; fxAjMostra(); } } fxAjPts.set(e.pointerId, p); fxAjBase();
+  e.stopImmediatePropagation(); try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {} const p = fxAjP(e); if (!fxAjPts.size) { const q = Fx.aj.base && Fx.f.caixaEm(p.x, p.y), k = q || Fx.f.rostoEm(p.x, p.y), antes = Fx.aj.k + Fx.aj.alvo; fxAjAlvo(q ? 'pele' : 'rosto', k); if (k && Fx.aj.k !== 'AD') Fx.aj.k = k; if (antes !== Fx.aj.k + Fx.aj.alvo) fxAjMostra(); } fxAjPts.set(e.pointerId, p); fxAjBase();
 }, true);
 $('fxTela').addEventListener('pointermove', e => {
-  if (!Fx.aj) { const t = fxAjToque; if (!t || t.id !== e.pointerId || !Fx.f || Math.hypot(e.clientX - t.x, e.clientY - t.y) < 9) return; fxAjToque = null; Fx.moveu = true; const k = Fx.f.rostoEm(t.p.x, t.p.y); fxAjEntra(k || (Fx.t < Fx.f.instante('A') + .3 ? 'A' : 'D')); if (!Fx.aj) return; try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {} fxAjPts.set(e.pointerId, fxAjP(e)); fxAjBase(); }
+  if (!Fx.aj) { const t = fxAjToque; if (!t || t.id !== e.pointerId || !Fx.f || Math.hypot(e.clientX - t.x, e.clientY - t.y) < 9) return; fxAjToque = null; Fx.moveu = true; const q = fxTemPele() && Fx.t > Fx.f.dura * .55 && Fx.f.caixaEm(t.p.x, t.p.y), k = Fx.f.rostoEm(t.p.x, t.p.y); if (q) fxAjEntra('AD', 'pele'); else fxAjEntra(k || (Fx.t < Fx.f.instante('A') + .3 ? 'A' : 'D')); if (!Fx.aj) return; try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {} fxAjPts.set(e.pointerId, fxAjP(e)); fxAjBase(); }
   if (!fxAjPts.has(e.pointerId) || !fxAjG) return; e.stopImmediatePropagation(); fxAjPts.set(e.pointerId, fxAjP(e)); const G = fxAjG, [a, b] = [...fxAjPts.values()], c = b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a; let k = 1;
   if (b) { k = Math.hypot(b.x - a.x, b.y - a.y) / G.d; const n = Math.atan2(b.y - a.y, b.x - a.x); G.giro += EditorActions.turnDelta(G.ang, n); G.ang = n; }
+  if (G.L) { for (const s of fxAjK()) { const z = Fx.aj.base[s], kk = LUPA_LIM(z.z * G.L[s].s / z.L.s * k) / (z.z * G.L[s].s / z.L.s); Fx.f.mexePele(s, G.L[s], { x: c.x - G.c.x, y: c.y - G.c.y, k: kk, r: G.giro * Math.PI / 180 }); } Fx.aj.pele = Fx.moveu = true; fxAjMostra(); return; }
   for (const s of fxAjK()) { const o = G.v[s]; Fx.aj.v[s] = { s: Math.max(.3, Math.min(3, o.s * k)), dx: o.dx + c.x - G.c.x, dy: o.dy + c.y - G.c.y, r: o.r + G.giro }; } Fx.aj.mexeu = Fx.moveu = true; fxAjMostra();
 }, true);
 for (const t of ['pointerup', 'pointercancel']) $('fxTela').addEventListener(t, e => { fxAjToque = null; if (!Fx.aj) return; e.stopImmediatePropagation(); fxAjPts.delete(e.pointerId); if (fxAjPts.size) fxAjBase(); else fxAjG = null; }, true);
 $('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = () => { if (!Fx.moveu && !Fx.aj) fxToca(); Fx.moveu = false; };
 // Foco no vídeo: o mesmo gesto da foto. Mexer na luz leva ao instante em que ela está fechada e a câmera perto. A câmera espera o dedo sair para se ajeitar; um toque toca de novo
-const FX_FOCO = 2;
+const fxFocoT = () => Fx.f.parada();   // o instante em que a câmera já parou no foco escolhido
 const fxDedos = new Map(); let fxLuzDrag = null;
 const fxPonto = e => { const q = Fx.f.out.getBoundingClientRect(); return { x: (e.clientX - q.left) * W / q.width, y: (e.clientY - q.top) * H / q.height }; };
 const fxAreas = t => { const f = Fx.f, esp = f.esp, C = f.cena(t), b = PrismaFeixe.Foco.base(f.R.A.lm); return [{ luzes: f.luzes(0).map((l, i) => { const x = C.x + (l.x - C.x) * C.z + C.dx, y = C.y + (l.y - C.y) * C.z + C.dy; return { ...l, x: esp ? W - x : x, y, rx: l.rx * C.z, ry: l.ry * C.z, ang: esp ? -l.ang : l.ang, v: i ? -1 : 1 }; }), l: f.c.esc * C.z, giro: (esp ? -1 : 1) * (Math.atan2(b.ex[1], b.ex[0]) + f.K.A.g) }]; };
 const fxFocoLigado = () => Fx.f && !Fx.gravando && Fx.modo === 'foco';
 // prende a câmera onde ela está e vai para o instante do foco; o dedo passa a contar dali
-function fxFocoPrende() { const f = Fx.f; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); if (!f.trava || f.trava.k) { const C = f.cena(FX_FOCO); f.trava = { x: C.x, y: C.y, r: C.r, k: 0 }; } if (Math.abs(Fx.t - FX_FOCO) > .01) { f.ult = null; fxMostra(FX_FOCO); return true; } return false; }
-function fxFocoSolta() { const f = Fx.f; if (!f?.trava) return; const t0 = performance.now(), passo = n => { if (Fx.f !== f || !f.trava || fxLuzDrag) return; const u = Math.min(1, Math.max(0, n - t0) / 380); f.trava.k = u * u * (3 - 2 * u); if (u >= 1) f.trava = null; f.ult = null; if (Math.abs(Fx.t - FX_FOCO) < .01) fxMostra(FX_FOCO); if (f.trava) Fx.assenta = requestAnimationFrame(passo); }; Fx.assenta = requestAnimationFrame(passo); }
+function fxFocoPrende() { const f = Fx.f; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); if (!f.trava || f.trava.k) { const C = f.cena(fxFocoT()); f.trava = { x: C.x, y: C.y, r: C.r, k: 0 }; } if (Math.abs(Fx.t - fxFocoT()) > .01) { f.ult = null; fxMostra(fxFocoT()); return true; } return false; }
+function fxFocoSolta() { const f = Fx.f; if (!f?.trava) return; const t0 = performance.now(), passo = n => { if (Fx.f !== f || !f.trava || fxLuzDrag) return; const u = Math.min(1, Math.max(0, n - t0) / 380); f.trava.k = u * u * (3 - 2 * u); if (u >= 1) f.trava = null; f.ult = null; if (Math.abs(Fx.t - fxFocoT()) < .01) fxMostra(fxFocoT()); if (f.trava) Fx.assenta = requestAnimationFrame(passo); }; Fx.assenta = requestAnimationFrame(passo); }
 function fxFocoMuda(n) { focoGuarda(n); Fx.f.mudaFoco(opts.foco); }
 $('fxTela').addEventListener('pointerdown', e => {
-  if (!fxFocoLigado()) return; if (!fxDedos.size) Fx.moveu = false; const p = fxPonto(e); fxDedos.set(e.pointerId, p); const ps = [...fxDedos.values()], A = fxAreas(Fx.t);
+  if (!fxFocoLigado()) return; if (!fxDedos.size) Fx.moveu = false; const p = fxPonto(e); fxDedos.set(e.pointerId, p);
+  if (fxDedos.size === 1 && opts.foco?.lista) { const i = Fx.f.focoEm(Fx.t); if (i !== focoEsc()) { focoPoe(focoLista(), i); Fx.f.mudaFoco(opts.foco); } }   // pega a luz que está na tela
+  const ps = [...fxDedos.values()], A = fxAreas(Fx.t);
   const m = ps.length === 1 ? focoPega(A, p) : fxLuzDrag || ps.length === 2 && (focoPega(A, ps[0], .4) || focoPega(A, ps[1], .4) || focoPega(A, { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 }, .4)); if (!m) return;
   try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {}
-  const f = Fx.f.foco || Fx.f.focoP; if (ps.length === 1) fxLuzDrag = { p, f: { ...f }, v: m.l.v };
+  const f = focoAtual(); if (ps.length === 1) fxLuzDrag = { p, f: { ...f }, v: m.l.v };
   else if (ps.length === 2) fxLuzDrag = { ...(fxLuzDrag || {}), pinca: { d: Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1, r: f.r } };
 });
 $('fxTela').addEventListener('pointermove', e => {
   if (!fxLuzDrag || !fxDedos.has(e.pointerId) || !Fx.f) return; fxDedos.set(e.pointerId, fxPonto(e)); const ps = [...fxDedos.values()], d = fxLuzDrag;
-  if (!d.on) { if (!d.pinca && Math.hypot(ps[0].x - d.p.x, ps[0].y - d.p.y) < 6) return; d.on = true; Fx.moveu = true; if (fxFocoPrende() && !d.pinca) d.p = ps[0]; const a = fxAreas(FX_FOCO)[0]; d.l = a.l; d.giro = a.giro; }
-  const f = Fx.f.foco || Fx.f.focoP;
+  if (!d.on) { if (!d.pinca && Math.hypot(ps[0].x - d.p.x, ps[0].y - d.p.y) < 6) return; d.on = true; Fx.moveu = true; if (fxFocoPrende() && !d.pinca) d.p = ps[0]; const a = fxAreas(fxFocoT())[0]; d.l = a.l; d.giro = a.giro; }
+  const f = focoAtual();
   if (d.pinca) { if (ps.length < 2) return; fxFocoMuda({ ...f, r: d.pinca.r * Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) / d.pinca.d }); }
   else fxFocoMuda({ ...f, ...focoAnda(d, ps[0].x - d.p.x, ps[0].y - d.p.y, d.v) });
-  if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; if (Fx.f && !Fx.gravando) fxMostra(FX_FOCO); });
+  if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; if (Fx.f && !Fx.gravando) fxMostra(fxFocoT()); });
 });
 const fxSoltaDedo = e => { if (!fxDedos.delete(e.pointerId)) return; if (fxDedos.size || !fxLuzDrag) return; fxLuzDrag = null; if (Fx.moveu) { fxFocoSolta(); savePair(); } };
 $('fxTela').addEventListener('pointerup', fxSoltaDedo); $('fxTela').addEventListener('pointercancel', e => { fxSoltaDedo(e); Fx.moveu = false; });
-$('fxTela').addEventListener('wheel', e => { if (!fxFocoLigado()) return; e.preventDefault(); fxFocoPrende(); const f = Fx.f.foco || Fx.f.focoP; fxFocoMuda({ ...f, r: f.r * (e.deltaY < 0 ? 1.03 : 0.97) }); fxMostra(FX_FOCO); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fxFocoSolta(); savePair(); }, 250); }, { passive: false });
+$('fxTela').addEventListener('wheel', e => { if (!fxFocoLigado()) return; e.preventDefault(); fxFocoPrende(); const f = focoAtual(); fxFocoMuda({ ...f, r: f.r * (e.deltaY < 0 ? 1.03 : 0.97) }); fxMostra(fxFocoT()); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fxFocoSolta(); savePair(); }, 250); }, { passive: false });
 $('fxTempo').oninput = () => { cancelAnimationFrame(Fx.raf); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
 document.querySelectorAll('#fxModo button').forEach(b => b.onclick = () => fxMuda(b.dataset.m, Fx.luz)); document.querySelectorAll('#fxLuz button').forEach(b => b.onclick = () => fxMuda(Fx.modo, b.dataset.l));
 $('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = fxDatasDe(); fxMostra(Fx.t); };
@@ -4511,6 +4607,7 @@ const T0 = () => ({ s: 1, dx: 0, dy: 0, r: 0 });
 function clearItems() { queue.length = 0; ['A', 'D'].forEach(s => { items[s].forEach(release); items[s] = []; sel[s] = 0; tf[s] = T0(); }); }
 function pairTag(i) { return Pj ? slug(Pj.rec.name) + '_par' + pad2(i + 1) + (pairShots[i] && pairShots[i][0].pose !== '—' ? '_' + slug(pairShots[i][0].pose) : '') : ''; }
 function savePair() {
+  Hist.depois();
   if (!linked || !pairShots.length) return;
   const i = sel.A, [a, d] = pairShots[i] || []; if (!d) return;
   pairTf[i] = { A: { ...tf.A }, D: { ...tf.D }, front: opts.front, frontManual: !!opts.frontManual };

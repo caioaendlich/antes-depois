@@ -17,7 +17,7 @@ test('A luz cai no mesmo ponto da pele nas duas fotos',()=>{
   const b=F.base(D),v=F.rosto(b,F.foto(b,p));assert.ok(Math.hypot(v[0]-p[0],v[1]-p[1])<1e-9);
 });
 test('O tamanho tem limite e o lugar fica perto do rosto',()=>{
-  assert.equal(F.prende({x:0,y:0,r:9}).r,F.MAX);assert.equal(F.prende({x:0,y:0,r:0}).r,F.MIN);assert.equal(F.prende({x:9,y:-9,r:.3}).x,1.5);assert.equal(F.prende({x:0,y:0,r:.3}).dois,true);
+  assert.equal(F.prende({x:0,y:0,r:9}).r,F.MAX);assert.equal(F.prende({x:0,y:0,r:0}).r,F.MIN);assert.equal(F.prende({x:9,y:-9,r:.3}).x,1.5);assert.deepEqual(F.prende({x:0,y:0,r:.3,dois:true}),{x:0,y:0,r:.3});
 });
 test('O dedo anda na tela e a luz anda junto, também na luz espelhada',()=>{
   const i=html.indexOf('function focoAnda('),fn=new Function(html.slice(i,html.indexOf('\n',i))+';return focoAnda')(),o={f:{x:.3,y:.2},l:200,giro:.3};
@@ -67,10 +67,10 @@ test('A mudança ao vivo sai de instantes prontos e fica a menos de meio pixel d
 });
 test('A mudança do rosto usa a curva do zoom e dura 20% mais que no 149',()=>{   // Caio, 27/12/2026 17:49
   const T=X.CENAS.foco.tempo,at=v=>{for(let i=0;i<20000;i++)if(X.bate(i/4000,...T.muda)>=v)return i/4000};assert.ok(Math.abs((at(.98)-at(.02))/.3065-1.2)<.02,String(at(.98)-at(.02)));assert.ok(T.muda[0]>T.fecha[1]);
-  const fx=+html.match(/const FX_FOCO = ([\d.]+);/)[1];assert.ok(fx>T.fecha[1]&&fx<T.muda[0]);
+  const fx=Object.create(X.Filme.prototype).parada.call({c:{tempo:T}});assert.ok(fx>T.fecha[1]&&fx<T.muda[0]);
 });
 test('Os outros modos usam a mesma aceleração, e a Transversal fica como era',()=>{   // Caio, 27/12/2026 17:53
-  for(const s of ['bate(tv,...TE.perto)','bate(tv,...TE.muda)','bate(tv,...c.tempo.sobe)','quin(t,PX.t0,PX.t0+PX.dura)'])assert.ok(motor.includes(s),s);
+  for(const s of ['bate(tv,...TE.perto)','bate(tv,...T.muda)','bate(tv,...c.tempo.sobe)','quin(t,PX.t0,PX.t0+PX.dura)'])assert.ok(motor.includes(s),s);
   const fim=(c,p)=>{for(let i=0;i<20000;i++)if(c(i/4000,...p)>=.98)return i/4000},C=X.CENAS;for(const m of ['espectral','detalhe'])assert.ok(Math.abs(fim(X.bate,C[m].tempo.sobe)-C[m].tempo.pulso)<.08,'os rostos chegam e o pulso sai');
   assert.deepEqual(C.classica.tempo.anel,C.classica.tempo.perto);
 });
@@ -81,3 +81,20 @@ test('De frente, a janela de pele fica entre o nariz e o contorno do rosto, com 
     assert.ok(z.frac>0);assert.ok((dentro-500)*dir>40,'longe do meio do nariz');for(const y of [z.y-z.w/asp/2,z.y+z.w/asp/2]){const s=(y/1400-.36)/.36,lim=500+dir*1000*raio*Math.sqrt(1-Math.min(1,s*s));assert.ok((lim-fora)*dir>0||torto,'dentro do contorno')}}
   const a=spot(it(.2),1.18,1,true),b=spot(it(.3),1.18,1,true,a.frac);assert.ok(Math.abs(a.w-b.w)<1);
 });
+// Caio, 28/12/2026 01:01
+const filme=(foco,vista='frente')=>{const f=Object.create(X.Filme.prototype),c={...X.CENAS.foco,tempo:JSON.parse(JSON.stringify(X.CENAS.foco.tempo)),olho:{A:[540,880],D:[540,880]}};Object.assign(f,{c,vista,foco,R:{A:{lm:rosto(),l:300},D:{lm:rosto(12),l:300}},K:{A:{s:1.4,g:0},D:{s:1.4,g:0}}});f.temposFoco(c);return f};
+const tres=modo=>({modo,i:0,lista:[{x:.3,y:.3,r:.3},{x:-.2,y:.6,r:.24},{x:.4,y:.7,r:.2}]});
+test('De frente aparece uma luz só, na foto e no vídeo',()=>{
+  assert.match(motor,/lz2:\[0,0,0,0\],lzp:/);assert.doesNotMatch(html,/focoDois|Dois lados/);assert.doesNotMatch(motor,/dois!==false|\[1,-1\]\.map|\[1,-1\]:/);
+});
+test('Um foco só guarda os tempos aprovados',()=>{const f=filme({x:.3,y:.3,r:.3});assert.deepEqual(f.c.tempo,X.CENAS.foco.tempo);assert.equal(f.c.dura,6.1);assert.equal(f.lente(3).luz,1)});
+test('Vários focos: muda parado em cada um, volta ao Antes no caminho e termina no Depois',()=>{
+  const f=filme(tres('cada')),T=f.c.tempo;assert.equal(T.anda.length,2);assert.equal(T.paradas.length,3);
+  T.paradas.forEach((t,i)=>{assert.ok(f.mudou(t)<.01,'chega no Antes');const q=f.lente(t);assert.equal(q.i,i);assert.equal(q.k,0);assert.equal(q.luz,1);assert.ok(f.mudou(t+1.2)>.99,'mudou parado');assert.equal(f.focoEm(t),i)});
+  for(const [a,b] of T.anda){assert.ok(f.lente((a+b)/2).luz<.6,'escurece no caminho');assert.ok(f.mudou(b)<.001,'chega já no Antes')}
+  assert.equal(f.mudou(f.c.dura),1);assert.ok(T.abre[0]>=Math.max(...T.trocas.map(q=>q.t[1])));assert.ok(Math.max(...Object.values(T).flat().filter(Number.isFinite))<=f.c.dura-.6);
+});
+test('Vários focos, mudando no fim: passa por todos no Antes e muda com o rosto aberto',()=>{
+  const f=filme(tres('fim')),T=f.c.tempo;for(let t=0;t<=T.abre[0];t+=.05)assert.equal(f.mudou(t),0);assert.equal(T.trocas.length,1);assert.ok(X.golpe(T.trocas[0].t[0],...T.abre)>.95);assert.equal(f.mudou(f.c.dura),1);
+});
+test('Foco novo não nasce em cima dos outros',()=>{const lm=rosto();let L=[{x:.3,y:.3,r:.3}];for(let i=0;i<2;i++)L.push(F.outro(lm,L));for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(L[i].x-L[j].x,L[i].y-L[j].y)>.1)});
