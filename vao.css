@@ -97,3 +97,16 @@ body::before{background:#1b1c20!important}
 #app #mountControls>.seg{min-width:0;max-width:100%}
 #app #mountControls .seg[aria-label=Montagem] button{font-size:clamp(10px,3.1vw,13.5px);padding-inline:1px;min-width:0}
 @media(max-width:899px){body[data-screen=edit] #app:not(.picking) .stage{margin-inline:-16px;padding-inline:16px;background:linear-gradient(180deg,#1a1b1f,#151619)}}
+/* 27/12/2026 23:01: o iPhone escurece e desfoca o que está até uns 34 px abaixo da barra de status (medido na gravação dele: a cor só volta ao normal em 96, com a barra em 62).
+   Tudo que é botão ou nome começa depois dessa faixa. Só vale em aparelho com recorte no topo. A cor lisa é a que o sistema lê para pintar atrás do relógio */
+:root{--sombra:min(34px,calc(env(safe-area-inset-top,0px)*.55))}
+#top,body[data-screen=edit] #top{background:#1a1b1f}
+#top{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + var(--sombra)))}
+body[data-screen=edit] #top{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + var(--sombra) - 5px))}
+#feixe{background-color:#1a1b1f;padding-top:calc(env(safe-area-inset-top,0px) + max(8px,var(--sombra) - 5px))}
+.exTop{padding-top:max(12px,calc(env(safe-area-inset-top,0px) + var(--sombra)))}
+.camtop{padding-top:max(10px,calc(env(safe-area-inset-top,0px) + var(--sombra)))}
+#statusChip{top:calc(env(safe-area-inset-top,0px) + var(--sombra) + 58px)}
+body::before{background:#1a1b1f}
+/* O topo do Álbum também cabe na largura: "Selecionar" saía pela direita */
+.exTop{grid-template-columns:minmax(0,1fr)}.exTop>*{min-width:0;max-width:100%}
