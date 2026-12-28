@@ -14,7 +14,7 @@ function painel() {
     assert.ok(i>=0 && j>i);
     vm.runInNewContext(html.slice(i,j),ctx);
   };
-  ler('function modoDoFeixe(', "$('fxFechar').onclick");
+  ler('function modoDoFeixe(', '// ---- mexer nos rostos');
   ler('function escolherMontagem(', "document.querySelectorAll('#bgSeg");
   return {ctx,botoes,aberturas};
 }

@@ -21,7 +21,7 @@ test('Montagem antiga: ajuste legítimo continua; o que veio da Clássica e tira
   c=monta('morph',z({cut:90}),z({s:1.5}));c.roda();assert.equal(c.tf.D.s,1);assert.equal(c.tf.D.por.classico.s,1.5);
 });
 test('O vídeo abre em qualquer composição na primeira vez, com a barra no início',()=>{
-  assert.match(html,/parar: false, dias: \[\] \}/);assert.doesNotMatch(html,/: Fx\.dias\)\.some/);
+  assert.match(html,/parar: false, dias: \[\], aj: null \}/);assert.doesNotMatch(html,/: Fx\.dias\)\.some/);
   assert.match(html,/hidden = false; fxProgresso\(0, 1\);\s+let fotos = null; try \{\s+fxBotoes\(\)/);
 });
 test('Aviso de erro some sozinho; foto presa abaixo dos ângulos; fundo sem faixa preta',()=>{

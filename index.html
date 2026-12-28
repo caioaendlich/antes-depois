@@ -388,7 +388,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 .seg[aria-label="Montagem"] button{padding-inline:4px}
 #fxModo{display:grid;grid-template-columns:repeat(4,1fr)}#fxEvo[hidden]{display:none}#fxEvo{display:grid;gap:4px}.evoFaixa{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}.evoFaixa figure{position:relative;flex:none;width:54px;margin:0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.25}.evoFaixa img{width:54px;height:66px;object-fit:cover;border-radius:8px;display:block;margin-bottom:3px;background:#111}.evoFaixa .tira{position:absolute;top:0;right:0;width:32px;height:32px;padding:0;border:0;background:none;color:#fff;font-size:15px;line-height:1;text-shadow:0 0 5px #000,0 0 3px #000}.evoFaixa .mais{flex:none;width:54px;height:66px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--fg);font-size:22px}#fxEvo small{color:var(--muted);line-height:1.35}#fxEvo small:empty{display:none}
 #evoDlg h3{margin:0 0 10px;font-size:18px;font-weight:500}#evoDlg p{color:var(--muted);margin:0 0 10px}.evoGrade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:52dvh;overflow:auto}.evoGrade button{padding:0;border:2px solid transparent;border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:11px;line-height:1.3}.evoGrade button[aria-pressed=true]{border-color:#e8ebf3;color:var(--fg)}.evoGrade img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;margin-bottom:3px}.evoPe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.evoPe .btn{flex:1}
-#fxModo button{font-size:12px!important;padding-inline:2px!important;letter-spacing:0}.seg:has(>#lyF) button{font-size:13px;padding-inline:3px;letter-spacing:0}#focoTools small{display:block;line-height:1.35;color:var(--muted);margin-top:6px}#fxTela[data-modo=foco] canvas{touch-action:none}#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
+#fxModo button{font-size:12px!important;padding-inline:2px!important;letter-spacing:0}.seg:has(>#lyF) button{font-size:13px;padding-inline:3px;letter-spacing:0}#focoTools small{display:block;line-height:1.35;color:var(--muted);margin-top:6px}#fxTela canvas{touch-action:none}#fxAj{display:grid;gap:8px}#fxAj[hidden]{display:none}#fxAj small{color:var(--muted);text-align:center}#feixe.ajusta .feixePe>:not(#fxAj),#feixe.lote #fxAjustar{display:none}#morphInfo{display:block;line-height:1.35;color:var(--muted);margin-top:6px}
 /* A foto permanece no gesto. Só uma família de ajustes fica aberta. */
 #app:not(.picking){gap:8px}
 #mountControls,#photosPanel,#paintTools{display:grid;gap:10px;min-width:0}
@@ -644,6 +644,13 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     <div class="seg" id="fxModo" role="group" aria-label="Composição"><button type="button" data-m="transversal">Transversal</button><button type="button" data-m="classica">Clássica</button><button type="button" data-m="espectral">Espectral</button><button type="button" data-m="detalhe">Detalhe</button><button type="button" data-m="morph">Morph</button><button type="button" data-m="foco">Foco</button><button type="button" data-m="evolucao">Evolução</button></div>
     <div id="fxEvo" hidden><div class="evoFaixa" id="evoFaixa"></div><div class="seg" id="evoArco" role="group" aria-label="Movimento do arco"><button type="button" data-a="fecha">Estrela por estrela</button><button type="button" data-a="orbita">Aro completo</button></div><small id="evoNota" aria-live="polite"></small></div>
     <div class="feixeLinha"><div class="seg" id="fxLuz" role="group" aria-label="De onde vem a luz" hidden><button type="button" data-l="lado">Luz de lado</button><button type="button" data-l="cima">Luz de cima</button></div><label class="check" id="fxDatasL"><input type="checkbox" id="fxDatas" checked> Datas</label><label class="check" id="fxSeloL"><input type="checkbox" id="fxSelo" checked aria-label="Assinatura e título do protocolo"> @</label><button class="btn small" id="fxRepetir" type="button" aria-label="Repetir">↻</button></div>
+    <div id="fxAj" hidden>
+      <div class="seg" id="fxAjLado" role="group" aria-label="Rosto a ajustar"><button type="button" data-k="A">Antes</button><button type="button" data-k="D">Depois</button><button type="button" data-k="AD">Os dois</button></div>
+      <small>Arraste o rosto com um dedo. Pinça para tamanho e giro.</small>
+      <label class="sl">Zoom <input type="range" id="fxAjS" min="30" max="300"><output></output></label><label class="sl">Giro <input type="range" id="fxAjR" min="-105" max="105"><output></output></label><label class="sl">Altura <input type="range" id="fxAjY" min="-350" max="350"><output></output></label><label class="sl">Lado <input type="range" id="fxAjX" min="-350" max="350"><output></output></label>
+      <div class="saveDuo"><button class="btn" id="fxAjAuto" type="button">Automático</button><button class="btn primary" id="fxAjOk" type="button">Pronto</button></div>
+    </div>
+    <button class="btn" id="fxAjustar" type="button" disabled>Ajustar os rostos</button>
     <div class="saveDuo"><button class="btn" id="fxFoto" type="button" disabled>Salvar foto</button><button class="btn primary" id="fxVideo" type="button" disabled>Salvar vídeo</button></div>
   </div>
 </section>
@@ -688,7 +695,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   <h4>Gerar comparações em foto</h4><div class="seg" id="cbFotos" role="group" aria-label="Comparações em foto"><button type="button" data-k="classico">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="galeria">Galeria</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button><button type="button" data-k="foco">Foco</button></div>
   <h4>Gerar animações em vídeo</h4><div class="seg" id="cbVideos" role="group" aria-label="Animações em vídeo"><button type="button" data-k="transversal">Transversal</button><button type="button" data-k="classica">Clássica</button><button type="button" data-k="espectral">Espectral</button><button type="button" data-k="detalhe">Detalhe</button><button type="button" data-k="morph">Morph</button><button type="button" data-k="foco">Foco</button></div>
   <p class="note" id="cbNota" aria-live="polite"></p>
-  <button class="btn primary" id="cbGerar" type="button">Gerar</button><button class="btn" id="cbVer" type="button">▶ Só ver a animação</button>
+  <button class="btn" id="cbVer" type="button">▶ Ver e ajustar os rostos</button><button class="btn primary" id="cbGerar" type="button">Gerar</button>
 </dialog>
 <dialog id="gearDlg" class="sheet" aria-label="Configurações">
   <div class="gearGrid">
@@ -3449,7 +3456,7 @@ function entregarAnim(blob, mime, ext, nome) {
 }
 
 // ---------- Feixe de luz (Caio 25/12/2026): a mesma luz aprovada no estudo, calculada no próprio aparelho por feixe.js ----------
-const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado', volta: null, lote: false, parar: false, dias: [] };
+const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado', volta: null, lote: false, parar: false, dias: [], aj: null };
 const fxDia = it => { const s = it?.shot; return s ? s.captureDay || (Number.isFinite(s.capturedAt) ? localDay(s.capturedAt) : '') : ''; };
 // ponto, zoom e giro da lupa que está na montagem, para o Feixe mostrar a mesma pele
 const fxLupa = side => { const q = ['espectral', 'detalhe'].includes(opts.layout) && lupaRects.find(q => q && q.side === side); return q ? { x: q.cx, y: q.cy, s: q.iw / q.k, giro: q.giro } : null; };
@@ -3466,10 +3473,23 @@ async function fxFoto(side) {
   return { src, cut: it.cut, partes: it.partes, lm: p.lm.map(q => [q[0] ?? q.x, q[1] ?? q.y, q[2] ?? q.z]), face: faceOf(it), alt: opts.neckCut?.[side] ?? PESCOCO_ALT, plus: it.edited ? it.plus : null, minus: it.edited ? it.minus : null, copia: mexeu ? src : null, lupa: null, vazado: it._fio || null };
 }
 const fxSelo = () => [...($('fxSelo').checked ? [protoTitle(), opts.hand ? opts.handTxt.trim() : ''] : ['', '']), opts.title ? opts.titleTxt.trim().toUpperCase() : ''];   // o mesmo título e @ da montagem. O nome aparece no Espectral, acima do anel
+// Ajuste dos rostos no vídeo (Caio, 28/12/2026 00:18). O que foi ajustado na foto da mesma montagem já entra; o que for ajustado aqui vale só para este vídeo e fica guardado em tf[lado].por['v_' + modo]
+const FOTO_DO_VIDEO = { classica: 'classico', espectral: 'espectral', detalhe: 'detalhe', morph: 'morph' }, NEUTRO = { s: 1, dx: 0, dy: 0, r: 0 };
+const semAjuste = a => !a || Math.abs(a.s - 1) < .002 && Math.abs(a.dx) < .5 && Math.abs(a.dy) < .5 && Math.abs(a.r) < .05;
+function ajusteDaFoto(TF, k, s) { const t = TF?.[s], v = t && (t.em === k ? t : t.por?.[k]); if (!k || !v || k === 'classico' && v.b?.v !== ENCAIXE) return null; const T = displayTf(v), a = { s: T.s, dx: T.dx, dy: T.dy, r: T.r || 0 }; return semAjuste(a) ? null : a; }
+function fxAjuste(modo) {
+  const k = FOTO_DO_VIDEO[modo], g = Fx.volta && k && combinacoes(Fx.volta).find(x => x.itens.some(a => a.name === Fx.volta.angle)), outra = g && fonteDoModo(g, k).tf, o = {};
+  for (const s of ['A', 'D']) o[s] = { ...NEUTRO, ...(tf[s].por?.['v_' + modo] || ajusteDaFoto(tf, k, s) || ajusteDaFoto(outra, k, s) || {}) }; return o;
+}
+function fxGuardaAjuste(modo, aj) {   // aj null: volta ao automático também neste vídeo
+  const poe = T => { for (const s of ['A', 'D']) if (T?.[s]) T[s].por = { ...T[s].por, ['v_' + modo]: { ...NEUTRO, ...(aj?.[s] || {}) } }; };
+  poe(tf); if (!linked || !curComp) return; savePair(); const raiz = n => (n || '').replace(MODO_FIM, '');
+  for (const a of curComp.angles || []) if (a.selA === curComp.selA && a.selD === curComp.selD && raiz(a.name) === raiz(curComp.angle)) { a.tf = a.tf || { A: T0(), D: T0() }; poe(a.tf); } saveComp();
+}
 const fxAviso = t => { $('fxAviso').textContent = t || ''; };
 function fxBotoes() {
   $('fxTela').dataset.modo = Fx.modo;   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
-  evoTela(); $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo'].forEach(id => { $(id).disabled = !pronto; });
+  evoTela(); $('fxSeloL').hidden = Fx.modo === 'transversal'; $('fxLuz').hidden = !(Fx.f && Fx.f.vista === 'frente' && Fx.modo === 'transversal'); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxRepetir', 'fxTempo', 'fxDatas', 'fxSelo', 'fxAjustar'].forEach(id => { $(id).disabled = !pronto; });
 }
 function fxProgresso(t, duracao) {
   const faixa = $('fxTempo');
@@ -3484,15 +3504,15 @@ async function fxAbrir(tocar = true) {
     fxBotoes(); fxAviso('Preparando as fotos…');
     fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = ![...Fx.dias, ...evoLista().map(e => e.dia)].some(Boolean);
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
-    const f = await PrismaFeixe.Filme.cria({ fotos, modo: evoCena(Fx.modo), luz: Fx.luz, foco: opts.foco, datas: fxDatasDe(), dias: evoDias(), meio: Fx.modo === 'evolucao' ? evoPoe : null, selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
+    const f = await PrismaFeixe.Filme.cria({ fotos, modo: evoCena(Fx.modo), luz: Fx.luz, foco: opts.foco, datas: fxDatasDe(), dias: evoDias(), meio: Fx.modo === 'evolucao' ? evoPoe : null, selo: fxSelo(), ajuste: fxAjuste(Fx.modo), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
     if (vez !== Fx.abre) { f.fecha(); return false; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; $('fxTela').prepend(f.out); fxAviso(''); fxBotoes(); if (tocar) fxToca(); return true;
   } catch (e) { if (vez !== Fx.abre) return false; console.warn('feixe', e); fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); return false; }
 }
-function fxSolta() { evoPronta.clear(); if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; } (Fx.copias || []).forEach(c => c && freeCanvas(c)); Fx.copias = null; }
-function fxFechar() { if (Fx.lote) { Fx.parar = true; fxAviso('Parando…'); return; } if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; const volta = Fx.volta; Fx.volta = null; if (volta && curComp === volta) { openFolder(volta); return; } render(); }
+function fxSolta() { if (Fx.aj) { Fx.aj = null; $('feixe').classList.remove('ajusta'); $('fxAj').hidden = true; } evoPronta.clear(); if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; } (Fx.copias || []).forEach(c => c && freeCanvas(c)); Fx.copias = null; }
+function fxFechar() { if (Fx.aj) { fxAjSai(); return; } if (Fx.lote) { Fx.parar = true; fxAviso('Parando…'); return; } if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; const volta = Fx.volta; Fx.volta = null; if (volta && curComp === volta) { openFolder(volta); return; } render(); }
 async function fxMuda(modo, luz) {
   if (Fx.gravando) return; Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); return; } cancelAnimationFrame(Fx.raf); fxBotoes(); fxProgresso(0, 1); fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30));
-  if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.foco = opts.foco; const f = Fx.f; if (modo === 'evolucao') { await evoPoe(f, t => Fx.f === f && fxAviso(t + '…')); if (Fx.f !== f || Fx.modo !== modo) return; } f.dias = evoDias(); f.datas = fxDatasDe(); Fx.f.monta(evoCena(modo), luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
+  if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.foco = opts.foco; const f = Fx.f; if (modo === 'evolucao') { await evoPoe(f, t => Fx.f === f && fxAviso(t + '…')); if (Fx.f !== f || Fx.modo !== modo) return; } f.dias = evoDias(); f.datas = fxDatasDe(); Fx.f.monta(evoCena(modo), luz, fxAjuste(modo)); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
 }
 // ---------- Evolução (Caio, 27/12/2026 18:37 e 18:40): um rosto passa por várias datas. O Antes e o Depois são os da montagem; as fotos do meio entram aqui ----------
 const EVO_MAX = 6, evoPronta = new Map(); let evoSoltas = [], evoMarca = new Set(), evoTodos = false;   // evoPronta: cabeças já lidas neste vídeo
@@ -3577,7 +3597,43 @@ function abrirVideo(layout) {
   return fxAbrir();
 }
 ['feixeTop', 'feixeBottom'].forEach(id => $(id).onclick = () => abrirVideo(opts.layout || 'classico'));
-$('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = () => { if (!Fx.moveu) fxToca(); Fx.moveu = false; };
+// ---- mexer nos rostos com o dedo, dentro do vídeo
+const fxAjK = () => Fx.aj.k === 'AD' ? ['A', 'D'] : [Fx.aj.k], fxAjPts = new Map(); let fxAjG = null, fxAjRaf = 0;
+function fxAjEntra(k) {
+  const f = Fx.f; if (!f || Fx.gravando || Fx.lote || Fx.aj) return; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); f.trava = null;
+  Fx.aj = { k: k || 'D', v: fxAjuste(Fx.modo) }; $('feixe').classList.add('ajusta'); $('fxAj').hidden = false; $('fxFechar').textContent = 'Pronto'; fxAjMostra();
+}
+function fxAjMostra() {   // para no instante em que o rosto escolhido está aceso
+  const J = Fx.aj; if (!J || !Fx.f) return; const sinal = v => (v > 0 ? '+' : '') + Math.round(v / 10), a = J.v[J.k === 'AD' ? 'D' : J.k], poe = (id, v, t) => { $(id).value = v; $(id).nextElementSibling.textContent = t; };
+  document.querySelectorAll('#fxAjLado button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === J.k)));
+  poe('fxAjS', Math.round(a.s * 100), Math.round(a.s * 100) + '%'); poe('fxAjR', Math.round(a.r * 10), (Math.round(a.r * 10) / 10 + 0).toFixed(1).replace('.', ',') + '°'); poe('fxAjY', a.dy, sinal(a.dy)); poe('fxAjX', a.dx, sinal(a.dx));
+  if (!fxAjRaf) fxAjRaf = requestAnimationFrame(() => { fxAjRaf = 0; if (!Fx.aj || !Fx.f) return; Fx.f.mexe(Fx.aj.v); Fx.t = Fx.f.instante(Fx.aj.k === 'A' ? 'A' : 'D'); Fx.f.quadro(Fx.t); });
+}
+async function fxAjSai(toca = true) {
+  const J = Fx.aj, f = Fx.f; if (!J) return; Fx.aj = null; fxAjPts.clear(); fxAjG = null; cancelAnimationFrame(fxAjRaf); fxAjRaf = 0; $('feixe').classList.remove('ajusta'); $('fxAj').hidden = true; $('fxFechar').textContent = 'Fechar';
+  if (J.mexeu) fxGuardaAjuste(Fx.modo, J.v); if (!f) return; fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30)); if (Fx.f !== f) return;
+  try { f.monta(evoCena(Fx.modo), Fx.luz, fxAjuste(Fx.modo)); fxAviso(''); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); return; } fxBotoes(); if (toca) fxToca();
+}
+$('fxAjustar').onclick = () => fxAjEntra(); $('fxAjOk').onclick = () => fxAjSai();
+$('fxAjAuto').onclick = () => { for (const s of fxAjK()) Fx.aj.v[s] = { ...NEUTRO }; Fx.aj.mexeu = true; fxAjMostra(); };
+document.querySelectorAll('#fxAjLado button').forEach(b => b.onclick = () => { Fx.aj.k = b.dataset.k; fxAjMostra(); });
+for (const [id, fn] of [['fxAjS', (a, v) => { a.s = v / 100; }], ['fxAjR', (a, v) => { a.r = v / 10; }], ['fxAjY', (a, v) => { a.dy = v; }], ['fxAjX', (a, v) => { a.dx = v; }]]) $(id).oninput = e => { for (const s of fxAjK()) fn(Fx.aj.v[s], +e.target.value); Fx.aj.mexeu = true; fxAjMostra(); };
+const fxAjP = e => { const q = Fx.f.out.getBoundingClientRect(); return { x: (e.clientX - q.left) * W / q.width, y: (e.clientY - q.top) * H / q.height }; };
+const fxAjBase = () => { const [a, b] = [...fxAjPts.values()]; fxAjG = { v: cloneValue(Fx.aj.v), a: { ...a }, d: b && (Math.hypot(b.x - a.x, b.y - a.y) || 1), ang: b && Math.atan2(b.y - a.y, b.x - a.x), giro: 0, c: b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { ...a } }; };
+// fora do modo Ajustar, arrastar o rosto já entra nele; no Foco o arraste continua sendo da luz, e o ajuste é pelo botão
+let fxAjToque = null;
+$('fxTela').addEventListener('pointerdown', e => {
+  if (!Fx.f || Fx.gravando || Fx.lote || !Fx.f.out.contains(e.target)) return; if (!Fx.aj) { fxAjToque = Fx.modo === 'foco' ? null : { x: e.clientX, y: e.clientY, id: e.pointerId, p: fxAjP(e) }; return; }
+  e.stopImmediatePropagation(); try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {} const p = fxAjP(e); if (!fxAjPts.size && Fx.aj.k !== 'AD') { const k = Fx.f.rostoEm(p.x, p.y); if (k && k !== Fx.aj.k) { Fx.aj.k = k; fxAjMostra(); } } fxAjPts.set(e.pointerId, p); fxAjBase();
+}, true);
+$('fxTela').addEventListener('pointermove', e => {
+  if (!Fx.aj) { const t = fxAjToque; if (!t || t.id !== e.pointerId || !Fx.f || Math.hypot(e.clientX - t.x, e.clientY - t.y) < 9) return; fxAjToque = null; Fx.moveu = true; const k = Fx.f.rostoEm(t.p.x, t.p.y); fxAjEntra(k || (Fx.t < Fx.f.instante('A') + .3 ? 'A' : 'D')); if (!Fx.aj) return; try { $('fxTela').setPointerCapture(e.pointerId); } catch (_) {} fxAjPts.set(e.pointerId, fxAjP(e)); fxAjBase(); }
+  if (!fxAjPts.has(e.pointerId) || !fxAjG) return; e.stopImmediatePropagation(); fxAjPts.set(e.pointerId, fxAjP(e)); const G = fxAjG, [a, b] = [...fxAjPts.values()], c = b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a; let k = 1;
+  if (b) { k = Math.hypot(b.x - a.x, b.y - a.y) / G.d; const n = Math.atan2(b.y - a.y, b.x - a.x); G.giro += EditorActions.turnDelta(G.ang, n); G.ang = n; }
+  for (const s of fxAjK()) { const o = G.v[s]; Fx.aj.v[s] = { s: Math.max(.3, Math.min(3, o.s * k)), dx: o.dx + c.x - G.c.x, dy: o.dy + c.y - G.c.y, r: o.r + G.giro }; } Fx.aj.mexeu = Fx.moveu = true; fxAjMostra();
+}, true);
+for (const t of ['pointerup', 'pointercancel']) $('fxTela').addEventListener(t, e => { fxAjToque = null; if (!Fx.aj) return; e.stopImmediatePropagation(); fxAjPts.delete(e.pointerId); if (fxAjPts.size) fxAjBase(); else fxAjG = null; }, true);
+$('fxFechar').onclick = fxFechar; $('fxRepetir').onclick = fxToca; $('fxTela').onclick = () => { if (!Fx.moveu && !Fx.aj) fxToca(); Fx.moveu = false; };
 // Foco no vídeo: o mesmo gesto da foto. Mexer na luz leva ao instante em que ela está fechada e a câmera perto. A câmera espera o dedo sair para se ajeitar; um toque toca de novo
 const FX_FOCO = 2;
 const fxDedos = new Map(); let fxLuzDrag = null;
@@ -5260,7 +5316,7 @@ async function gerarAnimacoes(c, g, modos) {
       if (!par || !await fxAbrir(false)) { falhas += lista.length; continue; }
       for (const m of lista) {
         if (Fx.parar) break; $('fxNomeTela').textContent = g.nome + ' · ' + $('fxModo').querySelector('[data-m="' + m + '"]').textContent + ' · ' + ++n + ' de ' + modos.length;
-        try { if (Fx.modo !== m) { Fx.modo = m; fxLupas(Fx.f.fotos, m); Fx.f.foco = opts.foco; Fx.f.monta(m, Fx.luz); } const q = await fxGravar(); if (q) prontos.push(new File([q.blob], fxNome(q.ext), { type: q.mime })); else falhas++; } catch (e) { if (!Fx.parar) { console.warn('feixe', e); falhas++; } }
+        try { if (Fx.modo !== m) { Fx.modo = m; fxLupas(Fx.f.fotos, m); Fx.f.foco = opts.foco; Fx.f.monta(m, Fx.luz, fxAjuste(m)); } const q = await fxGravar(); if (q) prontos.push(new File([q.blob], fxNome(q.ext), { type: q.mime })); else falhas++; } catch (e) { if (!Fx.parar) { console.warn('feixe', e); falhas++; } }
       }
       fxSolta();
     }

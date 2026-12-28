@@ -57,11 +57,11 @@ test('A imagem parada no Depois, com foco, dura 30% mais que no 144',()=>{
   const T=X.CENAS.foco.tempo;let m=0,s=0;for(let i=0;i<1800;i++){const t=i/240;if(!m&&X.bate(t,...T.muda)>=.98)m=t;if(!s&&X.golpe(t,...T.abre)>=.02)s=t}const k=(s-m)/.704;assert.ok(k>=1.28&&k<=1.36,(s-m)+' s, '+k);
 });
 test('Ao vivo a mudança usa a tabela e dá o mesmo desenho da conta exata',()=>{
-  const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},gl:{g:{},textura(){}}});
+  const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},aj:{A:{s:1,r:0},D:{s:1,r:0}},gl:{g:{},textura(){}}});
   for(const u of [.2,.7]){const e=f.campo(u,false).slice(),q=f.campo(u,true);assert.ok(e.some(v=>Math.abs(v)>1));e.forEach((v,i)=>assert.ok(Math.abs(v-q[i])<.01))}
 });
 test('A mudança ao vivo sai de instantes prontos e fica a menos de meio pixel da conta exata',()=>{
-  const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},sobeCampo(){}});f.passos();
+  const A=rosto(),D=rosto(12,1.02,.05),f=Object.create(X.Filme.prototype);Object.assign(f,{c:{olho:{A:[540,880],D:[540,880]},esc:440},R:{A:{l:300,o:[500,600],lm:A},D:{l:306,o:[512,600],lm:D}},nivel:{A:0,D:0},aj:{A:{s:1,r:0},D:{s:1,r:0}},sobeCampo(){}});f.passos();
   for(const u of [.03,.22,.5,.78,.97]){const e=f.campo(u).slice(),m=f.mistura(u);e.forEach((v,i)=>assert.ok(Math.abs(v-m[i])<.5,u+' '+(v-m[i])))}
   assert.match(motor,/if\(c\.morph&&!c\.evo\)this\.passos\(\)/);assert.match(motor,/leve\?this\.mistura\(u\):this\.campo\(u\)/);
 });
