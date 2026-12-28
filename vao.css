@@ -40,7 +40,7 @@ body[data-screen=edit] #top,#app .stage,#app .panel,#app .controls{background:va
 .scr .panel,dialog.sheet,.pairReview,#comboDlg{background:#131417;box-shadow:none;border:1px solid #ffffff12;border-radius:18px}
 #comboDlg .seg{gap:6px}#comboDlg .seg button{border:1px solid transparent;border-radius:99px;min-height:36px}#comboDlg .seg button[aria-pressed=true]{border-color:#ffffff59;background:#ffffff0d}
 #comboDlg img,#projectFolder img{border-radius:6px}
-#feixe #fxRepetir{border:0;color:#d9dbe0;font-weight:300}
+#feixe #fxRepetir{border:0;color:#d9dbe0;font-weight:400}
 #feixe .feixeTopo strong{font-size:15px;font-weight:400}#feixe #fxFechar{border:0;color:#c9cbd1;padding-inline:4px}
 :is(#app,#feixe) input[type=range]::-webkit-slider-runnable-track,#feixe #fxTempo::-webkit-slider-runnable-track{height:1.5px;box-shadow:none}
 :is(#app,#feixe) input[type=range]::-webkit-slider-thumb,#feixe #fxTempo::-webkit-slider-thumb{width:14px;height:14px;margin-top:-6.25px;background:var(--perola);box-shadow:none}

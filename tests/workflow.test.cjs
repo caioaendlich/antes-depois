@@ -258,6 +258,7 @@ test('camera close button waits for pending photos and returns to selection',asy
 });
 test('finishing settings restore from saved edit and reset absent legacy values',()=>{
   const {ctx,elements}=context();
+  ctx.zoomLog=z=>Math.round(100*Math.log2(z));
   vm.runInContext(source.slice(source.indexOf('const DEFAULT_OPTS'),source.indexOf('function snapshotEdit()')),ctx);
   const original={};
   elements.avanco={querySelector(selector){assert.equal(selector,'[value="original"]');return original;}};

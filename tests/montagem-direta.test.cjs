@@ -14,7 +14,7 @@ test('Zoom agrupa eventos e aplica o último valor mesmo soltando antes do próx
   const ctx={
     $:id=>fields[id]??={addEventListener(k,f){this[k]=f}},
     requestAnimationFrame:f=>{frames.set(++i,f);return i},cancelAnimationFrame:id=>frames.delete(id),
-    tf:{A:{s:1}},active:'A',ajustaLados:f=>f(ctx.tf.A,{s:1,dx:0,dy:0}),rafDraw:0,fastDraw:false,clearTimeout,
+    tf:{A:{s:1}},active:'A',ajustaLados:f=>f(ctx.tf.A,{s:1,dx:0,dy:0}),rafDraw:0,fastDraw:false,clearTimeout,zoomDaBarra:el=>el.value/100,
     syncSliders:()=>read.push(ctx.tf.A.s),render:()=>paint.push([ctx.fastDraw,ctx.tf.A.s])
   };
   trecho('let wheelEnd, slidersPending', "$('match').onclick", ctx);
@@ -60,7 +60,7 @@ test('Um painel por vez. Sair do pincel devolve o gesto a Mover. Ao trocar o par
 
 test('Só oferece automáticos possíveis e mantém o 1× para 2× e a revisão',()=>{
   const els={};
-  const ctx={$:id=>els[id]??={classList:{toggle(){}}},pickL:0,pickR:0,pickA:[{z:1}],pickD:[{z:2}],autoBusy:false,zoomOf:s=>s.z,curComp:{}};
+  const ctx={$:id=>els[id]??={classList:{toggle(){}}},pickL:0,pickR:0,pickA:[{z:1}],pickD:[{z:2}],autoBusy:false,zoomOf:s=>s.z,curComp:{},baseAngle:()=>'Frente',ANGULO_CURTO:{Frente:'Frontal'},pkQuais:'este',document:{querySelectorAll:()=>[]}};
   trecho('function pkLabels()', 'function pkSave()',ctx);
   ctx.pkLabels();
   assert.equal(els.pkAuto.hidden,true);assert.equal(els.pkMixed.hidden,false);assert.equal(els.pkAuto2.hidden,true);
