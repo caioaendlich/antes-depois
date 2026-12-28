@@ -190,7 +190,7 @@ test('selected angles share image files immediately, with no ZIP or async prepar
   const {ctx,elements} = context({atob,slug:s=>s.toLowerCase().replaceAll(' ','-'),Pj:{rec:{name:'Teste'}},localDay:()=>'',
     navigator:{canShare:({files})=>files.every(f=>f.type==='image/jpeg'),share:({files})=>{shared=files;return Promise.resolve();}},
     setStatus:()=>{},explorerBusy:false,explorer:{kind:'angles',comp:c,selected:new Set(['0','2']),rows:angles.map(value=>({id:value.id,value}))},
-    exAction:()=>{throw Error('Image export must not use the backup path');}});
+    modeloAntigo:o=>!o.nova,shotById:()=>null,exAction:()=>{throw Error('Image export must not use the backup path');}});
   vm.runInContext(source.slice(source.indexOf('function angleFile('),source.indexOf('async function projectEntries(')),ctx);
   vm.runInContext(source.slice(source.indexOf("$('exDownload').onclick ="),source.indexOf("$('exDelete').onclick =")),ctx);
   const result = elements.exDownload.onclick();

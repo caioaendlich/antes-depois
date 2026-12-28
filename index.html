@@ -764,7 +764,7 @@ const LOOK_OLD = { claro: 'branco', escuro: 'preto' };   // montagens salvas ant
 // Estilos: Simples (uma cor), Degradê (cor de cima e de baixo), Onda (ilhas de degradê entre duas cores) e Foto (imagem
 // importada, guardada para usar de novo). Degradê e Onda podem ser animados no vídeo (desligado por padrão).
 // O texto segue o padrão do "DR. CAIO ENDLICH": sem serifa, fino, caixa alta e espaçado.
-const BG_DEF = { style: 'gradiente', c1: '#a3a3a3', c2: '#0a0a0a', anim: false, img: null, seed: 7 };
+const BG_DEF = { style: 'anel', c1: '#a3a3a3', c2: '#0a0a0a', anim: false, img: null, seed: 7 };
 const BG_SOLID = [['Preto', '#0b0b0c'], ['Branco', '#f6f5f2'], ['Cinza', '#6e6e6e']];
 const BG_PAIRS = [['Cinza e preto', '#a3a3a3', '#0a0a0a'], ['Branco e preto', '#f2f1ee', '#0a0a0a'], ['Branco e cinza', '#f6f5f2', '#8c8c8c'], ['Azul e preto', '#2e4470', '#05070c']];
 const PROTOS = { '': '', lt: 'LIGHT TOUCH', neon: 'NEON', bodyhd: 'BODY HD' };
@@ -773,6 +773,9 @@ const FONTS = ['Figtree', 'General Sans', 'Satoshi', 'Space Grotesk', 'Switzer']
 let bgTime = 0;   // segundos da animação do fundo (vídeo)
 const bgImgs = {};   // id → { img, lum }
 function bgOf() { return { ...BG_DEF, ...(opts.bg || {}) }; }
+// Estética nova em toda foto (Caio, 27/12/2026 23:19). opts.nova marca a montagem que já nasceu ou foi aberta nela. As de antes, em Degradê, Onda ou cor escura, abrem no Anel
+// e guardam as cores antigas em Estilo. Ficam de fora só o fundo de foto e o branco, que nunca foram padrão
+const modeloAntigo = o => !!o && !o.nova && o.bg?.style !== 'anel' && o.bg?.style !== 'foto' && !(o.bg?.style === 'simples' && lumOf(hexRgb(o.bg.c1)) > .7);
 const hexRgb = h => { const s = String(h || '#000').replace('#', ''), n = parseInt(s.length === 3 ? s.replace(/./g, c => c + c) : s.slice(0, 6), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const rgbCss = (c, a = 1) => `rgba(${c.map(v => Math.round(v)).join(',')},${a})`;
 const mixRgb = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -795,7 +798,7 @@ function anelTeto(x0, x1) {   // o ponto mais baixo do arco entre duas colunas d
   const a = anelDaMontagem(), im = anelImg(a.v), e = (a.pe - a.y) / (ANEL_PE - ANEL_Y); if (!im?.arco) return a.y;
   let v = 0; for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x += 10) v = Math.max(v, im.arco[Math.min(107, (a.esp ? W - 1 - x : x) / 10 | 0)]); return a.y + (v - ANEL_Y) * e;
 }
-const anelPronto = async () => { await focoPronto(); if (bgOf().style !== 'anel') return; const { v } = anelDaMontagem(); anelImg(v); const im = anelImgs[v]; if (im && !im.ok) await new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }); };
+const anelPronto = async () => { await focoPronto(); if (bgOf().style !== 'anel') return; const { v } = anelDaMontagem(); for (let k = 0; k < 3; k++) { anelImg(v); const im = anelImgs[v]; if (!im || im.ok) return; await new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }); } };   // se a imagem do anel falhar, tenta de novo: sem ela a foto sairia só com o fundo preto
 function anelDaMontagem() {
   const par = typeof items === 'undefined' ? [] : [items.A[sel.A], items.D[sel.D]].filter(Boolean), lado = par.reduce((s, it) => s + (faceTurn(it) || poseTurn(it) || 0), 0);
   const v = !par.length || classicFrontal(par) ? 'frente' : /perfil/i.test([curComp?.angle, ...par.map(it => it.shot?.pose)].join(' ')) ? 'perfil' : '45';
@@ -1550,7 +1553,7 @@ function prefsGet() { try { return JSON.parse(localStorage.getItem('prisma.prefs
 function prefsSet(patch) { try { localStorage.setItem('prisma.prefs', JSON.stringify({ ...prefsGet(), ...patch })); } catch (e) {} }
 const PREF_KEYS = ['title', 'titleTxt', 'hand', 'handTxt', 'labels', 'font'];
 function swatch(label, css, on, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw2'; b.setAttribute('aria-label', label); b.title = label; b.style.background = css; b.setAttribute('aria-pressed', String(!!on)); b.onclick = fn; return b; }
-function setBg(patch) { opts.bg = { ...bgOf(), ...patch }; prefsSet({ bg: opts.bg }); bgKey = ''; syncStyleUI(); render(); if (typeof savePair === 'function') savePair(); }
+function setBg(patch) { opts.bg = { ...bgOf(), ...patch }; bgKey = ''; syncStyleUI(); render(); if (typeof savePair === 'function') savePair(); }
 function syncStyleUI() {
   if (typeof document === 'undefined' || !document.getElementById('bgSeg')) return; const B = bgOf();
   document.querySelectorAll('#bgSeg [data-bs]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bs === B.style)));
@@ -1579,7 +1582,7 @@ function restoreFinish(edit) {
   // Montagens salvas antes da v108: quem já tinha descido o Topo à mão não desce duas vezes.
   if (edit?.opts && eo.topoIG == null && eo.layout && eo.layout !== 'classico' && +eo.headY > 0) eo.headY = Math.max(0, +eo.headY - IG.desceu);
   eo.topoIG = 1;
-  ['frente', '45', 'perfil'].forEach(anelImg); Object.assign(opts, DEFAULT_OPTS, pr.bg ? { bg: pr.bg } : edit?.opts ? {} : { bg: { style: 'anel' } }, eo);   // montagem nova nasce no anel; as antigas e a escolha dele ficam como estão
+  ['frente', '45', 'perfil'].forEach(anelImg); if (modeloAntigo(eo)) eo.bg = { ...eo.bg, style: 'anel' }; Object.assign(opts, DEFAULT_OPTS, eo, { nova: 1 });   // o fundo escolhido em Estilo vale só para a montagem em que foi escolhido
   for (const k of PREF_KEYS) if (pr[k] != null) opts[k] = pr[k];   // configurações fixas (engrenagem) valem para todas as montagens
   if (!eo.proto && typeof curComp !== 'undefined' && curComp) opts.proto = curComp.proto != null ? curComp.proto : curComp.lt ? 'lt' : '';
   $('fade').value = Math.round(opts.fade * 100); $('fadeV').textContent = $('fade').value + '%';
@@ -5696,6 +5699,28 @@ function angleFile(c, a) {
   const bytes = Uint8Array.from(atob(base64), ch => ch.charCodeAt(0));
   return new File([bytes], `${slug(Pj.rec.name)}_${c.date || localDay(c.t)}_${slug(a.name)}.jpg`, {type:mime});
 }
+// comparações guardadas antes da estética nova: a imagem pronta é refeita a partir das fotos, com o ajuste de cada uma
+async function refazNaNova(c, lista) {
+  const novas = new Map(); await keepAwake(true); $('app').inert = $('top').inert = true;
+  try {
+    for (const a of lista) {
+      const par = await prepararPar(c, a, t => setStatus(t, true)); if (!par) continue; animT = 1; await anelPronto();
+      const { blob } = makeFile(), out = await new Promise((ok, no) => { const q = new FileReader(); q.onload = () => ok(q.result); q.onerror = () => no(q.error); q.readAsDataURL(blob); });
+      const edit = cloneValue(par.a.edit) || {}; edit.opts = { ...(edit.opts || {}), ...cloneValue(opts) };
+      novas.set(a.id, { ...a, t: Date.now(), tf: { ...cloneValue(a.tf), A: { ...tf.A }, D: { ...tf.D } }, edit, out }); par.A._shape = par.D._shape = null; release(par.A); release(par.D); await new Promise(q => setTimeout(q, 0));
+    }
+    if (novas.size) { const base = c.out && lista.some(a => novas.has(a.id) && a.out === c.out); c.angles = (c.angles || []).map(a => novas.get(a.id) || a); if (base) c.out = [...novas.values()].at(-1).out; await saveComp(); }
+  } finally { $('app').inert = $('top').inert = false; if (!working && !queue.length && !importing) keepAwake(false); }
+  openFolder(c); setStatus('', false); return novas;
+}
+function entregaComparacoes(c, lista) {
+  const velhas = lista.filter(a => modeloAntigo(a.edit?.opts || {}) && shotById(a.selA) && shotById(a.selD)), n = velhas.length; if (!n) return deliverImages(lista.map(a => angleFile(c, a)));
+  overlay(null, (n === 1 ? 'Uma destas imagens foi feita' : n + ' destas imagens foram feitas') + ' no modelo antigo do Prisma.', [
+    ['Refazer no modelo novo', async () => { closeOut(); closeExplorer(); let novas; try { novas = await refazNaNova(c, velhas); } catch (e) { console.error(e); setStatus('Não consegui refazer: ' + e.message, false); return; }
+      const arq = lista.map(a => angleFile(c, novas.get(a.id) || a)), faltou = n - novas.size;
+      overlay(null, (faltou ? faltou + (faltou === 1 ? ' não saiu e continua' : ' não saíram e continuam') + ' no modelo antigo.' : 'Pronto, tudo no modelo novo.'), [[arq.length === 1 ? 'Salvar foto' : 'Salvar ' + arq.length + ' fotos', () => deliverImages(arq), 'primary'], ['Fechar', closeOut]]); }, 'primary'],
+    ['Salvar como estão', () => { closeOut(); deliverImages(lista.map(a => angleFile(c, a))); }], ['Cancelar', closeOut]]);
+}
 async function deliverImages(files) {
   if (!files.length) return;
   try {
@@ -5735,7 +5760,8 @@ $('exDownload').onclick = () => {
   const ex = explorer; if (!ex || explorerBusy) return;
   if (ex.kind === 'angles' || ex.kind === 'photos') {
     const rows = ex.rows.filter(r => ex.selected.has(r.id));
-    const files = rows.map(r => ex.kind === 'angles' ? angleFile(ex.comp, r.value) : new File([r.value.blob], r.value.originalName || `${r.id}.${r.value.blob.type.split('/')[1] || 'jpg'}`, {type:r.value.blob.type}));
+    if (ex.kind === 'angles') return entregaComparacoes(ex.comp, rows.map(r => r.value));
+    const files = rows.map(r => new File([r.value.blob], r.value.originalName || `${r.id}.${r.value.blob.type.split('/')[1] || 'jpg'}`, {type:r.value.blob.type}));
     return deliverImages(files);
   }
   return exAction(async ex => {
