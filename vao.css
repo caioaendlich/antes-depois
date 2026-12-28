@@ -73,7 +73,7 @@ canvas.anel{position:absolute;z-index:-1;pointer-events:none;max-width:none!impo
 /* O plano de cima é grafite bem escuro; a escolha corre num vão cavado nele */
 :root{--bg:#17181b;--vao:#08090a}
 body,#feixe,#app .stage,#app .panel,#app .controls,body[data-screen=edit] #top{background:var(--bg)}
-body:not(.x){background:linear-gradient(180deg,#1b1c20,#151619 60%) fixed}
+body:not(.x){background:#151619 linear-gradient(180deg,#1b1c20,#151619 60%) fixed}
 #app .stage,#app .controls,body[data-screen=edit] #top{background:none}
 #feixe{background:linear-gradient(180deg,#1b1c20,#151619 60%)}
 #workflow,#app #mountControls .seg,#feixe #fxModo,#etools .seg,.exSeg{background:var(--vao);border-radius:20px;padding:5px;box-shadow:inset 0 2px 4px #000000d9,inset 0 0 0 .5px #0009,0 .75px 0 #ffffff17}
@@ -92,3 +92,8 @@ body:not(.x){background:linear-gradient(180deg,#1b1c20,#151619 60%) fixed}
 body::before{background:#1b1c20!important}
 /* Dentro dos painéis, a opção escolhida ganha um fundo leve */
 #app .panel .seg button[aria-pressed=true],.panel .seg button[aria-pressed=true]{background:#ffffff14;border-radius:12px}
+/* 27/12/2026 22:44: as sete montagens cabem na largura do celular e os controles somem inteiros atrás da foto quando a tela rola */
+#app .controls,#mountControls,#morphTools,#focoTools{grid-template-columns:minmax(0,1fr)}
+#app #mountControls>.seg{min-width:0;max-width:100%}
+#app #mountControls .seg[aria-label=Montagem] button{font-size:clamp(10px,3.1vw,13.5px);padding-inline:1px;min-width:0}
+@media(max-width:899px){body[data-screen=edit] #app:not(.picking) .stage{margin-inline:-16px;padding-inline:16px;background:linear-gradient(180deg,#1a1b1f,#151619)}}

@@ -6,7 +6,7 @@
 /* Registro de erros (Claude, 19/12/2026): quando algo falha, o próprio Prisma mostra o erro num aviso discreto com "Copiar registro",
    para Caio colar na conversa sem precisar descrever. O registro fica só no aparelho (localStorage 'prisma-log'), sem nome de paciente e sem foto. */
 (function () {
-  var S = Math.random().toString(36).slice(2, 6), T0 = Date.now(), aviso = null, ultimo = '';
+  var S = Math.random().toString(36).slice(2, 6), T0 = Date.now(), aviso = null, ultimo = '', some = 0;
   function linhas() { try { return JSON.parse(localStorage.getItem('prisma-log') || '[]'); } catch (e) { return []; } }
   function copia(ok) { var t = linhas().join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { prompt('Copie o registro:', t); }); else prompt('Copie o registro:', t); }
@@ -23,6 +23,7 @@
       document.body.appendChild(aviso);
     }
     aviso.firstChild.textContent = 'Algo falhou: ' + m;
+    clearTimeout(some); some = setTimeout(function () { if (aviso) { aviso.remove(); aviso = null; } }, 9000);   // some sozinho: antes ficava por cima de Salvar (27/12/2026). O registro continua guardado
   }
   function reg(m, falha) {
     var l = ('[' + S + ' +' + ((Date.now() - T0) / 1000).toFixed(1) + 's] ' + m).slice(0, 500);
@@ -318,7 +319,7 @@ input.wide{width:100%}
 .autoThumbs .more{flex:none;width:57px;height:76px;border-radius:3px;background:#0006;display:grid;place-items:center;font-size:12px;color:var(--muted)}
 .autoBtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.autoBtns .btn{min-height:40px;padding:4px 2px;font-size:13px}
 .autoBtns .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-/* Keep the comparison visible while the angle row scrolls behind the header. */
+/* A foto fica presa logo abaixo da barra de ângulos enquanto os controles rolam por baixo dela. */
 html,body{overflow-x:clip}
 .stage{position:sticky;top:var(--comparison-top,58px);align-self:start;z-index:5;background:var(--bg)}
 @media(max-width:899px){
@@ -733,8 +734,7 @@ const MAX_SRC = 2200, RES = 1024, CHUNKS = 11, MODEL_SIZE = 44342436;
 const $ = id => document.getElementById(id);
 function updateComparisonTop() {
   const headerHeight = $('top').getBoundingClientRect().height;
-  const anglesHeight = $('workflow').hidden ? 0 : $('workflow').getBoundingClientRect().height;
-  document.documentElement.style.setProperty('--comparison-top', `${headerHeight - anglesHeight}px`);
+  document.documentElement.style.setProperty('--comparison-top', `${headerHeight}px`);   // os ângulos ficam presos no topo: a foto para logo abaixo deles (27/12/2026)
 }
 const comparisonLayout = new ResizeObserver(updateComparisonTop);
 comparisonLayout.observe($('top')); comparisonLayout.observe($('workflow'));
@@ -2552,6 +2552,23 @@ function precisaEncaixe(t, A, D) {
   if (b.v === ENCAIXE && b.tit === !!protoTitle() && !!b.anel === noAnel() && b.fotoA === fotoDoEncaixe(A) && b.fotoD === fotoDoEncaixe(D)) return false;
   return Math.abs(t.s - b.s) < 1e-6 && Math.abs(t.dx - b.dx) < 1e-6 && Math.abs(t.dy - b.dy) < 1e-6;
 }
+// Cada montagem guarda o próprio ajuste (27/12/2026 22:44). Antes a posição, o zoom e a barra de corte feitos na Clássica iam junto para
+// Espectral, Galeria, Detalhe e Morph: o nariz saía da tela e a cabeça aparecia cortada em reta. Só o giro da foto acompanha.
+// t.em = montagem dona do ajuste; t.por = ajustes guardados das outras
+const donaDe = k => ehClassica(k) ? 'classico' : k;
+function narizFora(it, t, side, em) {
+  const q = it?.pyr?.pts, i = side === 'D' ? 1 : 0; if (!q || q.length < 4) return false; const P = place(it, em !== 'morph'), T = displayTf(t);
+  const [cx, k] = { espectral: [[267, 813][i], .99], detalhe: [[278, 802][i], .86], galeria: [[349, 731][i], 1.1], morph: [W / 2, 1.62] }[em] || [W / 2, 1];
+  const x = cx + T.dx + (q[2].x * it.w - P.ax) * P.k0 * T.s * k; return x < 0 || x > W;
+}
+function ajusteDaMontagem() {
+  const em = donaDe(opts.layout), par = { A: items.A[sel.A], D: items.D[sel.D] }, lados = ['A', 'D']; if (lados.every(s => tf[s].em === em)) return;
+  // montagem salva antes desta versão: o ajuste é da montagem em que ela foi salva, a não ser que ele tenha vindo da Clássica
+  const veio = em !== 'classico' && lados.some(s => !tf[s].em && (tf[s].cut != null && em !== 'galeria' || narizFora(par[s], tf[s], s, em)));
+  for (const s of lados) { const { por, em: dona = veio ? 'classico' : em, ...t } = tf[s]; if (dona === em) { tf[s].em = em; continue; }
+    const guarda = { ...por, [dona]: t }, novo = guarda[em] || { ...T0(), r: em === 'classico' ? 0 : t.r }; delete guarda[em]; tf[s] = { ...novo, por: guarda, em }; }
+  syncSliders();
+}
 // a emenda acompanha a foto: ao arrastar para o meio, a pele nunca é cortada; ao afastar, o cabelo reaparece
 function emendaEm(t, side) {
   const c = t.b?.corte; if (!c) return null; const x = COL[side] + t.dx + (c.x - COL[side] - t.b.dx) * t.s / (t.b.s || 1);
@@ -2562,7 +2579,7 @@ function encaixaSeCru() {
   if (!A?.cut || !D?.cut || !A.partes || !D.partes || !A.pyr || !D.pyr) return;
   const quem = ['A', 'D'].filter(s => precisaEncaixe(tf[s], A, D)); if (!quem.length) return;
   const chave = [A.id, D.id, A._cutVer, D._cutVer].join('|'); if (encaixaSeCru.falhou === chave) return;
-  const e = encaixeClassico(A, D); if (!e) { encaixaSeCru.falhou = chave; return; } for (const s of quem) tf[s] = e[s]; syncSliders();
+  const e = encaixeClassico(A, D); if (!e) { encaixaSeCru.falhou = chave; return; } for (const s of quem) tf[s] = { ...e[s], por: tf[s].por, em: 'classico' }; syncSliders();
 }
 // posição inicial: com os pontos do rosto (exocantos e lábio inferior), os olhos ficam na mesma altura e o rosto no mesmo tamanho
 // nos dois lados (escala pela distância olhos-lábio, que muda pouco com a rotação). Sem pontos, usa o topo e a largura da silhueta.
@@ -2768,7 +2785,7 @@ function spaced(g, txt, cx, y, sp) {
 function render() {
   saveTick();
   // Caio 19/11 22:26: a escolha automática nunca pode travar a abertura do app (na v73 ela rodava antes das variáveis existirem)
-  try { if (!picking && screen === 'edit') { encaixaSeCru(); autoFront(); } } catch (e) { /* antes de o app terminar de abrir */ }
+  try { if (!picking && screen === 'edit') { ajusteDaMontagem(); if (ehClassica(opts.layout)) encaixaSeCru(); autoFront(); } } catch (e) { /* antes de o app terminar de abrir */ }
   const g = ctx;
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (!picking && (tool === 'move' || tool === 'cut' || cleanFrame || recordingAnim) && !ehClassica(opts.layout) && drawDisplay(g)) { $('hint').hidden = true; $('etools').hidden = false; drawCutGuide(g); drawLoupe(); syncHistory(); return; }
@@ -2946,7 +2963,7 @@ $('rot').oninput = e => { tf[active].r = e.target.value / 10; quickRender(true);
 $('posY').oninput = e => { tf[active].dy = +e.target.value; quickRender(true); };
 ['zoom', 'rot', 'posY'].forEach(id => $(id).addEventListener('change', fullRender));
 $('match').onclick = () => { const o = active === 'A' ? 'D' : 'A'; tf[o].s = tf[active].s; render(); };
-$('reset').onclick = () => { tf[active] = { s: 1, dx: 0, dy: 0, r: 0 }; syncSliders(); render(); };
+$('reset').onclick = () => { tf[active] = { ...T0(), por: tf[active].por, em: tf[active].em }; syncSliders(); render(); };
 for (const key of ['baseY','boxGap']) {
   $(key).oninput = e => {
     opts[key] = +e.target.value;
@@ -3379,7 +3396,7 @@ function entregarAnim(blob, mime, ext, nome) {
 }
 
 // ---------- Feixe de luz (Caio 25/12/2026): a mesma luz aprovada no estudo, calculada no próprio aparelho por feixe.js ----------
-const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado', volta: null, lote: false, parar: false };
+const Fx = { f: null, raf: 0, t: 0, abre: 0, gravando: false, modo: 'transversal', luz: 'lado', volta: null, lote: false, parar: false, dias: [] };
 const fxDia = it => { const s = it?.shot; return s ? s.captureDay || (Number.isFinite(s.capturedAt) ? localDay(s.capturedAt) : '') : ''; };
 // ponto, zoom e giro da lupa que está na montagem, para o Feixe mostrar a mesma pele
 const fxLupa = side => { const q = ['espectral', 'detalhe'].includes(opts.layout) && lupaRects.find(q => q && q.side === side); return q ? { x: q.cx, y: q.cy, s: q.iw / q.k, giro: q.giro } : null; };
@@ -3409,8 +3426,9 @@ function fxProgresso(t, duracao) {
 function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); fxProgresso(Fx.t, f.dura); }
 function fxToca() { cancelAnimationFrame(Fx.raf); if (Fx.f) { cancelAnimationFrame(Fx.assenta); Fx.f.trava = null; Fx.f.ult = null; } if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
 async function fxAbrir(tocar = true) {
-  const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = false; fxBotoes(); fxAviso('Preparando as fotos…');
+  const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = false; fxProgresso(0, 1);
   let fotos = null; try {
+    fxBotoes(); fxAviso('Preparando as fotos…');
     fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]])); $('fxDatasL').hidden = ![...Fx.dias, ...evoLista().map(e => e.dia)].some(Boolean);
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
     const f = await PrismaFeixe.Filme.cria({ fotos, modo: evoCena(Fx.modo), luz: Fx.luz, foco: opts.foco, datas: fxDatasDe(), dias: evoDias(), meio: Fx.modo === 'evolucao' ? evoPoe : null, selo: fxSelo(), aviso: t => vez === Fx.abre && fxAviso(t + '…') });
@@ -3420,7 +3438,7 @@ async function fxAbrir(tocar = true) {
 function fxSolta() { evoPronta.clear(); if (Fx.f) { Fx.f.out.remove(); Fx.f.fecha(); Fx.f = null; } (Fx.copias || []).forEach(c => c && freeCanvas(c)); Fx.copias = null; }
 function fxFechar() { if (Fx.lote) { Fx.parar = true; fxAviso('Parando…'); return; } if (Fx.gravando) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); $('feixe').hidden = true; const volta = Fx.volta; Fx.volta = null; if (volta && curComp === volta) { openFolder(volta); return; } render(); }
 async function fxMuda(modo, luz) {
-  if (Fx.gravando) return; Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); return; } cancelAnimationFrame(Fx.raf); fxBotoes(); fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30));
+  if (Fx.gravando) return; Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); return; } cancelAnimationFrame(Fx.raf); fxBotoes(); fxProgresso(0, 1); fxAviso('Montando a luz…'); await new Promise(r => setTimeout(r, 30));
   if (!Fx.f) return; try { fxLupas(Fx.f.fotos, modo); Fx.f.foco = opts.foco; const f = Fx.f; if (modo === 'evolucao') { await evoPoe(f, t => Fx.f === f && fxAviso(t + '…')); if (Fx.f !== f || Fx.modo !== modo) return; } f.dias = evoDias(); f.datas = fxDatasDe(); Fx.f.monta(evoCena(modo), luz); fxAviso(''); fxBotoes(); fxToca(); } catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); }
 }
 // ---------- Evolução (Caio, 27/12/2026 18:37 e 18:40): um rosto passa por várias datas. O Antes e o Depois são os da montagem; as fotos do meio entram aqui ----------
@@ -3457,7 +3475,7 @@ async function evoPoe(f, aviso = fxAviso) {
   Fx.evoErro = [fora.length ? (fora.length > 1 ? fora.length + ' fotos ficaram' : 'Uma foto ficou') + ' de fora: ' + fora.join('; ') + '.' : '', torta.length ? 'Ângulo diferente: ' + torta.join(', ') + '. Vale trocar por uma foto na mesma posição.' : ''].filter(Boolean).join(' ');
 }
 function evoTela() {
-  const on = Fx.modo === 'evolucao'; $('fxEvo').hidden = !on; $('fxDatasL').hidden = !(on ? evoDias() : Fx.dias).some(Boolean); if (!on) return; const L = evoLista(), P = evoPar(), box = $('evoFaixa'); document.querySelectorAll('#evoArco button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.a === evoArco()); b.disabled = Fx.gravando; });
+  const on = Fx.modo === 'evolucao'; $('fxEvo').hidden = !on; $('fxDatasL').hidden = !(on ? evoDias() : evoPar().map(fxDia)).some(Boolean); if (!on) return; const L = evoLista(), P = evoPar(), box = $('evoFaixa'); document.querySelectorAll('#evoArco button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.a === evoArco()); b.disabled = Fx.gravando; });
   const cartao = (src, txt, alt) => { const f = document.createElement('figure'), im = document.createElement('img'), t = document.createElement('span'); im.src = src || ''; im.alt = alt; t.textContent = txt; f.append(im, t); return f; };
   const meio = L.map(e => { const f = cartao(e.thumb, evoDia(e.dia), 'Foto do meio'), x = document.createElement('button'); x.type = 'button'; x.className = 'tira'; x.textContent = '✕'; x.setAttribute('aria-label', 'Tirar a foto de ' + evoDia(e.dia)); x.disabled = Fx.gravando; x.onclick = () => evoTira(e.id); f.append(x); return f; });
   const mais = document.createElement('button'); mais.type = 'button'; mais.className = 'mais'; mais.id = 'evoMais'; mais.textContent = '+'; mais.setAttribute('aria-label', 'Colocar fotos do meio'); mais.disabled = Fx.gravando || L.length >= EVO_MAX; mais.onclick = evoAbre;
