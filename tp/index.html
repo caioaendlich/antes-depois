@@ -36,7 +36,13 @@ textarea{display:block;width:100%;height:230px;background:#151517;border:1px sol
 #blocos li{border-top:1px solid #26262a;padding:10px 0 10px 38px;position:relative;white-space:pre-wrap}
 #blocos li span{position:absolute;left:0;top:12px;color:#77766f;font-size:14px}
 #blocos li{cursor:pointer}
-#tecla{display:block;min-height:26px;margin-top:10px}
+#tecla{background:#151517;border:1px solid #37373c;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+#tecla b,#tecla span{display:block}#tecla b{font-size:20px;font-weight:600}#tecla span{color:#9b9a95;font-size:15px;min-height:22px}
+#tecla.sim{border-color:#ecebe7}
+.func{display:flex;align-items:center;border-top:1px solid #26262a;padding:8px 0}.func div{flex:1;min-width:0;padding-right:12px}.func small{display:block;color:#9b9a95;font-size:14px}.func button{min-width:112px}.func button[aria-pressed=true]{background:#ecebe7;color:#111;border-color:#ecebe7}
+#ctCampo{display:block;width:100%;margin-top:8px;background:#151517;border:1px solid #37373c;border-radius:12px;padding:12px 14px;min-height:48px;font-size:17px;-webkit-appearance:none}
+/* alguns controles só são ouvidos com um campo escolhido: este fica escondido durante a leitura */
+#ouvido{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:17px}
 /* leitura */
 #palco{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;color:#fff;overflow:hidden;z-index:9}
 #vidro{position:absolute;top:0;left:0;right:0;bottom:0}
@@ -83,9 +89,14 @@ textarea{display:block;width:100%;height:230px;background:#151517;border:1px sol
   <p class="nota">Para separar do seu jeito, deixe uma linha em branco entre uma ideia e outra.</p>
   </div>
 
-  <h2>Controle</h2>
-  <div class="fila"><button type="button" id="apAv">Ensinar o botão de avançar</button><button type="button" id="apVo">Ensinar o botão de voltar</button></div>
-  <span class="nota" id="tecla" aria-live="polite">Pareie o controle no Bluetooth do iPad e aperte um botão dele. O que chegar aparece aqui.</span>
+  <h2>Controle sem fio</h2>
+  <p class="nota" style="margin:0 0 10px">Aperte qualquer botão do controle. O que chegar aparece aqui.</p>
+  <div id="tecla" aria-live="polite"><b>Nenhum sinal ainda</b><span></span></div>
+  <div id="funcoes"></div>
+  <p class="nota" id="ctNota"></p>
+  <button type="button" id="ctLimpa" hidden>Voltar ao padrão</button>
+  <p class="nota">Apertou e nada apareceu? Toque no campo abaixo e aperte de novo.</p>
+  <input id="ctCampo" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Toque aqui e aperte o controle" aria-label="Teste do controle">
 
   <h2>Meus textos</h2>
   <div id="lista"></div>
@@ -96,6 +107,7 @@ textarea{display:block;width:100%;height:230px;background:#151517;border:1px sol
 </main>
 
 <div id="palco" tabindex="-1" hidden>
+  <input id="ouvido" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-hidden="true" tabindex="-1" hidden>
   <div id="vidro"><div id="conta"></div><div id="atual"></div><div id="depois"></div><div id="cont" hidden><div id="rolo"></div><div id="veu"></div><div class="guia" id="gE"></div><div class="guia" id="gD"></div></div><div id="espera" hidden></div></div>
   <div id="aviso" hidden><span></span></div>
   <div id="barra" hidden>
@@ -139,12 +151,14 @@ function separa(texto, max) {
 // Que botão foi apertado, em nomes estáveis. O Safari antigo chama as setas de UIKeyInput...
 function nomeTecla(e) {
   var k = e.key || '', n = { UIKeyInputRightArrow: 'ArrowRight', UIKeyInputLeftArrow: 'ArrowLeft', UIKeyInputUpArrow: 'ArrowUp', UIKeyInputDownArrow: 'ArrowDown', UIKeyInputPageDown: 'PageDown', UIKeyInputPageUp: 'PageUp', UIKeyInputEscape: 'Escape', Right: 'ArrowRight', Left: 'ArrowLeft', Up: 'ArrowUp', Down: 'ArrowDown', Spacebar: ' ' }, c = { 13: 'Enter', 32: ' ', 33: 'PageUp', 34: 'PageDown', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 8: 'Backspace', 9: 'Tab', 27: 'Escape' };
-  if (n[k]) return n[k]; if (k && k !== 'Unidentified' && k !== 'Dead') return k; var q = e.keyCode || e.which || 0; return c[q] || (q ? 'código ' + q : '');
+  if (n[k]) return n[k]; if (/^UIKeyInput/.test(k)) return k.slice(10); if (k && k !== 'Unidentified' && k !== 'Dead' && k !== 'Process') return k; var q = e.keyCode || e.which || 0; return c[q] || (q >= 112 && q <= 123 ? 'F' + (q - 111) : q ? 'código ' + q : '');
 }
-// 1 avança, -1 volta, 0 não faz nada. O que foi ensinado vale mais do que o padrão
-function direcao(tecla, av, vo) {
-  if (!tecla) return 0; if (tecla === av) return 1; if (tecla === vo) return -1;
-  if (/^(ArrowRight|ArrowDown|PageDown|Enter| )$/.test(tecla)) return 1; if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(tecla)) return -1; return 0;
+// O que o botão faz: inicia, volta, rapido, devagar ou nada. O que foi ensinado vale mais do que o padrão. F5, ponto e b são os botões de começar e de tela preta dos passadores de slide
+function acao(tecla, mapa, cont) {
+  var k; if (!tecla) return ''; for (k in mapa) if (mapa[k] === tecla) return k;
+  if (tecla === 'ArrowUp') return cont ? 'rapido' : 'volta'; if (tecla === 'ArrowDown') return cont ? 'devagar' : 'inicia';
+  if (/^(ArrowRight|PageDown|Enter| )$/.test(tecla)) return 'inicia'; if (/^(ArrowLeft|PageUp|Backspace)$/.test(tecla)) return 'volta';
+  return cont && /^(F5|\.|b|B)$/.test(tecla) ? 'inicia' : '';
 }
 // Contínuo. Pixels por segundo para o texto inteiro passar no tempo de quem fala nessa velocidade
 function palavras(t) { return (String(t || '').match(/\S+/g) || []).length; }
@@ -156,15 +170,16 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
 /*fim*/
 (function () {
   function $(id) { return document.getElementById(id); }
-  var CH = 'tp-blocos', S = { textos: [{ id: 1, x: '', i: 0 }], sel: 1, max: 110, letra: 1, esp: true, vira: false, av: '', vo: '', modo: 'cont', ppm: 130, letraC: 1, espera: 5 }, B = [], i = 0, lendo = false, ensina = '', ultimo = 0, some = 0;
-  try { var g = JSON.parse(localStorage.getItem(CH) || 'null'), k; if (g && g.textos && g.textos.length) for (k in g) S[k] = g[k]; } catch (e) {}
+  var CH = 'tp-blocos', S = { textos: [{ id: 1, x: '', i: 0 }], sel: 1, max: 110, letra: 1, esp: true, vira: false, teclas: {}, foco: false, modo: 'cont', ppm: 130, letraC: 1, espera: 5 }, B = [], i = 0, lendo = false, ensina = '', ultimo = 0, some = 0;
+  try { var g = JSON.parse(localStorage.getItem(CH) || 'null'), k; if (g && g.textos && g.textos.length) for (k in g) S[k] = g[k]; if (!S.teclas) S.teclas = {}; if (S.av) S.teclas.inicia = S.av; if (S.vo) S.teclas.volta = S.vo; delete S.av; delete S.vo; } catch (e) {}
   function guarda() { try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) {} }
   function atual() { for (var n = 0; n < S.textos.length; n++) if (S.textos[n].id === S.sel) return S.textos[n]; S.sel = S.textos[0].id; return S.textos[0]; }
   function titulo(t) { var l = (t.x || '').trim().split('\n')[0]; return l ? l.slice(0, 80) : 'Texto vazio'; }
-  function mostraTecla(t) { return { ' ': 'espaço', ArrowRight: 'seta para a direita', ArrowLeft: 'seta para a esquerda', ArrowUp: 'seta para cima', ArrowDown: 'seta para baixo', PageDown: 'página para baixo', PageUp: 'página para cima' }[t] || t; }
+  function mostraTecla(t) { return { ' ': 'espaço', ArrowRight: 'seta para a direita', ArrowLeft: 'seta para a esquerda', ArrowUp: 'seta para cima', ArrowDown: 'seta para baixo', PageDown: 'página para baixo', PageUp: 'página para cima', Enter: 'enter', Backspace: 'apagar', '.': 'ponto' }[t] || t; }
 
   function marca(id, v) { Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === String(v)); }); }
   function desenha() {
+    controle();
     var t = atual(), lista = $('lista'), ol = $('blocos'), n; B = separa(t.x, S.max); if (t.i >= B.length) t.i = 0;
     var cont = S.modo === 'cont'; $('soCont').hidden = !cont; $('soBloco').hidden = $('listaBlocos').hidden = cont; $('casaVel').textContent = S.ppm; marca('modo', S.modo); marca('esp', S.espera);
     $('ler').disabled = !B.length; $('ler').textContent = cont ? (t.p > 0 ? 'Continuar de onde parou' : 'Começar a leitura') : t.i > 0 ? 'Continuar do bloco ' + (t.i + 1) : 'Começar a leitura';
@@ -177,6 +192,19 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
       l.appendChild(a); l.appendChild(x); lista.appendChild(l); });
     ol.innerHTML = ''; B.forEach(function (b, n) { var li = document.createElement('li'), s = document.createElement('span'); s.textContent = n + 1; li.appendChild(s); li.appendChild(document.createTextNode(b)); li.onclick = function () { t.i = n; abre(); }; ol.appendChild(li); });
   }
+
+  // controle: o que cada botão faz e o ensino, botão por botão
+  var FUNC = [['inicia', 'Começar, pausar e continuar', 'Próximo bloco'], ['volta', 'Voltar três linhas', 'Bloco anterior'], ['rapido', 'Mais rápido', ''], ['devagar', 'Mais devagar', '']], PAD = { cont: { inicia: 'seta para a direita, página para baixo, enter ou espaço', volta: 'seta para a esquerda ou página para cima', rapido: 'seta para cima', devagar: 'seta para baixo' }, bloco: { inicia: 'seta para a direita ou para baixo, página para baixo, enter ou espaço', volta: 'seta para a esquerda ou para cima, página para cima' } }, espera = 0;
+  function nomeFunc(q) { for (var n = 0; n < FUNC.length; n++) if (FUNC[n][0] === q) return FUNC[n][S.modo === 'cont' ? 1 : 2]; return ''; }
+  function controle() {
+    var el = $('funcoes'), tem = false, k; el.innerHTML = ''; for (k in S.teclas) if (S.teclas[k]) tem = true; $('ctLimpa').hidden = !tem;
+    FUNC.forEach(function (f) { var nome = nomeFunc(f[0]); if (!nome) return; var l = document.createElement('div'), d = document.createElement('div'), m = document.createElement('small'), b = document.createElement('button'), on = ensina === f[0]; l.className = 'func'; d.textContent = nome; m.textContent = S.teclas[f[0]] ? 'Botão ensinado: ' + mostraTecla(S.teclas[f[0]]) : 'Padrão: ' + PAD[S.modo === 'cont' ? 'cont' : 'bloco'][f[0]]; d.appendChild(m); b.type = 'button'; b.textContent = on ? 'Aperte agora' : 'Ensinar'; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', (on ? 'Esperando o botão de ' : 'Ensinar o botão de ') + nome.toLowerCase()); b.onclick = function () { clearTimeout(espera); ensina = on ? '' : f[0]; if (ensina) espera = setTimeout(function () { ensina = ''; controle(); }, 15000); controle(); if (S.foco) $('ctCampo').focus(); }; l.appendChild(d); l.appendChild(b); el.appendChild(l); });
+    $('ctNota').textContent = 'Com o alto da página na tela, o botão de ' + (S.modo === 'cont' ? 'começar' : 'avançar') + ' abre a leitura sem você ir até o iPad. Aqui embaixo ele só testa.';
+  }
+  function testando() { return $('ler').getBoundingClientRect().bottom < 0; }   // com o alto da página fora da tela, o botão só mostra o que chegou
+  function chegou(t, texto) { $('tecla').className = 'sim'; $('tecla').firstChild.textContent = 'Chegou: ' + mostraTecla(t); $('tecla').lastChild.textContent = texto; }
+  $('ctLimpa').onclick = function () { S.teclas = {}; S.foco = false; ensina = ''; guarda(); controle(); };
+  $('ctCampo').oninput = function () { this.value = ''; };
 
   // leitura: a maior letra que cabe na tela, com o bloco no meio, onde fica a lente
   function pinta() {
@@ -215,7 +243,7 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
   function acesa() { if (navigator.wakeLock && !R.trava) navigator.wakeLock.request('screen').then(function (w) { R.trava = w; w.addEventListener('release', function () { R.trava = null; }); }, function () {}); }
   function apaga() { if (R.trava) { R.trava.release(); R.trava = null; } }
   function anda(d) { var n = i + d; if (n < 0 || n >= B.length) return; i = n; atual().i = i; guarda(); pinta(); }
-  function abre() { if (!B.length) return; ensina = ''; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); i = Math.min(atual().i || 0, B.length - 1); lendo = true; $('palco').hidden = false; $('casa').hidden = true; window.scrollTo(0, 0); barra(false); $('aviso').hidden = true; R.pronto = false; R.roda = false; pinta(); $('palco').focus(); if (S.modo === 'cont') comeca(); }
+  function abre() { if (!B.length) return; ensina = ''; clearTimeout(espera); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); i = Math.min(atual().i || 0, B.length - 1); lendo = true; $('palco').hidden = false; $('casa').hidden = true; window.scrollTo(0, 0); barra(false); $('aviso').hidden = true; R.pronto = false; R.roda = false; pinta(); $('ouvido').hidden = !S.foco; $(S.foco ? 'ouvido' : 'palco').focus(); if (S.modo === 'cont') comeca(); }
   function fecha() { if (S.modo === 'cont') { segura(); guardaLugar(); $('aviso').hidden = true; apaga(); } else if (i === B.length - 1) atual().i = 0; guarda(); lendo = false; $('palco').hidden = true; $('casa').hidden = false; desenha(); }
   function barra(v) { clearTimeout(some); $('barra').hidden = !v; if (v) some = setTimeout(function () { $('barra').hidden = true; }, 6000); }
 
@@ -223,7 +251,7 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
   $('txt').oninput = function () { var t = atual(); t.x = this.value; t.i = 0; t.p = 0; guarda(); desenha(); };
   $('tam').onclick = function (e) { var v = +e.target.getAttribute('data-v'); if (v) { S.max = v; atual().i = 0; guarda(); desenha(); } };
   $('novo').onclick = function () { var t = { id: Date.now(), x: '', i: 0 }; S.textos.unshift(t); S.sel = t.id; $('txt').value = ''; guarda(); desenha(); window.scrollTo(0, 0); $('txt').focus(); };
-  $('ler').onclick = abre; $('sair').onclick = fecha;
+  $('ler').onclick = function () { abre(); }; $('sair').onclick = fecha;
   $('modo').onclick = function (e) { var v = e.target.getAttribute('data-v'); if (v) { S.modo = v; guarda(); desenha(); } };
   $('esp').onclick = function (e) { var v = +e.target.getAttribute('data-v'); if (v) { S.espera = v; guarda(); desenha(); } };
   $('casaMenos').onclick = function () { velocidade(-5); }; $('casaMais').onclick = function () { velocidade(5); };
@@ -232,8 +260,7 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
   function letra(f) { if (S.modo === 'cont') S.letraC = Math.max(.5, Math.min(2, S.letraC * f)); else S.letra = Math.max(.4, Math.min(1.6, S.letra * f)); guarda(); pinta(); barra(true); }
   $('menor').onclick = function () { letra(1 / 1.12); }; $('maior').onclick = function () { letra(1.12); };
   $('espelho').onclick = function () { S.esp = !S.esp; guarda(); pinta(); barra(true); }; $('ponta').onclick = function () { S.vira = !S.vira; guarda(); pinta(); barra(true); };
-  function aprende(q) { return function () { ensina = q; $('tecla').textContent = 'Aperte agora, no controle, o botão que vai ' + (q === 'av' ? 'avançar' : 'voltar') + '.'; if (this.blur) this.blur(); }; }
-  $('apAv').onclick = aprende('av'); $('apVo').onclick = aprende('vo');
+  $('ouvido').oninput = function () { this.value = ''; }; $('ouvido').onblur = function () { if (lendo && S.foco) setTimeout(function () { if (lendo) $('ouvido').focus(); }, 60); };
 
   // toque: no alto da tela abre os botões, na esquerda volta, no resto avança
   $('palco').addEventListener('touchmove', function (e) { e.preventDefault(); arrasta(e); }, { passive: false });
@@ -248,11 +275,17 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
     if (e.clientY < window.innerHeight * .18) barra(true); else anda(e.clientX < window.innerWidth * .33 ? -1 : 1); });
 
   document.addEventListener('keydown', function (e) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return; var t = nomeTecla(e), alvo = e.target, escreve = alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'INPUT');
-    if (!lendo) { if (escreve) return; if (ensina && t) { e.preventDefault(); S[ensina] = t; if (S.av === S.vo) S[ensina === 'av' ? 'vo' : 'av'] = ''; $('tecla').textContent = 'Pronto. O botão "' + mostraTecla(t) + '" agora vai ' + (ensina === 'av' ? 'avançar' : 'voltar') + '.'; ensina = ''; guarda(); return; }
-      if (t && alvo === document.body) { var q = direcao(t, S.av, S.vo); $('tecla').textContent = 'Chegou: ' + mostraTecla(t) + (q ? '. Na leitura, ele ' + (q > 0 ? 'avança.' : 'volta.') : '. Ensine nos botões acima o que ele faz.'); } return; }
-    if (t === 'Escape' && S.av !== t && S.vo !== t) { e.preventDefault(); fecha(); return; }
-    var d = direcao(t, S.av, S.vo); if (!d) return; e.preventDefault(); if (e.repeat || Date.now() - ultimo < 120) return; ultimo = Date.now(); barra(false); if (S.modo === 'cont') { if (t === 'ArrowUp' && S.vo !== t && S.av !== t) velocidade(5); else if (t === 'ArrowDown' && S.av !== t && S.vo !== t) velocidade(-5); else if (d > 0) pausa(); else volta(3); } else anda(d);
+    if (e.metaKey || e.ctrlKey || e.altKey) return; var t = nomeTecla(e), alvo = e.target, campo = alvo && alvo.id === 'ctCampo', q, k; if (!t || t === 'Shift' || t === 'Tab') return;
+    if (!lendo) {
+      if (alvo && alvo.id === 'txt') return; if (alvo && alvo.tagName === 'BUTTON' && !ensina && (t === 'Enter' || t === ' ')) return; e.preventDefault(); if (e.repeat || Date.now() - ultimo < 120) return; ultimo = Date.now();
+      if (!campo) R.ouviu = true; else if (!R.ouviu && !S.foco) { S.foco = true; guarda(); }   // só foi ouvido dentro do campo: na leitura, o campo escondido faz esse papel
+      if (ensina) { for (k in S.teclas) if (S.teclas[k] === t) delete S.teclas[k]; S.teclas[ensina] = t; q = nomeFunc(ensina); ensina = ''; clearTimeout(espera); guarda(); controle(); chegou(t, 'Aprendido. Este botão agora serve para: ' + q.toLowerCase() + '.'); return; }
+      q = acao(t, S.teclas, S.modo === 'cont'); chegou(t, nomeFunc(q) ? 'Na leitura: ' + nomeFunc(q).toLowerCase() + '.' : 'Ainda sem função. Toque em Ensinar e aperte de novo.'); if (q === 'inicia' && !campo && B.length && !testando()) abre(); return;
+    }
+    q = acao(t, S.teclas, S.modo === 'cont'); if (!q && t === 'Escape') q = S.modo === 'cont' && (R.roda || R.conta) ? 'inicia' : 'sair'; if (!q) return;   // Esc pausa antes de sair: nos passadores ele divide o botão com o F5
+    e.preventDefault(); if (e.repeat || Date.now() - ultimo < 120) return; ultimo = Date.now(); if (q === 'sair') { fecha(); return; } barra(false);
+    if (S.modo !== 'cont') { if (q === 'inicia') anda(1); else if (q === 'volta') anda(-1); return; }
+    if (q === 'inicia') pausa(); else if (q === 'volta') { if (!R.conta) volta(3); } else velocidade(q === 'rapido' ? 5 : -5);
   });
   window.addEventListener('resize', pinta); window.addEventListener('orientationchange', function () { setTimeout(pinta, 350); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && lendo && S.modo === 'cont' && (R.roda || R.conta)) { segura(); guardaLugar(); avisa('Pausado. Toque para continuar', true); } });

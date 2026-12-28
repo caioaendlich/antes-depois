@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
-const html=fs.readFileSync(path.join(__dirname,'../tp/index.html'),'utf8'),js=html.match(/<script>([\s\S]*)<\/script>/)[1],puro=js.slice(js.indexOf('/*blocos*/'),js.indexOf('/*fim*/')),{separa,nomeTecla,direcao}=new Function(puro+';return {separa,nomeTecla,direcao}')();
+const html=fs.readFileSync(path.join(__dirname,'../tp/index.html'),'utf8'),js=html.match(/<script>([\s\S]*)<\/script>/)[1],puro=js.slice(js.indexOf('/*blocos*/'),js.indexOf('/*fim*/')),{separa,nomeTecla,acao}=new Function(puro+';return {separa,nomeTecla,acao}')();
 const limpa=s=>s.replace(/\s+/g,' ').trim();
 test('Só JavaScript e CSS que o Safari do iOS 12 lê',()=>{
   for(const r of [/=>/,/\?\./,/\?\?/,/`/,/\b(let|const|class|async|await)\s/,/\.\.\./,/replaceAll|matchAll|\.at\(/])assert.ok(!r.test(js.replace(/\/\/[^\n]*/g,'')),String(r));
@@ -10,9 +10,11 @@ test('Nenhuma palavra se perde ao separar em blocos, em qualquer tamanho',()=>{
   for(const t of T)for(const m of [60,110,180]){const b=separa(t,m);assert.equal(limpa(b.join(' ')),limpa(t));b.forEach(x=>assert.ok(x.length<=m*1.7&&x.trim()===x&&x,x.length+' '+x))}
   assert.deepEqual(separa('',110),[]);assert.deepEqual(separa('Uma ideia.\n\nOutra.',180),['Uma ideia.','Outra.']);assert.ok(separa(T[0],60).some(x=>x==='É ali, na pele que fica entre as colunas,\nque o resultado é decidido.'));
 });
-test('O controle avança e volta, com os nomes antigos do Safari e com botão ensinado',()=>{
-  for(const [e,d] of [[{key:'ArrowRight'},1],[{key:'UIKeyInputRightArrow'},1],[{key:'UIKeyInputLeftArrow'},-1],[{key:'PageDown'},1],[{key:'PageUp'},-1],[{key:'Unidentified',keyCode:39},1],[{keyCode:33},-1],[{key:' '},1],[{key:'b'},0],[{},0]])assert.equal(direcao(nomeTecla(e),'',''),d,JSON.stringify(e));
-  assert.equal(direcao('b','b',''),1);assert.equal(direcao('ArrowRight','ArrowLeft','ArrowRight'),-1);
+test('O controle funciona sem ensinar nada, com os nomes antigos do Safari e com passador de slide',()=>{
+  for(const [e,c,b] of [[{key:'ArrowRight'},'inicia','inicia'],[{key:'UIKeyInputRightArrow'},'inicia','inicia'],[{key:'UIKeyInputLeftArrow'},'volta','volta'],[{key:'PageDown'},'inicia','inicia'],[{key:'PageUp'},'volta','volta'],[{key:'Unidentified',keyCode:39},'inicia','inicia'],[{keyCode:33},'volta','volta'],[{key:' '},'inicia','inicia'],[{key:'UIKeyInputUpArrow'},'rapido','volta'],[{key:'ArrowDown'},'devagar','inicia'],[{key:'UIKeyInputF5'},'inicia',''],[{keyCode:116},'inicia',''],[{key:'.'},'inicia',''],[{key:'x'},'',''],[{},'','']]){assert.equal(acao(nomeTecla(e),{},true),c,JSON.stringify(e));assert.equal(acao(nomeTecla(e),{},false),b,JSON.stringify(e))}
+});
+test('O botão ensinado vale mais do que o padrão, inclusive um que o navegador não sabe o nome',()=>{
+  assert.equal(acao('ArrowRight',{volta:'ArrowRight'},true),'volta');assert.equal(acao(nomeTecla({keyCode:179}),{rapido:'código 179'},true),'rapido');assert.equal(acao('Escape',{inicia:'Escape'},true),'inicia');
 });
 test('Abrir o teleprompter não mexe na cópia do Prisma guardada no aparelho',()=>{assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/\(termos\|tp\)/);assert.ok(!/Maria|Simone|Rita|paciente/.test(html))});
 test('Contínuo: a velocidade sai das palavras por minuto e o toque sabe onde está',()=>{
