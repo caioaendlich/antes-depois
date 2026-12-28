@@ -83,7 +83,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .chip.busy .pyr{display:inline-block}
 .stage{position:relative}
 /* Prévia em 4:5: mostra o miolo do 9:16 maior na tela; a exportação continua 9:16 inteira */
-.view{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:10px;background:#000;box-shadow:0 0 0 1px var(--line);touch-action:none}
+.view{position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:10px;background:#000;box-shadow:0 0 0 1px var(--line);touch-action:none}
 .view.full{aspect-ratio:9/16;width:min(100%,calc(78vh * 9 / 16));margin-inline:auto}
 #cv{position:absolute;left:0;width:100%;height:auto;aspect-ratio:9/16;top:50%;transform:translateY(-50%);touch-action:none;display:block}
 .view.full #cv{top:0;transform:none}
@@ -324,7 +324,7 @@ html,body{overflow-x:clip}
 .stage{position:sticky;top:var(--comparison-top,58px);align-self:start;z-index:5;background:var(--bg)}
 @media(max-width:899px){
   .stage{padding-top:0;padding-bottom:6px}
-  .view{width:min(100%,calc(52svh * 4 / 5));margin-inline:auto}
+  .view{width:min(100%,calc(54svh * 3 / 4));margin-inline:auto}
   .view.full{width:min(100%,calc(52svh * 9 / 16))}
 }
 </style>
@@ -416,12 +416,12 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 #app .panel .seg button{min-height:36px}
 #app .panel .sl input{min-width:0}
 @media(max-width:899px) and (max-height:740px){
-  #app:not(.picking) .view{width:min(100%,calc(47svh * 4 / 5))}
+  #app:not(.picking) .view{width:min(100%,calc(47svh * 3 / 4))}
   #app:not(.picking) .view.full{width:min(100%,calc(47svh * 9 / 16))}
   #app .controls,#mountControls{gap:6px}
 }
 @media(max-width:360px) and (max-height:610px){
-  #app:not(.picking) .view{width:min(100%,calc(44svh * 4 / 5))}
+  #app:not(.picking) .view{width:min(100%,calc(44svh * 3 / 4))}
   #editSections button{padding-block:6px}
   #mountOutput{padding-top:6px}
 }
@@ -496,7 +496,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
     <div class="etools" id="etools" hidden>
         <span class="activeLabel">Foto ativa</span>
         <button class="ebtn gear" id="gearBtn" type="button" aria-label="Configurações">⚙︎</button>
-        <div class="seg sm" role="group" aria-label="Foto"><button data-s="A" aria-pressed="true">Antes</button><button data-s="D" aria-pressed="false">Depois</button></div>
+        <div class="seg sm" role="group" aria-label="Foto"><button data-s="A" aria-pressed="true">Antes</button><button data-s="D" aria-pressed="false">Depois</button><button id="asDuas" type="button" aria-pressed="false">As duas</button></div>
         <button class="ebtn" id="eUndo" type="button" hidden>Desfazer</button>
         <button class="ebtn" id="eRedo" type="button" hidden>Refazer</button>
         <input type="range" id="eBrush" min="8" max="140" value="44" aria-label="Tamanho do pincel" hidden>
@@ -565,8 +565,9 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
         <label class="sl">Zoom <input type="range" id="zoom" min="30" max="300" value="100"><output id="zoomV">100%</output></label>
         <label class="sl">Giro <input type="range" id="rot" min="-105" max="105" value="0"><output id="rotV">0,0°</output></label>
         <label class="sl">Altura <input type="range" id="posY" min="-350" max="350" value="0"><output id="posYV">0</output></label>
+        <label class="sl">Lado <input type="range" id="posX" min="-350" max="350" value="0"><output id="posXV">0</output></label>
       </div>
-      <div class="row2"><button class="btn small" id="match">Igualar zoom</button><button class="btn small" id="reset">Recentrar</button></div>
+      <div class="row2"><button class="btn small" id="match">Igualar zoom</button><button class="btn small" id="reset">Voltar ao automático</button></div>
       <div hidden><div class="seg"><button id="toolMove" aria-pressed="true">Mover</button><button id="toolAdd" aria-pressed="false">Restaurar</button><button id="toolDel" aria-pressed="false">Apagar</button></div><button id="refineCut" type="button">x</button><input type="range" id="edge" min="0" max="100" value="100"><output id="edgeV">100</output></div>
     </div>
 
@@ -798,15 +799,21 @@ function anelTeto(x0, x1) {   // o ponto mais baixo do arco entre duas colunas d
   const a = anelDaMontagem(), im = anelImg(a.v), e = (a.pe - a.y) / (ANEL_PE - ANEL_Y); if (!im?.arco) return a.y;
   let v = 0; for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x += 10) v = Math.max(v, im.arco[Math.min(107, (a.esp ? W - 1 - x : x) / 10 | 0)]); return a.y + (v - ANEL_Y) * e;
 }
+// Régua única das fotos no Anel (Caio, 27/12/2026 23:24): a mesma do vídeo aprovado. Nome, anel, rótulos e @ ficam na mesma altura em qualquer montagem, dentro do recorte 3:4 (y de 240 a 1680)
+const REGUA = {
+  classico: { rot: 1556, linha: 1604, pe: 1644, queixo: 1370 }, espectral: { rot: 1534, linha: 1584, pe: 1626, queixo: 1052, max: 1.32, caixas: [[66, 1106, 470, 398], [544, 1106, 470, 398]] },
+  detalhe: { rot: 1590, linha: 1624, pe: 1658, queixo: 936, max: 1.2, caixas: [[66, 980, 948, 288], [66, 1276, 948, 288]] },
+  galeria: { rot: 0, linha: 1612, pe: 1652, queixo: 1520, max: 1.5 }, morph: { rot: 1560, linha: 1612, pe: 1652, queixo: 1350, max: 1.8 } };
+const reguaDe = () => REGUA[ehClassica(opts.layout) ? 'classico' : opts.layout] || REGUA.classico;
+const textosNoAnel = () => { const q = reguaDe(), t = !!protoTitle(), frase = !!(opts.proto && protoLine().trim()); return { nameY: t ? 265 : 269, titleY: 314, lineY: q.linha, handY: frase ? q.pe : q.pe - 12 }; };
 const anelPronto = async () => { await focoPronto(); if (bgOf().style !== 'anel') return; const { v } = anelDaMontagem(); for (let k = 0; k < 3; k++) { anelImg(v); const im = anelImgs[v]; if (!im || im.ok) return; await new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }); } };   // se a imagem do anel falhar, tenta de novo: sem ela a foto sairia só com o fundo preto
 function anelDaMontagem() {
   const par = typeof items === 'undefined' ? [] : [items.A[sel.A], items.D[sel.D]].filter(Boolean), lado = par.reduce((s, it) => s + (faceTurn(it) || poseTurn(it) || 0), 0);
   const v = !par.length || classicFrontal(par) ? 'frente' : /perfil/i.test([curComp?.angle, ...par.map(it => it.shot?.pose)].join(' ')) ? 'perfil' : '45';
-  const classico = !opts.layout || ['classico', 'foco'].includes(opts.layout), nome = classico ? (H - W * 5 / 4) / 2 + 92 : IG.nome, y = opts.title || protoTitle() ? Math.max(40, nome + (+opts.headY || 0)) + (protoTitle() ? 112 : 37) : nome;
-  return { v, esp: v !== 'frente' && lado > 0, y: Math.round(Math.max(90, Math.min(760, y))), pe: classico ? ANEL_PE : 1960 };
+  const y = ANEL_Y + (protoTitle() ? 48 : 0) + (+opts.headY || 0);
+  return { v, esp: v !== 'frente' && lado > 0, y: Math.round(Math.max(90, Math.min(760, y))), pe: ANEL_PE };
 }
-// frase e @ sobem para a parte azul do anel, onde o branco se lê
-const peDoAnel = P => { if (!noAnel()) return P; const frase = !!(opts.proto && protoLine().trim()); return { ...P, lineY: 1706, handY: frase ? 1744 : 1714 }; };
+const peDoAnel = P => noAnel() ? textosNoAnel() : P;
 function pintaAnel(g, a) {
   g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, W, H); const im = anelImg(a.v); if (!im) return;
   const e = (a.pe - a.y) / (ANEL_PE - ANEL_Y), y0 = a.y - ANEL_Y * e; g.save(); if (a.esp) { g.translate(W, 0); g.scale(-1, 1); }
@@ -862,7 +869,7 @@ function drawTexts(g, tone, P) {   // P: { nameY, titleY, lineY, handY }
   // Caio 18/12/2026 01:03: o cabeçalho inteiro (nome e título do protocolo) sobe e desce junto, pelo controle "Topo"
   { const dy = +opts.headY || 0; if (dy && P.nameY != null) { const ny = Math.max(40, P.nameY + dy); P = { ...P, titleY: P.titleY != null ? P.titleY + (ny - P.nameY) : null, nameY: ny }; } }
   if (opts.title && opts.titleTxt.trim() && P.nameY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 33); spaced(g, opts.titleTxt.trim().toUpperCase(), W / 2, P.nameY, 10); }
-  const pt = protoTitle(); if (pt && P.titleY != null) { g.fillStyle = tone.ink; g.font = txtFont(300, 50); spaced(g, pt, W / 2, P.titleY, 15);
+  const pt = protoTitle(); if (pt && P.titleY != null) { g.fillStyle = tone.ink; if (noAnel()) { g.font = txtFont(300, 40); spaced(g, pt, W / 2, P.titleY, 12); } else { g.font = txtFont(300, 50); spaced(g, pt, W / 2, P.titleY, 15); }
   }
   const claro = noAnel() ? 'rgba(255,255,255,.92)' : tone.soft2; if (noAnel()) { g.shadowColor = 'rgba(4,8,30,.55)'; g.shadowBlur = 12; }
   const ln = protoLine().trim(); if (ln && P.lineY != null) { g.fillStyle = claro; g.font = txtFont(300, 22); spaced(g, ln.toUpperCase(), W / 2, P.lineY, 6); }
@@ -1293,13 +1300,14 @@ function drawMorph(g,S) {
     const side=i?'D':'A',P=place(it),T=displayTf(tf[side]);
     const anel=noAnel(),scale=P.k0*T.s*(anel?1.62:1.78),sh=anel&&shapeOf(it); let y0=P.oy===EYE_Y?838:405;
     if(anel){ const k=P.k0*1.62, topo=new DOMMatrix().translate(W/2,y0).rotate(P.r0).scale(k).translate(-P.ax,-P.ay).transformPoint({x:sh.neckX,y:sh.top}), f=sh.faceH*k*.4; y0+=Math.max(0,anelTeto(topo.x-f,topo.x+f)+26-topo.y); }
-    const mat=new DOMMatrix().translate(W/2+T.dx,y0+T.dy)
-      .rotate(T.r+P.r0).scale(scale).translate(-P.ax,-P.ay);
+    const E=encaixeDoAnel(S), esc=E?P.k0*T.s*E.s:scale;
+    const mat=new DOMMatrix().translate((E?E.x[i]:W/2)+T.dx,(E?E.y[i]:y0)+T.dy)
+      .rotate(T.r+P.r0).scale(esc).translate(-P.ax,-P.ay);
     const pos=p=>mat.transformPoint({x:p.x*it.w,y:p.y*it.h});
     const pts=it.pyr?.pts?.length===4?it.pyr.pts.map(pos):[];
     if(pts.length && it.pyr.oval) pts.push(...it.pyr.oval.filter((_,j)=>j%3===0).map(pos));
     const ax=mat.transformPoint({x:P.ax,y:P.ay}).x;
-    const geo=cutGeo[side]=cutGeom(it,side,ax,scale);
+    const geo=cutGeo[side]=cutGeom(it,side,ax,esc);
     return {it,mat,side,pts,geo};
   });
   function portrait(q,o) {
@@ -1337,10 +1345,11 @@ function drawMorph(g,S) {
   drawTexts(g,tone,peDoAnel({nameY:IG.nome,titleY:IG.titulo,lineY:IG.frase,handY:IG.assinatura}));
   if(opts.labels||middle||cleanFrame){
     g.fillStyle=tone.ink2;g.textAlign='center';g.textBaseline='middle';g.font=txtFont(500,32);
-    spaced(g,middle?'TRANSIÇÃO':u===0?'ANTES':'DEPOIS',W/2,noAnel()?1622:1555,9);
+    spaced(g,middle?'TRANSIÇÃO':u===0?'ANTES':'DEPOIS',W/2,noAnel()?REGUA.morph.rot:1555,9);
   }
   g.restore();return true;
 }
+let meioDaGaleria = 760;
 function drawDisplay(g) {
   // Caio 17/11 13:33: entrada = os rostos sobem de dentro do anel, rápido, suave e fluido (o anel fica parado e a cabeça
   // passa por ele); os dois juntos. Sem quique.
@@ -1371,13 +1380,14 @@ function drawDisplay(g) {
     const ty = (spectral ? 585 : 415 + (hasProto ? 40 : 0)) + (P.oy - 825) * .8, k0 = P.k0 * T.s * (spectral ? .99 : .86);
     const mm = new DOMMatrix().translate((i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)) + T.dx, ty).rotate(T.r + P.r0).scale(k0).translate(-P.ax, -P.ay);
     return (anel ? Math.max(IG.topo, teto(mm, sh, sh.faceH * k0 * .35)) : topLim) - mm.transformPoint({ x: sh.neckX, y: sh.top }).y; }));
+  const E = encaixeDoAnel(S); meioDaGaleria = E && gallery ? (E.y[0] + E.y[1]) / 2 : 760;
   const L = S.map((item, i) => {
-    const side = i ? 'D' : 'A', P = place(item, true), T = displayTf(tf[side]), face = faceOf(item), sh = shapeOf(item);
-    const cx = gallery ? (i ? 731 : 349) : (i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)), eyeY = gallery ? (i ? (anel ? 1236 : 1294) : 505) + (hasProto ? 45 : 0) : (spectral ? 585 : 415 + (hasProto ? 40 : 0));
-    let targetY = eyeY + (P.oy - 825) * .8 + dropY; const k0 = P.k0 * T.s * (gallery ? (anel ? 1.1 : 1.22) : spectral ? .99 : .86);
+    const side = i ? 'D' : 'A', P = place(item, !E), T = displayTf(tf[side]), face = faceOf(item), sh = shapeOf(item);
+    const cx = E ? E.x[i] : gallery ? (i ? 731 : 349) : (i ? (spectral ? 813 : 802) : (spectral ? 267 : 278)), eyeY = gallery ? (i ? (anel ? 1236 : 1294) : 505) + (hasProto ? 45 : 0) : (spectral ? 585 : 415 + (hasProto ? 40 : 0));
+    let targetY = E ? E.y[i] : eyeY + (P.oy - 825) * .8 + dropY; const k0 = P.k0 * T.s * (E ? E.s : gallery ? (anel ? 1.1 : 1.22) : spectral ? .99 : .86);
     const at = ty => new DOMMatrix().translate(cx + T.dx, ty + T.dy).rotate(T.r + P.r0).scale(k0).translate(-P.ax, -P.ay);
     // galeria: o cabelo do de cima nunca sai pelo topo
-    if (gallery && !i) { const top = at(targetY).transformPoint({ x: sh.neckX, y: sh.top }).y - T.dy, minTop = anel ? teto(at(targetY), sh, sh.faceH * k0 * .35) : hasProto ? 300 : opts.title ? 233 : IG.topo; if (top < minTop) targetY += minTop - top; }   // Caio 17/11 04:30: só a posição automática; arrastar para cima continua livre
+    if (gallery && !i && !E) { const top = at(targetY).transformPoint({ x: sh.neckX, y: sh.top }).y - T.dy, minTop = anel ? teto(at(targetY), sh, sh.faceH * k0 * .35) : hasProto ? 300 : opts.title ? 233 : IG.topo; if (top < minTop) targetY += minTop - top; }   // Caio 17/11 04:30: só a posição automática; arrastar para cima continua livre
     const rise = gallery ? 0 : 1 - easeO(prog), m0 = at(targetY);
     let m = new DOMMatrix().translate(0, 65 * rise).multiply(m0);
     const nk = m0.transformPoint({ x: sh.neckX, y: sh.neckY });
@@ -1500,12 +1510,14 @@ function drawDisplay(g) {
     });
     passagem(g,galleryTime,order.map(layerOf),bothTurned ? Math.sign(tA) : 0,poses,true);
   }
+  const rotX = i => { const c = medeRosto(S[i], i ? 'D' : 'A').cab, k = E.s; return i ? Math.max(110, (E.x[1] + c[0] * k) / 2) : Math.min(W - 110, (W + E.x[0] + c[1] * k) / 2); };   // na Galeria, cada rótulo no meio do vazio ao lado do rosto
   const lupaEye = olhoDoPar(L); let lupaFrac = 0;
   for (let i = 0; i < 2; i++) {
     const o = L[i], item = o.item, title = i ? 'DEPOIS' : 'ANTES', cx = o.cx;
-    if (opts.labels && labIn > 0 && (gallery || !anel)) { g.save();   /* no Anel, Antes e Depois ficam só embaixo de cada lupa, como na animação */ g.globalAlpha = labIn; label(title, gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery ? (i ? 1210 : 490) : hasProto ? IG.rotuloProto : IG.rotulo) + 18 * (1 - labIn), 26, gallery ? (lumOf(bgAt((i ? 1210 : 490) / H)) < .5 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)') : undefined); g.restore(); }
+    if (opts.labels && labIn > 0 && (gallery || !anel)) { g.save();   /* no Anel, Antes e Depois ficam só embaixo de cada lupa, como na animação */ g.globalAlpha = labIn; label(title, gallery && E ? rotX(i) : gallery ? (i ? 220 : 860) + (i ? -1 : 1) * 24 * (1 - labIn) : cx, (gallery && E ? E.y[i] : gallery ? (i ? 1210 : 490) : hasProto ? IG.rotuloProto : IG.rotulo) + 18 * (1 - labIn), 26, gallery ? (lumOf(bgAt((i ? 1210 : 490) / H)) < .5 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)') : undefined); g.restore(); }
     if (gallery || lupa <= 0) continue;
-    const x = spectral ? 32 + i * 535 : 55, y = disco || spectral && anel ? discBase(opts).boxY : spectral ? 1360 : 935 + i * 360, w = spectral ? 481 : 970, h = disco || spectral && anel ? 390 : spectral ? 340 : 352;   // Detalhe: faixas quase coladas, Antes em cima e Depois embaixo (Caio, 27/12/2026 12:15)
+    const cxa = anel && reguaDe().caixas?.[i], desl = cxa && spectral ? discBase(opts).dy + discBase(opts).gap - 20 : 0;
+    const x = cxa ? cxa[0] : spectral ? 32 + i * 535 : 55, y = cxa ? cxa[1] + desl : disco || spectral && anel ? discBase(opts).boxY : spectral ? 1360 : 935 + i * 360, w = cxa ? cxa[2] : spectral ? 481 : 970, h = cxa ? cxa[3] : disco || spectral && anel ? 390 : spectral ? 340 : 352;   // Detalhe: faixas quase coladas, Antes em cima e Depois embaixo (Caio, 27/12/2026 12:15)
     // Caio 08/11 01:34: lupa padronizada no canto do rosto: pés de galinha, pálpebra inferior (olheira) e bochecha alta,
     // um pouco de cada, com zoom para ver a pele e sem mostrar o olho. Fica do lado do rosto que aparece mais.
     const off = opts.lupa?.[o.side], solta = !off && (anel || lupaDoFilme);
@@ -1536,7 +1548,7 @@ function drawDisplay(g) {
         edge.addColorStop(u-.14,'transparent');edge.addColorStop(u,'white');edge.addColorStop(u+.14,'transparent');
         g.strokeStyle=edge;g.shadowColor='white';g.shadowBlur=10;g.lineWidth=4;g.stroke();g.restore();
       }
-      if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; const ty = !spectral && !i ? y - 26 : y + h + 24; if (ty < y) { g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 14; } label(title, x + w / 2, ty + 10 * (1 - la), !spectral ? 24 : 20, disco || lumOf(bgAt(ty / H)) < .58 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)'); } }
+      if (opts.labels && bxIn > .55) { const la = cubO(cl01((bxIn - .55) / .45)); g.globalAlpha = la; const ty = !spectral && !i ? y - 24 : anel ? y + h + (spectral ? 32 : 28) : y + h + 24; if (ty < y) { g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 14; } label(title, x + w / 2, ty + 10 * (1 - la), !spectral ? 24 : 20, disco || lumOf(bgAt(ty / H)) < .58 ? 'rgba(246,244,240,.94)' : 'rgba(32,30,28,.92)'); } }
     g.restore();
   }
 
@@ -2505,22 +2517,39 @@ function drawPending(g, side, it) {
 // Caio 25/12/2026 22:16: tamanho e posição dos dois rostos já nascem prontos na Clássica, em qualquer caminho (à mão, automático ou refazer).
 // Regras dele: mesma escala, olhos na mesma linha, o maior zoom que cabe entre o nome e os rótulos, pele inteira e nunca coberta.
 // De frente, corte seco no cabelo entre os dois; virados, degradê. O que ele ajustar na mão continua mandando.
-const ENCAIXE = 2, meio01 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+const ENCAIXE = 3, meio01 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 function medeRosto(it, side) {   // medidas a partir dos olhos, em pixels da montagem com zoom 1, já com o rosto endireitado
   const P = place(it), f = faceOf(it), pts = it.pyr?.pts; if (P.oy !== EYE_Y || !f || !it.partes || !it.cut) return null;
   const chave = [it._cutVer, P.k0.toFixed(4), P.r0.toFixed(2)].join('|'); if (it._mede?.k === chave && it._mede.p === it.partes) return it._mede.v;
   const b = bustSource(it, side), w = 360, h = Math.round(w * it.h / it.w), c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h).data; freeCanvas(c); const N = PrismaPartes.N, q = PrismaPartes.quadro(it.w, it.h), e = it.w / w * P.k0, cs = Math.cos(P.r0 * Math.PI / 180), sn = Math.sin(P.r0 * Math.PI / 180);
   const gira = (px, py) => { const x = (px - P.ax) * P.k0, y = (py - P.ay) * P.k0; return [x * cs - y * sn, x * sn + y * cs]; };
-  const queixo = gira(f.chin[0] * it.w, f.chin[1] * it.h)[1], testa = gira(f.top[0] * it.w, f.top[1] * it.h)[1], col = new Map(), lin = new Map(), cab = new Map();
+  const queixo = gira(f.chin[0] * it.w, f.chin[1] * it.h)[1], testa = gira(f.top[0] * it.w, f.top[1] * it.h)[1], col = new Map(), lin = new Map(), cab = new Map(), cima = new Map();
   const soma = (m, k) => m.set(k, (m.get(k) || 0) + 1), passo = Math.max(2, e);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] < 128) continue; const [u, v] = gira((x + .5) * it.w / w, (y + .5) * it.h / h); if (v > queixo) continue;
-    soma(lin, Math.round(v / passo)); soma(cab, Math.round(u / passo));
+    soma(lin, Math.round(v / passo)); { const c = Math.round(u / passo); soma(cab, c); if (!(cima.get(c) <= v)) cima.set(c, v); }
     if (v < testa - 10) continue; const o = (Math.min(N - 1, (q.y + (y + .5) / h * q.h) * N | 0) * N + Math.min(N - 1, (q.x + (x + .5) / w * q.w) * N | 0)) * 6; if (it.partes[o + 3] + it.partes[o + 2] > 140) soma(col, Math.round(u / passo)); }
   const faixa = (m, min) => { const k = [...m].filter(([, n]) => n >= min).map(([i]) => i); return k.length ? [Math.min(...k) * passo, Math.max(...k) * passo] : null; };
   const alt = queixo - testa, pele = faixa(col, Math.max(3, alt * .09 / passo)), ovo = (it.pyr.oval || []).map(p => gira(p.x * it.w, p.y * it.h)[0]);
-  const v = pele && { pele: [Math.min(pele[0], ...ovo), Math.max(pele[1], ...ovo)], cab: faixa(cab, 3), topo: faixa(lin, Math.max(4, alt * .12 / passo))[0], queixo };
+  const v = pele && { pele: [Math.min(pele[0], ...ovo), Math.max(pele[1], ...ovo)], cab: faixa(cab, 3), topo: faixa(lin, Math.max(4, alt * .12 / passo))[0], queixo, cima: [...cima].map(([c, v]) => [c * passo, v]) };
   it._mede = { k: chave, p: it.partes, v }; return v;
+}
+// a altura mínima dos olhos para o cabelo não encostar no arco, medida coluna por coluna
+function abaixoDoArco(m, x, s) { let y = -Infinity; for (const [u, v] of m.cima || [[(m.cab[0] + m.cab[1]) / 2, m.topo]]) { const X = x + u * s; if (X < 0 || X > W) continue; y = Math.max(y, anelTeto(X, X) + 26 - v * s); } return y; }
+// Onde fica cada cabeça no Anel: mesma escala nas duas, olhos na mesma linha, cabelo abaixo do arco, queixo acima da pele ampliada, sobras iguais dos lados
+function encaixeDoAnel(S) {
+  const q = REGUA[opts.layout]; if (!q || !noAnel()) return null; const m = S.map((it, i) => medeRosto(it, i ? 'D' : 'A')); if (!m.every(v => v && v.cab && Number.isFinite(v.topo))) return null;
+  const [a, d] = m, lar = v => v.cab[1] - v.cab[0], alt = Math.max(a.queixo - a.topo, d.queixo - d.topo), baixo = Math.max(a.queixo, d.queixo), desce = protoTitle() ? 48 : 0, chave = [opts.layout, desce, +opts.headY || 0, !!anelImgs[anelDaMontagem().v]?.ok].join('|');
+  const g = encaixeDoAnel.g; if (g && g.k === chave && g.a === a && g.d === d) return g.v; let v = null;
+  for (let s = q.max; s >= .5; s -= .02) {
+    if (opts.layout === 'morph') { const x = W / 2 - s * (a.cab[0] + a.cab[1] + d.cab[0] + d.cab[1]) / 4, y = Math.max(abaixoDoArco(a, x, s), abaixoDoArco(d, x, s)), sobra = q.queixo - y - s * baixo;
+      if (s * Math.max(lar(a), lar(d)) <= 940 && sobra >= 0) { v = { s, x: [x, x], y: [y + sobra * .45, y + sobra * .45] }; break; } continue; }
+    if (opts.layout === 'galeria') { const mg = Math.max(40, (W - s * (lar(a) + lar(d))) / 2 + 10), x = [mg - s * a.cab[0], W - mg - s * d.cab[1]], ya = abaixoDoArco(a, x[0], s), yd = q.queixo - s * d.queixo, pele = x[0] + s * a.pele[1] - x[1] - s * d.cab[0], livre = yd + s * d.topo - ya - s * a.queixo;
+      if (s * Math.max(lar(a), lar(d)) <= 640 && yd - ya >= s * alt * .74 && (pele <= 0 || livre >= -s * alt * .06)) { const sobra = Math.min(60, (yd - ya - s * alt) * .3); v = { s, x, y: [ya + Math.max(0, sobra), yd - Math.max(0, sobra)] }; break; } continue; }
+    const vao = (W - s * (lar(a) + lar(d))) / 3; if (vao < 14) continue; const x = [vao - s * a.cab[0], W - vao - s * d.cab[1]], y = Math.max(abaixoDoArco(a, x[0], s), abaixoDoArco(d, x[1], s)), sobra = q.queixo - y - s * baixo;
+    if (sobra >= 0) { v = { s, x, y: [y + sobra * .5, y + sobra * .5] }; break; }
+  }
+  encaixeDoAnel.g = { k: chave, a, d, v }; return v;
 }
 // O enquadramento pertence ao par. O id da foto sobrevive à reabertura do projeto.
 // No modo livre o identificador do item só precisa valer durante a sessão.
@@ -2529,21 +2558,25 @@ function encaixeClassico(A, D) {
   const a = medeRosto(A, 'A'), d = medeRosto(D, 'D'); if (!a || !d) return null;
   const vira = it => { const v = faceTurn(it) || 0; return Math.abs(v) > .1 ? Math.sign(v) : 0; }, ta = vira(A), td = vira(D);
   const giro = classicFrontal([A, D]) ? 0 : ta && td ? (ta === td ? ta : 0) : ta || td || poseTurn(A) || poseTurn(D);   // um rosto lido basta: os dois estão no mesmo ângulo
-  const larg = m => m.pele[1] - m.pele[0], nome = (H - W * 5 / 4) / 2 + 92, T0 = nome + (protoTitle() ? 140 : 78), T = !noAnel() ? T0 : Math.max(T0, anelTeto(W * .16, W * .84) + 22), C = opts.fade * H - .13 * H * .86;
+  const larg = m => m.pele[1] - m.pele[0], nome = (H - W * 5 / 4) / 2 + 92, T0 = nome + (protoTitle() ? 140 : 78), T = !noAnel() ? T0 : anelTeto(W * .3, W * .7) + 22, C = noAnel() ? REGUA.classico.queixo : opts.fade * H - .13 * H * .86;
   const topo = Math.min(a.topo, d.topo), queixo = Math.max(a.queixo, d.queixo), fora = giro ? 30 : 20, entre = giro ? 30 : 32;
-  const sv = (C - T) / (queixo - topo), sh = giro ? (W - 2 * fora - entre) / (larg(a) + larg(d)) : (W / 2 - fora - entre / 2) / Math.max(larg(a), larg(d)), s = Math.max(.7, Math.min(2.6, sv, sh));
-  // folga na vertical: o rosto fica no meio do espaço, um pouco mais perto dos rótulos do que do nome
-  const sobra = (C - T) - s * (queixo - topo), olhos = T + sobra * .5 - s * topo, cx = {};
-  let corte = { A: null, D: null };
-  if (giro) {
-    const total = s * (larg(a) + larg(d)) + entre, x0 = (W - total) / 2, xm = x0 + s * larg(a);
-    cx.A = x0 - s * a.pele[0]; cx.D = xm + entre - s * d.pele[0];
-    // quem está atrás se dissolve no degradê antes do contorno do outro
-    if (giro < 0) corte.A = { x: xm + 6 + 46, fe: 46, esq: true }; else corte.D = { x: xm + entre - 6 - 46, fe: 46, esq: false };
-  } else {
-    cx.A = W / 4 - s * (a.pele[0] + a.pele[1]) / 2; cx.D = W * 3 / 4 - s * (d.pele[0] + d.pele[1]) / 2;
-    corte = { A: { x: W / 2, fe: 3, esq: true }, D: { x: W / 2, fe: 3, esq: false } };
-  }
+  const sv = (C - T) / (queixo - topo), sh = giro ? (W - 2 * fora - entre) / (larg(a) + larg(d)) : (W / 2 - fora - entre / 2) / Math.max(larg(a), larg(d)), s0 = Math.max(.7, Math.min(2.6, sv, sh));
+  const monta = s => {
+    // folga na vertical: o rosto fica no meio do espaço, um pouco mais perto dos rótulos do que do nome
+    const sobra = (C - T) - s * (queixo - topo), cx = {}; let olhos = T + sobra * .5 - s * topo, corte = { A: null, D: null };
+    if (giro) {
+      const total = s * (larg(a) + larg(d)) + entre, x0 = (W - total) / 2, xm = x0 + s * larg(a);
+      cx.A = x0 - s * a.pele[0]; cx.D = xm + entre - s * d.pele[0];
+      // quem está atrás se dissolve no degradê antes do contorno do outro
+      if (giro < 0) corte.A = { x: xm + 6 + 46, fe: 46, esq: true }; else corte.D = { x: xm + entre - 6 - 46, fe: 46, esq: false };
+    } else {
+      cx.A = W / 4 - s * (a.pele[0] + a.pele[1]) / 2; cx.D = W * 3 / 4 - s * (d.pele[0] + d.pele[1]) / 2;
+      corte = { A: { x: W / 2, fe: 3, esq: true }, D: { x: W / 2, fe: 3, esq: false } };
+    }
+    if (!noAnel()) return { cx, corte, olhos, cabe: true };
+    const y = Math.max(abaixoDoArco(a, cx.A, s), abaixoDoArco(d, cx.D, s)), resta = C - y - s * queixo; return { cx, corte, olhos: y + Math.max(0, resta) * .45, cabe: resta >= 0 };
+  };
+  let s = s0, M = monta(s); while (!M.cabe && s > .7) M = monta(s -= .02); const { cx, corte, olhos } = M;
   const lado = S => { const t = { s, dx: cx[S] - COL[S], dy: olhos - EYE_Y, r: 0 }; return { ...t, b: { s: t.s, dx: t.dx, dy: t.dy, v: ENCAIXE, tit: !!protoTitle(), anel: noAnel(), corte: corte[S], fotoA: fotoDoEncaixe(A), fotoD: fotoDoEncaixe(D) } }; };
   return { A: lado('A'), D: lado('D') };
 }
@@ -2830,7 +2863,7 @@ function render() {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   // Caio 18/12/2026 01:08: textos encostados nas transições e dentro da área segura do Instagram (recorte 4:5 = faixa central de 1350 px)
   const SAFE_T = (H - W * 5 / 4) / 2, SAFE_B = H - SAFE_T - 25;
-  const ty = SAFE_T + 92, hy = Math.max(40, ty + (+opts.headY || 0));
+  const ty = noAnel() ? textosNoAnel().nameY : SAFE_T + 92, hy = Math.max(40, ty + (+opts.headY || 0));
   if (!picking && opts.title && opts.titleTxt.trim()) {
     // em cima, como embaixo: o próprio fundo apaga as fotos atrás do nome e do título do protocolo, e o degradê acompanha o controle Topo
     // Caio 18/12/2026 01:25: o cabeçalho mais perto da ponta da transição; o degradê começa logo acima do nome e a foto volta logo abaixo do título
@@ -2845,9 +2878,10 @@ function render() {
   const last = ly + (hasHand ? handOff : hasLine ? lineOff : 0);
   if (last > SAFE_B) ly = Math.max(fy - fl * .75, ly - (last - SAFE_B));
   g.restore();
+  if (noAnel()) ly = REGUA.classico.rot;
   g.save(); g.globalAlpha = classicText;
   if (opts.labels && !picking) { g.font = txtFont(500, 30); g.fillStyle = tone.ink2; spaced(g, 'ANTES', COL.A, ly, 9); spaced(g, 'DEPOIS', COL.D, ly, 9); }
-  if (!picking) drawTexts(g, tone, { nameY: ty, titleY: ty + 62, lineY: ly + lineOff, handY: ly + handOff });
+  if (!picking) drawTexts(g, tone, peDoAnel({ nameY: ty, titleY: ty + 62, lineY: ly + lineOff, handY: ly + handOff }));
   g.restore();
   if (!any) {
     g.font = '500 40px Figtree, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)';
@@ -2920,16 +2954,22 @@ function removeItem(side, i) {
 function setActive(side) {
   saveTick();
   if(brushing) { finishStroke(); brushing=false; ring=null; }
-  active = side;
+  active = side; if (asDuas) marcaDuas(false);
   $('segA').setAttribute('aria-pressed', side === 'A'); $('segD').setAttribute('aria-pressed', side === 'D');
   document.querySelectorAll('#etools [data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === side));
   syncSliders(); syncLupaUI();
 }
+// Os controles mostram a diferença em relação ao encaixe automático: 100% e zero são sempre o automático, em qualquer montagem
+let asDuas = false, autoAntes = null;
+const baseDe = t => t.b || { s: 1, dx: 0, dy: 0 }, ladosDoAjuste = () => asDuas ? ['A', 'D'] : [active];
+const ajustaLados = fn => { autoAntes = null; for (const s of ladosDoAjuste()) fn(tf[s], baseDe(tf[s])); };
+function marcaDuas(v) { asDuas = v; $('asDuas').setAttribute('aria-pressed', String(v)); if (v) document.querySelectorAll('#etools [data-s]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
 function syncSliders() {
-  const t = tf[active];
-  $('zoom').value = Math.round(t.s * 100); $('zoomV').textContent = Math.round(t.s * 100) + '%';
-  $('rot').value = Math.round(t.r * 10); $('rotV').textContent = t.r.toFixed(1).replace('.', ',') + '°';
-  $('posY').value = Math.round(t.dy); $('posYV').textContent = Math.round(t.dy);
+  const t = tf[active], b = baseDe(t), sinal = v => (v > 0 ? '+' : '') + Math.round(v / 10);
+  $('zoom').value = Math.round(t.s / b.s * 100); $('zoomV').textContent = Math.round(t.s / b.s * 100) + '%';
+  $('rot').value = Math.round(t.r * 10); $('rotV').textContent = (Math.round(t.r * 10) / 10 + 0).toFixed(1).replace('.', ',') + '°';
+  $('posY').value = Math.round(t.dy - b.dy); $('posYV').textContent = sinal(t.dy - b.dy); $('posX').value = Math.round(t.dx - b.dx); $('posXV').textContent = sinal(t.dx - b.dx);
+  $('reset').textContent = autoAntes ? 'Desfazer' : 'Voltar ao automático';
   const it = items[active][sel[active]]; const ed = it && it.edge != null ? it.edge : 20; $('edge').value = ed; $('edgeV').textContent = ed;
   if (typeof setTool === 'function' && tool !== 'move') setTool(tool);
 }
@@ -2961,12 +3001,19 @@ function fullRender() {
   flushSliders();
   render();
 }
-$('zoom').oninput = e => { tf[active].s = e.target.value / 100; quickRender(true); };
-$('rot').oninput = e => { tf[active].r = e.target.value / 10; quickRender(true); };
-$('posY').oninput = e => { tf[active].dy = +e.target.value; quickRender(true); };
-['zoom', 'rot', 'posY'].forEach(id => $(id).addEventListener('change', fullRender));
-$('match').onclick = () => { const o = active === 'A' ? 'D' : 'A'; tf[o].s = tf[active].s; render(); };
-$('reset').onclick = () => { tf[active] = { ...T0(), por: tf[active].por, em: tf[active].em }; syncSliders(); render(); };
+$('zoom').oninput = e => { ajustaLados((t, b) => { t.s = b.s * e.target.value / 100; }); quickRender(true); };
+$('rot').oninput = e => { ajustaLados(t => { t.r = e.target.value / 10; }); quickRender(true); };
+$('posY').oninput = e => { ajustaLados((t, b) => { t.dy = b.dy + +e.target.value; }); quickRender(true); };
+$('posX').oninput = e => { ajustaLados((t, b) => { t.dx = b.dx + +e.target.value; }); quickRender(true); };
+['zoom', 'rot', 'posY', 'posX'].forEach(id => $(id).addEventListener('change', () => { fullRender(); if (typeof savePair === 'function') savePair(); }));
+$('match').onclick = () => { const o = active === 'A' ? 'D' : 'A'; tf[o].s = tf[active].s / baseDe(tf[active]).s * baseDe(tf[o]).s; autoAntes = null; syncSliders(); render(); savePair(); };
+// volta as duas fotos desta montagem ao encaixe automático; o mesmo botão desfaz
+$('reset').onclick = () => {
+  if (autoAntes) { const v = autoAntes; autoAntes = null; for (const s of ['A', 'D']) tf[s] = v[s]; }
+  else { autoAntes = { A: { ...tf.A }, D: { ...tf.D } }; for (const s of ['A', 'D']) tf[s] = { ...T0(), por: tf[s].por, em: tf[s].em }; }
+  render(); syncSliders(); savePair();
+};
+$('asDuas').onclick = () => { if (tool !== 'move') setTool('move'); marcaDuas(true); syncSliders(); };
 for (const key of ['baseY','boxGap']) {
   $(key).oninput = e => {
     opts[key] = +e.target.value;
@@ -3199,11 +3246,13 @@ cv.addEventListener('pointerdown', e => {
       lupaTap = now; lupaDrag = { r, p, o: { ...(opts.lupa?.[r.side] || { x: 0, y: 0 }) } }; g0 = null; return;
     }
   }
-  if (ptrs.size === 1 && tool === 'move') setActive(opts.layout==='morph' ? (animT<.82?'A':'D') : disp && opts.layout === 'galeria' ? (p.y < 760 ? 'A' : 'D') : (p.x < W / 2 ? 'A' : 'D'));
-  g0 = snap();
+  if (ptrs.size === 1 && tool === 'move' && !asDuas) setActive(opts.layout==='morph' ? (animT<.82?'A':'D') : disp && opts.layout === 'galeria' ? (p.y < meioDaGaleria ? 'A' : 'D') : (p.x < W / 2 ? 'A' : 'D'));
+  g0 = snap(); autoAntes = null;
 });
+let duasBase = null;
+function segueAOutra() { if (!duasBase) return; const { o, t, a } = duasBase, n = tf[active], q = tf[o]; q.s = Math.min(3, Math.max(.3, t.s * n.s / a.s)); q.r = t.r + n.r - a.r; q.dx = t.dx + n.dx - a.dx; q.dy = t.dy + n.dy - a.dy; }
 function snap() {
-  const ps = [...ptrs.values()]; const t = { ...tf[active] };
+  const ps = [...ptrs.values()]; const t = { ...tf[active] }, o = active === 'A' ? 'D' : 'A'; duasBase = asDuas ? { o, t: { ...tf[o] }, a: t } : null;
   if (ps.length >= 2) {
     const [a, b] = ps; return { t, mode: 2, d: Math.hypot(b.x - a.x, b.y - a.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), c: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   }
@@ -3254,6 +3303,7 @@ cv.addEventListener('pointermove', e => {
   } else if (g0.mode === 1) {
     const p = ps[0]; t.dx = g0.t.dx + p.x - g0.p.x; t.dy = g0.t.dy + p.y - g0.p.y;
   }
+  segueAOutra();
   quickRender(true);
 });
 function endPtr(e) { if (tool === 'rt') rtEnd(e); ptrs.delete(e.pointerId); if (cutDrag && !ptrs.size) { cutDrag = null; if (!fastDraw) render(); if (typeof savePair === 'function') savePair(); } if (neckDrag && !ptrs.size) { neckDrag = null; if (typeof savePair === 'function') savePair(); } if (fastDraw && !ptrs.size) fullRender(); if (lupaDrag && !ptrs.size) { lupaDrag = null; if (typeof savePair === 'function') savePair(); } if (brushing) { finishStroke(); brushing = false; ring = null; render(); } g0 = ptrs.size && tool === 'move' ? snap() : (ptrs.size >= 2 ? snap() : null); if (lupaDrag) g0 = null; if (focoDrag) { g0 = null; if (!ptrs.size) { const mexeu = focoDrag.mexeu; focoDrag = null; if (mexeu && typeof savePair === 'function') savePair(); } } }
@@ -3578,7 +3628,7 @@ $('fxVideo').onclick = async () => {
   if (!Fx.f || Fx.gravando) return; let r = null, erro = null; try { r = await fxGravar(); } catch (e) { erro = e; }
   fxAviso(r ? '' : erro ? 'Não consegui gerar o vídeo: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.'); updateSave(); if (r) entregarAnim(r.blob, r.mime, r.ext, fxNome(r.ext));
 };
-$('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? '4:5' : '9:16'; };
+$('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? '3:4' : '9:16'; };
 
 
 document.addEventListener('gesturestart', e => { if (!(e.target.closest && e.target.closest('#view'))) e.preventDefault(); }, { passive: false });

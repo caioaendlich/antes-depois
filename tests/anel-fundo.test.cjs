@@ -3,11 +3,11 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const html=fs.readFileSync(R+'/index.html','utf8'),sw=fs.readFileSync(R+'/sw.js','utf8');
 const fn=(a,b)=>{const i=html.indexOf(a);assert.ok(i>=0,a);return html.slice(i,html.indexOf(b,i))};
 test('As três imagens do anel existem e entram no pacote sem internet',()=>{for(const v of ['frente','45','perfil']){assert.ok(fs.statSync(`${R}/hw/anel-${v}.jpg`).size>30000);assert.ok(sw.includes(`hw/anel-${v}.jpg`))}assert.match(html,/data-bs="anel"/)});
-const monta=(o,faces,frontal,ang='')=>{const src=fn('function anelDaMontagem()','// frase e @ sobem')+';return anelDaMontagem()';
- return new Function('items','sel','opts','faceTurn','poseTurn','classicFrontal','curComp','protoTitle','W','H','IG','ANEL_PE',src)({A:[{t:faces[0]}],D:[{t:faces[1]}]},{A:0,D:0},{title:true,headY:0,...o},i=>i.t,()=>0,()=>frontal,{angle:ang},()=>o.tit||'',1080,1920,{nome:185},1893)};
+const monta=(o,faces,frontal,ang='')=>{const src=fn('function anelDaMontagem()','const peDoAnel')+';return anelDaMontagem()';
+ return new Function('items','sel','opts','faceTurn','poseTurn','classicFrontal','curComp','protoTitle','W','H','ANEL_Y','ANEL_PE',src)({A:[{t:faces[0]}],D:[{t:faces[1]}]},{A:0,D:0},{title:true,headY:0,...o},i=>i.t,()=>0,()=>frontal,{angle:ang},()=>o.tit||'',1080,1920,304,1893)};
 test('O anel vira para o lado do rosto e fica logo abaixo do nome',()=>{
- assert.deepEqual(monta({layout:'espectral'},[0,0],true),{v:'frente',esp:false,y:222,pe:1960});
- assert.equal(monta({layout:'classico'},[0,0],true).y,414);assert.ok(monta({layout:'espectral',tit:'NEON'},[0,0],true).y>280);
+ assert.deepEqual(monta({layout:'espectral'},[0,0],true),{v:'frente',esp:false,y:304,pe:1893});
+ for(const layout of ['classico','galeria','detalhe','morph','foco'])assert.equal(monta({layout},[0,0],true).y,304);assert.equal(monta({layout:'espectral',tit:'NEON'},[0,0],true).y,352);
  assert.deepEqual([monta({layout:'morph'},[-.5,-.5],false).v,monta({layout:'morph'},[-.5,-.5],false).esp],['45',false]);assert.equal(monta({layout:'morph'},[.5,.5],false).esp,true);
  assert.equal(monta({layout:'morph'},[.9,.9],false,'Perfil direito').v,'perfil')});
 test('Toda montagem abre no Anel; modelo antigo é convertido uma vez e a escolha feita depois fica',()=>{

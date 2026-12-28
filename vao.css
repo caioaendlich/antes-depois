@@ -110,3 +110,5 @@ body[data-screen=edit] #top{padding-top:max(18px,calc(env(safe-area-inset-top,0p
 body::before{background:#1a1b1f}
 /* O topo do Álbum também cabe na largura: "Selecionar" saía pela direita */
 .exTop{grid-template-columns:minmax(0,1fr)}.exTop>*{min-width:0;max-width:100%}
+/* Com Ajustar aberto, a foto cede um pouco de altura para os quatro controles aparecerem juntos */
+@media(max-width:899px){#app:not(.picking):has(#framePanel:not([hidden])) .view{width:min(100%,calc(45svh * 3 / 4))}#app:not(.picking):has(#framePanel:not([hidden])) .view.full{width:min(100%,calc(45svh * 9 / 16))}}

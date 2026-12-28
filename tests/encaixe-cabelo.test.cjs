@@ -34,7 +34,7 @@ test('Virados para o mesmo lado: rostos vizinhos, sem sobrepor pele, e o de trá
 });
 test('Ajuste na mão nunca é desfeito; posição automática antiga é refeita',()=>{
   const c=monta();c.tf.A={s:1.2,dx:14,dy:3,r:0};c.roda();assert.deepEqual({...c.tf.A},{s:1.2,dx:14,dy:3,r:0});assert.ok(c.tf.D.b);
-  const v=monta();v.tf.A={s:.9,dx:5,dy:6,r:0,b:{s:.9,dx:5,dy:6}};v.roda();assert.equal(v.tf.A.b.v,2);assert.notEqual(v.tf.A.s,.9);
+  const v=monta();v.tf.A={s:.9,dx:5,dy:6,r:0,b:{s:.9,dx:5,dy:6}};v.roda();assert.equal(v.tf.A.b.v,3);assert.notEqual(v.tf.A.s,.9);
   const m=monta();m.roda();m.tf.A.dx+=9;const x=m.tf.A.dx;m.tit=true;m.roda();assert.equal(m.tf.A.dx,x);
 });
 test('Ao arrastar, a emenda acompanha a foto e não corta a pele',()=>{

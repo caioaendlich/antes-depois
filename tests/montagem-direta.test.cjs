@@ -14,7 +14,7 @@ test('Zoom agrupa eventos e aplica o último valor mesmo soltando antes do próx
   const ctx={
     $:id=>fields[id]??={addEventListener(k,f){this[k]=f}},
     requestAnimationFrame:f=>{frames.set(++i,f);return i},cancelAnimationFrame:id=>frames.delete(id),
-    tf:{A:{s:1}},active:'A',rafDraw:0,fastDraw:false,clearTimeout,
+    tf:{A:{s:1}},active:'A',ajustaLados:f=>f(ctx.tf.A,{s:1,dx:0,dy:0}),rafDraw:0,fastDraw:false,clearTimeout,
     syncSliders:()=>read.push(ctx.tf.A.s),render:()=>paint.push([ctx.fastDraw,ctx.tf.A.s])
   };
   trecho('let wheelEnd, slidersPending', "$('match').onclick", ctx);
