@@ -29,6 +29,6 @@ test('Aviso de erro some sozinho; foto presa abaixo dos ângulos; fundo sem faix
   assert.match(vao,/body:not\(\.x\)\{background:#151619 linear-gradient/);assert.match(vao,/\[aria-label=Montagem\] button\{font-size:clamp\(10px,3\.1vw,13\.5px\)/);
 });
 test('Botões do topo começam abaixo da sombra que o iPhone põe sob a barra de status, com cor lisa atrás do relógio',()=>{
-  assert.match(vao,/--sombra:min\(34px,/);for(const q of ['#feixe','.exTop','.camtop'])assert.ok(new RegExp(q.replace('.','\\.')+'\\{[^}]*padding-top:[^}]*var\\(--sombra\\)').test(vao),q);
+  assert.match(vao,/--sombra:min\(44px,/);for(const q of ['#feixe','.exTop','.camtop'])assert.ok(new RegExp(q.replace('.','\\.')+'\\{[^}]*padding-top:[^}]*var\\(--sombra\\)').test(vao),q);
   assert.match(vao,/body\[data-screen=edit\] #top\{background:#1a1b1f\}/);
 });

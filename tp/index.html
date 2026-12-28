@@ -77,6 +77,10 @@ textarea{display:block;width:100%;height:230px;background:#151517;border:1px sol
     <h2>Velocidade</h2>
     <div class="vel" style="max-width:420px"><button type="button" id="casaMenos" aria-label="Mais devagar">−</button><b id="casaVel"></b><button type="button" id="casaMais" aria-label="Mais rápido">+</button></div>
     <p class="nota">palavras por minuto</p>
+    <h2>Texto na tela</h2>
+    <div class="fila" id="lado"><button type="button" data-v="centro">No centro</button><button type="button" data-v="esq">À esquerda</button></div>
+    <div class="fila" id="col" style="margin-top:4px"><button type="button" data-v="86">Coluna larga</button><button type="button" data-v="68">Média</button><button type="button" data-v="50">Estreita</button></div>
+    <p class="nota">Quanto mais estreita a coluna, menos o olho anda de um lado para o outro.</p>
     <h2>Espera antes de começar</h2>
     <div class="fila" id="esp"><button type="button" data-v="3">3 s</button><button type="button" data-v="5">5 s</button><button type="button" data-v="10">10 s</button></div>
     <p class="nota">Durante a leitura: toque no meio para pausar e continuar, à esquerda para ir mais devagar, à direita para ir mais rápido. Arraste para voltar ou adiantar o texto. Toque no alto para os outros botões.</p>
@@ -170,9 +174,10 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
 /*fim*/
 (function () {
   function $(id) { return document.getElementById(id); }
-  var CH = 'tp-blocos', S = { textos: [{ id: 1, x: '', i: 0 }], sel: 1, max: 110, letra: 1, esp: true, vira: false, teclas: {}, foco: false, modo: 'cont', ppm: 130, letraC: 1, espera: 5 }, B = [], i = 0, lendo = false, ensina = '', ultimo = 0, some = 0;
-  try { var g = JSON.parse(localStorage.getItem(CH) || 'null'), k; if (g && g.textos && g.textos.length) for (k in g) S[k] = g[k]; if (!S.teclas) S.teclas = {}; if (S.av) S.teclas.inicia = S.av; if (S.vo) S.teclas.volta = S.vo; delete S.av; delete S.vo; } catch (e) {}
-  function guarda() { try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) {} }
+  var CH = 'tp-blocos', S = { textos: [{ id: 1, x: '', i: 0 }], sel: 1, max: 110, letra: 1, esp: true, vira: false, teclas: {}, foco: false, modo: 'cont', ppm: 130, letraC: 1, espera: 5, lado: 'centro', col: 86 }, B = [], i = 0, lendo = false, ensina = '', ultimo = 0, some = 0;
+  try { var g = JSON.parse(localStorage.getItem(CH) || localStorage.getItem(CH + '-copia') || 'null'), k; if (g && g.textos && g.textos.length) for (k in g) S[k] = g[k]; if (!S.teclas) S.teclas = {}; if (S.av) S.teclas.inicia = S.av; if (S.vo) S.teclas.volta = S.vo; delete S.av; delete S.vo; } catch (e) {}
+  // segunda cópia dos textos: se a principal sumir, a página não recomeça vazia
+  function guarda() { try { var j = JSON.stringify(S), tem = S.textos.some(function (t) { return !!t.x; }); localStorage.setItem(CH, j); if (tem) localStorage.setItem(CH + '-copia', j); } catch (e) {} }
   function atual() { for (var n = 0; n < S.textos.length; n++) if (S.textos[n].id === S.sel) return S.textos[n]; S.sel = S.textos[0].id; return S.textos[0]; }
   function titulo(t) { var l = (t.x || '').trim().split('\n')[0]; return l ? l.slice(0, 80) : 'Texto vazio'; }
   function mostraTecla(t) { return { ' ': 'espaço', ArrowRight: 'seta para a direita', ArrowLeft: 'seta para a esquerda', ArrowUp: 'seta para cima', ArrowDown: 'seta para baixo', PageDown: 'página para baixo', PageUp: 'página para cima', Enter: 'enter', Backspace: 'apagar', '.': 'ponto' }[t] || t; }
@@ -181,7 +186,7 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
   function desenha() {
     controle();
     var t = atual(), lista = $('lista'), ol = $('blocos'), n; B = separa(t.x, S.max); if (t.i >= B.length) t.i = 0;
-    var cont = S.modo === 'cont'; $('soCont').hidden = !cont; $('soBloco').hidden = $('listaBlocos').hidden = cont; $('casaVel').textContent = S.ppm; marca('modo', S.modo); marca('esp', S.espera);
+    var cont = S.modo === 'cont'; $('soCont').hidden = !cont; $('soBloco').hidden = $('listaBlocos').hidden = cont; $('casaVel').textContent = S.ppm; marca('modo', S.modo); marca('esp', S.espera); marca('lado', S.lado); marca('col', S.col);
     $('ler').disabled = !B.length; $('ler').textContent = cont ? (t.p > 0 ? 'Continuar de onde parou' : 'Começar a leitura') : t.i > 0 ? 'Continuar do bloco ' + (t.i + 1) : 'Começar a leitura';
     n = palavras(t.x); $('resumo').textContent = !B.length ? '' : cont ? n + ' palavras, cerca de ' + tempo(n / S.ppm * 60) + ' nessa velocidade' : B.length ? B.length + (B.length === 1 ? ' bloco' : ' blocos') + ', cerca de ' + Math.max(1, Math.round(n / 2.5)) + ' segundos de fala' : '';
     Array.prototype.forEach.call(document.querySelectorAll('#tam button'), function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-v') === S.max); });
@@ -222,8 +227,9 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
   function poe(y, seg) { var e = $('rolo'), t = seg ? 'transform ' + seg + 's linear' : 'none'; e.style.webkitTransition = seg ? '-webkit-' + t : t; e.style.transition = t; e.style.webkitTransform = e.style.transform = 'translate3d(0,' + (Math.round(window.innerHeight * .40 - R.linha / 2) - y) + 'px,0)'; }
   function onde() { return R.roda ? Math.min(R.alt, R.y + R.v * (Date.now() - R.quando) / 1000) : R.y; }
   function arruma() {   // letra, largura e velocidade para esta tela, sem perder o lugar
-    var W = window.innerWidth, H = window.innerHeight, e = $('rolo'), f = R.pronto ? onde() / R.alt : (atual().p || 0), larg = Math.round(W * .86), px = Math.round(Math.min(W, H) * .085 * S.letraC), rodava = R.roda;
-    e.textContent = atual().x.replace(/\r/g, '').trim(); e.style.width = larg + 'px'; e.style.marginLeft = -larg / 2 + 'px'; e.style.fontSize = px + 'px'; R.linha = px * 1.36; R.alt = Math.max(1, e.offsetHeight); R.y = f * R.alt; R.v = pxPorSegundo(R.alt, palavras(atual().x), S.ppm); R.pronto = true; R.roda = false;
+    var W = window.innerWidth, H = window.innerHeight, e = $('rolo'), f = R.pronto ? onde() / R.alt : (atual().p || 0), larg = Math.round(W * S.col / 100), px = Math.round(Math.min(W, H) * .085 * S.letraC), rodava = R.roda;
+    e.textContent = atual().x.replace(/\r/g, '').trim(); e.style.width = larg + 'px'; e.style.marginLeft = -larg / 2 + 'px'; e.style.fontSize = px + 'px'; e.style.textAlign = S.lado === 'esq' ? 'left' : 'center'; e.style.whiteSpace = S.lado === 'esq' ? 'pre-wrap' : 'pre-line'; e.style.wordWrap = 'normal'; for (var n = 0; n < 14 && e.scrollWidth > larg + 1; n++) { px = Math.floor(px * .93); e.style.fontSize = px + 'px'; } e.style.wordWrap = 'break-word';   // a letra diminui até a palavra mais comprida caber, em vez de partir ao meio
+    R.linha = px * 1.36; R.alt = Math.max(1, e.offsetHeight); R.y = f * R.alt; R.v = pxPorSegundo(R.alt, palavras(atual().x), S.ppm); R.pronto = true; R.roda = false;
     $('gE').style.top = $('gD').style.top = Math.round(H * .40 - 13) + 'px'; $('vel').textContent = S.ppm; poe(R.y); if (rodava) solta();
   }
   function solta() {
@@ -254,6 +260,8 @@ function zona(x, y, W, H) { return y < H * .18 ? 'barra' : x < W * .24 ? 'menos'
   $('ler').onclick = function () { abre(); }; $('sair').onclick = fecha;
   $('modo').onclick = function (e) { var v = e.target.getAttribute('data-v'); if (v) { S.modo = v; guarda(); desenha(); } };
   $('esp').onclick = function (e) { var v = +e.target.getAttribute('data-v'); if (v) { S.espera = v; guarda(); desenha(); } };
+  $('lado').onclick = function (e) { var v = e.target.getAttribute('data-v'); if (v) { S.lado = v; guarda(); desenha(); } };
+  $('col').onclick = function (e) { var v = +e.target.getAttribute('data-v'); if (v) { S.col = v; guarda(); desenha(); } };
   $('casaMenos').onclick = function () { velocidade(-5); }; $('casaMais').onclick = function () { velocidade(5); };
   $('menos').onclick = function () { velocidade(-5); barra(true); }; $('mais').onclick = function () { velocidade(5); barra(true); };
   $('inicio').onclick = function () { if (S.modo === 'cont') { segura(); R.y = 0; poe(0); lugar(0); barra(false); comeca(); return; } i = 0; atual().i = 0; guarda(); pinta(); barra(false); };

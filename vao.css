@@ -99,11 +99,12 @@ body::before{background:#1b1c20!important}
 @media(max-width:899px){body[data-screen=edit] #app:not(.picking) .stage{margin-inline:-16px;padding-inline:16px;background:linear-gradient(180deg,#1a1b1f,#151619)}}
 /* 27/12/2026 23:01: o iPhone escurece e desfoca o que está até uns 34 px abaixo da barra de status (medido na gravação dele: a cor só volta ao normal em 96, com a barra em 62).
    Tudo que é botão ou nome começa depois dessa faixa. Só vale em aparelho com recorte no topo. A cor lisa é a que o sistema lê para pintar atrás do relógio */
-:root{--sombra:min(34px,calc(env(safe-area-inset-top,0px)*.55))}
+/* 28/12/2026 03:27: no print dele o borrado só acaba em 101 pontos, não em 96. Reserva de 44 abaixo da barra, sem descontos */
+:root{--sombra:min(44px,calc(env(safe-area-inset-top,0px)*.72))}
 #top,body[data-screen=edit] #top{background:#1a1b1f}
 #top{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + var(--sombra)))}
-body[data-screen=edit] #top{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + var(--sombra) - 5px))}
-#feixe{background-color:#1a1b1f;padding-top:calc(env(safe-area-inset-top,0px) + max(8px,var(--sombra) - 5px))}
+body[data-screen=edit] #top{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + var(--sombra)))}
+#feixe{background-color:#1a1b1f;padding-top:calc(env(safe-area-inset-top,0px) + max(8px,var(--sombra)))}
 .exTop{padding-top:max(12px,calc(env(safe-area-inset-top,0px) + var(--sombra)))}
 .camtop{padding-top:max(10px,calc(env(safe-area-inset-top,0px) + var(--sombra)))}
 #statusChip{top:calc(env(safe-area-inset-top,0px) + var(--sombra) + 58px)}
@@ -112,3 +113,19 @@ body::before{background:#1a1b1f}
 .exTop{grid-template-columns:minmax(0,1fr)}.exTop>*{min-width:0;max-width:100%}
 /* Com Ajustar aberto, a foto cede um pouco de altura para os quatro controles aparecerem juntos */
 @media(max-width:899px){#app:not(.picking):has(#framePanel:not([hidden])) .view{width:min(100%,calc(45svh * 3 / 4))}#app:not(.picking):has(#framePanel:not([hidden])) .view.full{width:min(100%,calc(45svh * 9 / 16))}}
+/* 28/12/2026 03:19, Caio: o borrado escuro do alto voltou nas janelas. Regra única para o app inteiro: a faixa que o iPhone borra (--faixa) é cor lisa em toda tela, e nada aparece dentro dela.
+   Tela nova ou janela nova herda daqui. tests/faixa-do-topo.test.cjs reprova quem desobedecer */
+/* No ícone novo ("black") o recorte vale 0, a faixa vira 12 px e o app sobe. A tarja fixa e lisa de mais de 10 px é o que o iOS lê para pintar atrás do relógio em vez de borrar. A reserva grande só existe no ícone antigo */
+:root{--faixa:max(12px,calc(env(safe-area-inset-top,0px) + var(--sombra)));--pe:max(14px,env(safe-area-inset-bottom,0px));--topo:#1a1b1f}
+html{background:#151619}
+body::before{height:var(--faixa)!important;background:var(--topo)!important}
+dialog[open]{position:fixed;inset:var(--faixa) 0 var(--pe) 0;margin:auto;height:fit-content;max-height:calc(100dvh - var(--faixa) - var(--pe))!important;overflow:auto;overscroll-behavior:contain}
+/* fundo inteiro da janela em cor lisa: sem a página fantasma atrás e sem emenda no pé da tela */
+dialog::backdrop{inset:0 0 -120px 0;height:auto;background:var(--topo)!important}
+#out{background:var(--topo);padding-top:calc(var(--faixa) + 12px);padding-bottom:calc(var(--pe) + 12px);justify-content:safe center}
+.explorer,#feixe{background:var(--topo)}
+.exTop{background:var(--topo)}
+.camtop{background:none}.camtop .seg,.camtop .poses,.camtop .camlbl{background:#111215e6}
+.peekBar{top:calc(var(--faixa) + 60px)}
+.anelTela{background:var(--topo)}
+.anelTela canvas{-webkit-mask-image:linear-gradient(#0000 var(--faixa),#000 calc(var(--faixa) + 26%));mask-image:linear-gradient(#0000 var(--faixa),#000 calc(var(--faixa) + 26%))}

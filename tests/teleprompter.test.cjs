@@ -24,3 +24,4 @@ test('Contínuo: a velocidade sai das palavras por minuto e o toque sabe onde es
   assert.deepEqual([[500,50],[100,400],[900,400],[500,400]].map(p=>zona(p[0],p[1],1024,768)),['barra','menos','mais','pausa']);
   assert.match(html,/data-v="cont">Contínuo/);assert.match(html,/data-v="bloco">Por blocos/);
 });
+test('Contínuo: o texto nasce no centro, com a opção à esquerda e três larguras de coluna',()=>{assert.match(html,/lado: 'centro', col: 86/);assert.match(js,/textAlign = S\.lado === 'esq' \? 'left' : 'center'/);for(const v of ['centro','esq','86','68','50'])assert.ok(html.includes('data-v="'+v+'"'),v)});
