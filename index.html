@@ -4843,7 +4843,7 @@ async function restorePackage({files,meta}) {
       const blob = new Blob([files[s.file]], { type: s.mime || 'image/jpeg' }), url = URL.createObjectURL(blob), img = await loadImg(url);
       const pv = previews(img, s.w, s.h); freeCanvas(pv.canvas); URL.revokeObjectURL(url);
       const r = { ...s, id: map[s.id], of: s.of ? map[s.of] : undefined, pid, blob, prev: pv.prev, thumb: pv.thumb };
-      if (!r.pyr) delete r.pyr; delete r.file; shots.push(r);
+      if (!r.pyr) delete r.pyr; delete r.file; delete r.bs; shots.push(r);   // bs diz que a foto já está no depósito deste aparelho. Vindo de um backup não está: sem apagar, o paciente voltava sem as fotos (28/12/2026)
     }
     const m = id => map[id] || null;
     const remapEdit = edit => edit ? {...edit,...(edit.opts?.evo ? {opts:{...edit.opts,evo:{par:null,ids:(edit.opts.evo.ids||[]).map(m).filter(Boolean)}}} : {}),A:edit.A ? {...edit.A,id:m(edit.A.id)} : null,D:edit.D ? {...edit.D,id:m(edit.D.id)} : null} : undefined;

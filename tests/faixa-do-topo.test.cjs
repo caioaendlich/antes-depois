@@ -16,3 +16,4 @@ test('Nenhum degradê escuro no alto',()=>{assert.match(regra,/\.camtop\{backgro
 test('A barra de status não é transparente, e a tarja lisa do alto tem mais de 10 px',()=>{
   assert.match(html,/apple-mobile-web-app-status-bar-style" content="black">/);assert.doesNotMatch(html,/content="black-translucent"/);assert.match(regra,/--faixa:max\(12px,/);assert.match(regra,/body::before\{height:var\(--faixa\)!important;background:var\(--topo\)!important\}/);
 });
+test('Restaurar backup guarda a foto original neste aparelho',()=>{const i=html.indexOf('async function restorePackage'),t=html.slice(i,html.indexOf('commitProject(rec,shots',i));assert.match(t,/delete r\.bs; shots\.push\(r\)/)});
