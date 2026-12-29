@@ -44,4 +44,4 @@ const botao=b=>{if(!b||b.classList.contains('comAnel'))return;b.classList.add('c
 window.PrismaAnel={vivos,liga,botao,pinta};
 // Sem WebGL, manter os controles nativos e não insistir na GPU a cada quadro.
 if(!abre())return;
-liga(document.querySelector('#mountControls .seg'));liga(document.querySelector('#fxModo'));for(const i of ['feixeTop','fxVideo','cbGerar'])botao(document.getElementById(i))})();
+liga(document.querySelector('#mountControls .seg'));liga(document.querySelector('#fxModo'));for(const i of ['save','fxVideo','completa','gOk'])botao(document.getElementById(i))})();

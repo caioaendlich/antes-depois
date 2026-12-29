@@ -10,7 +10,7 @@ test('Visual novo carrega depois da base e fica disponível sem rede',()=>{
 const trecho=html.slice(html.indexOf('function fxEspera('),html.indexOf("$('fxVideo').onclick"));
 const roda=async({espera,erro,lote})=>{
   const no={disabled:false,textContent:'Frente · Morph · 1 de 1'},Fx={f:{dura:4,out:{},quadro(){}},lote:!!lote,espera:null};
-  const ctx={Fx,window:{PrismaEspera:espera},console:{warn(){}},$:()=>no,cancelAnimationFrame(){},fxBotoes(){},fxProgresso(){},fxAviso(){},keepAwake:async()=>{},working:0,queue:[],importing:false,recordingAnim:false,
+  const ctx={Fx,window:{PrismaEspera:espera},console:{warn(){}},$:()=>no,cancelAnimationFrame(){},fxBotoes(){},fxProgresso(){},fxAviso(){},fxMostra(){},nomeVideo:()=>'Morph',keepAwake:async()=>{},working:0,queue:[],importing:false,recordingAnim:false,
     animQuadroAQuadro:async(d,a)=>{for(const t of [0,1,2,3])a.desenha(t);if(erro)throw new Error('codificador');return{ok:1}}};
   vm.createContext(ctx);vm.runInContext(trecho,ctx);let r,e;try{r=await ctx.fxGravar()}catch(x){e=x}return{r,e,Fx};
 };

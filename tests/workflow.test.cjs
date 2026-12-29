@@ -30,7 +30,7 @@ test('failed routing restores assignments and allows another attempt',async()=>{
 test('angle selection ignores old automatic drafts and preserves deliberate selections',async()=>{
   for(const manual of [false,true]) {
     const comp={angle:'Frente',drafts:{'45° direita':{selA:'wrong',manual}},angles:[]};
-    const {ctx}=context({curComp:comp,rememberDraft(){},linked:false,cloneValue:v=>v,withAutoBase:t=>t,saveComp:async()=>{},openPick(){}});
+    const {ctx}=context({curComp:comp,Est:{},recordingAnim:false,picking:true,Mesa:{rec:null},rememberDraft(){},linked:false,cloneValue:v=>v,withAutoBase:t=>t,saveComp:async()=>{},openPick(){}});
     const start=source.indexOf('async function selectAngle(');
     vm.runInContext(source.slice(start,source.indexOf("$('workflow').querySelectorAll",start)),ctx);
     await ctx.selectAngle('45° direita');
@@ -131,19 +131,16 @@ test('project export contains original bytes, capture dates, angle images and a 
   assert.equal(manifest.shots[0].captureDay,'2026-09-01'); assert.equal(manifest.shots[0].mime,'image/png');
   assert.deepEqual([...files[manifest.shots[0].file]],[7,8,9]); assert.deepEqual([...files['2026-10-08_c/frente.jpg']],[1,2,3]);
 });
-test('saving angles keeps separate outputs, requires replacement confirmation and rolls back failed writes', async () => {
-  const curComp = {id:'c',angle:'Frente',angles:[],selA:'a',selD:'d',tf:{A:{s:1},D:{s:1}},edit:{opts:{fade:.6},A:{id:'a',plus:'paint'},backgroundRemoved:true}};
-  class Reader { readAsDataURL() { this.result='data:image/jpeg;base64,AQID'; queueMicrotask(()=>this.onload()); } }
-  const {ctx,elements} = context({curComp,linked:true,savingAngle:false,cloneValue:plain,confirm:()=>false,FileReader:Reader,
-    savePair:()=>{},anelPronto:async()=>{},makeFile:()=>({blob:new Blob(['output'])}),newId:()=>Math.random()+'',rememberDraft:()=>{},
-    saveComp:async()=>{},setStatus:()=>{},angleUI:()=>{}});
-  vm.runInContext(source.slice(source.indexOf("$('saveAngle').onclick ="),source.indexOf('function exButton(')),ctx);
-  await elements.saveAngle.onclick(); assert.equal(curComp.angles.length,1);
-  assert.deepEqual(curComp.angles[0].edit,curComp.edit);
-  curComp.angle='45° esquerda'; await elements.saveAngle.onclick(); assert.equal(curComp.angles.length,2);
-  const saved = plain(curComp.angles); await elements.saveAngle.onclick(); assert.deepEqual(plain(curComp.angles),saved);
-  curComp.angle='Perfil direito'; ctx.saveComp=async()=>{throw new Error('quota');};
-  await elements.saveAngle.onclick(); assert.deepEqual(plain(curComp.angles),saved);
+test('cada ajuste vai só para a montagem aberta, sem botão de salvar, e nunca para outra', () => {
+  const frente={id:'1',name:'Frente · 1x',selA:'a',selD:'d',tf:null,edit:{opts:{fade:.8}}},lado={id:'2',name:'45° esquerda · 1x',selA:'b',selD:'e',tf:{A:{s:2}},edit:null};
+  const curComp={id:'c',angles:[frente,lado],selA:'a',selD:'d',tf:{A:{s:1.2},D:{s:1}},edit:{opts:{fade:.6},A:{id:'a',plus:'paint'}}},antes=plain(lado);
+  const {ctx}=context({curComp,cloneValue:plain});
+  vm.runInContext(source.slice(source.indexOf('const Mesa = {'),source.indexOf("$('tfTodas').onclick"))+';this.M=Mesa',ctx);
+  ctx.M.rec=frente;ctx.M.grava();assert.deepEqual(plain(frente.tf),curComp.tf);assert.deepEqual(plain(frente.edit),curComp.edit);assert.equal(ctx.M.suja,true);assert.deepEqual(plain(lado),antes);
+  curComp.tf.A.s=3;assert.equal(frente.tf.A.s,1.2,'o que foi guardado não muda por tabela');
+  ctx.M.rec=lado;ctx.M.grava();assert.deepEqual(plain(lado),antes,'as fotos abertas não são as desta montagem');
+  const solta={...frente,id:'9'};ctx.M.rec=solta;curComp.tf.A.s=4;ctx.M.grava();assert.equal(solta.tf.A.s,1.2,'montagem que saiu do projeto não recebe nada');
+  assert.doesNotMatch(source,/id="saveAngle"/);
 });
 function deletionContext(fail = false) {
   const a = {id:'a',kind:'A'}, shared = {id:'shared',kind:'D'}, u = {id:'u',kind:'U'};
@@ -205,16 +202,15 @@ test('cancelling the native gallery sheet does not start downloads or retry', as
   ctx.files=[new File(['image'],'photo.jpg',{type:'image/jpeg'})];
   await vm.runInContext('deliverImages(files)',ctx); assert.equal(fallback,0);
 });
-test('import routes two sessions to editor and three sessions to manual routing', async () => {
+test('importar com duas sessões volta ao projeto já separado; com três, pede a classificação', async () => {
   for (const [count,existing] of [[2,false],[3,false],[2,true]]) {
     const added = Array.from({length:count},(_,i)=>({id:String(i),capturedAt:i*3600000}));
     let opens=0, picks=0;
     const {ctx,elements}=context({requestAnimationFrame:fn=>fn(),setTimeout:fn=>fn(),Pj:{shots:added},screen:"edit",curComp:{A:[],D:[],U:[]},PhotoDates:dates,explorer:null,
       rememberDraft:()=>{},projectPhotos:()=>existing?[{id:'old'}]:[],importToProject:async()=>added,shotById:id=>added.find(s=>s.id===id),
-      DB:{put:async()=>{}},touchProj:async()=>{},saveComp:async()=>{},openPick:()=>picks++,setStatus:()=>{},renderExplorer:async()=>{},
+      DB:{put:async()=>{}},touchProj:async()=>{},saveComp:async()=>{},openFolder:()=>picks++,linked:false,setStatus:()=>{},renderExplorer:async()=>{},trabalho:etapas=>{assert.deepEqual(plain(etapas.map(e=>e.nome)),['Guardando as fotos','Lendo as datas','Preparando as fotos']);importing=true;return{parar(){},async fecha(f){try{await f?.()}finally{importing=false;ctx.keepAwake(false)}}}},
       openExplorer:async()=>{opens++;ctx.explorer={};},keepAwake:on=>awake.push(on),working:false,queue:[],importing:false});
     const awake=[]; let importing=false;
-    elements.importProgress={showModal:()=>{importing=true;},close:()=>{importing=false;}};
     vm.runInContext(source.slice(source.indexOf("$('importPool').onclick ="),source.indexOf("$('poolManage').onclick =")),ctx);
     ctx.window={}; ctx.__plog=()=>{}; ctx.added=added; await vm.runInContext('receivePool(added,null,curComp)',ctx);
     assert.equal(picks,1); assert.equal(opens,count===2&&!existing?0:1);
@@ -224,7 +220,6 @@ test('import routes two sessions to editor and three sessions to manual routing'
       assert.deepEqual(plain(ctx.explorer.onlyIds),added.map(s=>s.id));
       assert.deepEqual(plain(ctx.curComp.U),added.map(s=>s.id));
     }
-    assert.equal(elements.app.inert,!!opens);
     assert.equal(elements.importPool.disabled,false);
     assert.equal(importing,false);
     assert.deepEqual(awake,[true,false]); assert.equal(ctx.importing,false);
@@ -257,7 +252,8 @@ test('camera close button waits for pending photos and returns to selection',asy
   elements.camClose.onclick({type:'click'});assert.equal(returned,0);complete();await shotChain;await Promise.resolve();assert.equal(returned,1);assert.equal(elements.cam.hidden,true);
 });
 test('finishing settings restore from saved edit and reset absent legacy values',()=>{
-  const {ctx,elements}=context();
+  const {ctx,elements}=context({document:{getElementById:()=>null,querySelectorAll:()=>[]}});
+  Object.assign(elements,{feixe:{hidden:true},baseY:{parentElement:{}},boxGap:{previousSibling:{}}});
   ctx.zoomLog=z=>Math.round(100*Math.log2(z));
   vm.runInContext(source.slice(source.indexOf('const DEFAULT_OPTS'),source.indexOf('function snapshotEdit()')),ctx);
   const original={};
@@ -333,7 +329,7 @@ test('front photo follows face direction, falls back to the angle side on profil
   const run = (A, D, angle, manual) => {
     const {ctx} = context({ opts: {front: 'D', frontManual: !!manual}, items: {A:[A], D:[D]}, sel: {A:0, D:0}, curComp: {angle}, baseAngle: require('../photo-dates.js').angleBase, $: el });
     const start = source.indexOf('function faceTurn(');
-    vm.runInContext(source.slice(start, source.indexOf("$('lyC').onclick", start)), ctx);
+    vm.runInContext(source.slice(start, source.indexOf("$('frA').onclick", start)), ctx);
     ctx.autoFront(); return ctx.opts.front;
   };
   assert.equal(run({pyr: pts(.7)}, {pyr: pts(.72)}, '45° esquerda'), 'A');      // olhando para a direita

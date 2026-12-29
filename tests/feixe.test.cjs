@@ -17,7 +17,7 @@ test('A luz tem cor nas beiradas e nunca sai vazia no meio da passagem',()=>{
 test('Data da legenda sai em português e some quando não existe',()=>{assert.equal(F.dataDe('2026-03-14'),'14 MAR 2026');assert.equal(F.dataDe(''),'');assert.equal(F.dataDe(undefined),'')});
 test('O módulo entra no pacote sem internet e na página, e o botão não troca os modos que já existem',()=>{
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');assert.match(fs.readFileSync(require.resolve('../sw.js'),'utf8'),/"feixe.js"/);assert.match(html,/<script src="feixe.js">/);for(const m of ['classico','espectral','galeria','detalhe','morph'])assert.match(html,new RegExp("'"+m+"'"));
- for(const id of ['feixeTop','feixeBottom','fxFoto','fxVideo'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['verFoto','verVideo','fxFoto','fxVideo'])assert.match(html,new RegExp('id="'+id+'"'));
 });
 test('Lado a lado: cada rosto no centro da sua coluna, olhos na mesma linha e mesmo tamanho, com qualquer cabelo',()=>{
  const cab=(esq,dir)=>{const gw=160,gh=200,a=new Float32Array(gw*gh),f=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const u=x-80,l=u<0?esq:dir;if((u/l)**2+((y-90)/80)**2<1)a[y*gw+x]=1;if((u/40)**2+((y-105)/50)**2<1)f[y*gw+x]=1}

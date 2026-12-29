@@ -16,4 +16,4 @@ test('Barra de zoom: meio é 100%, cada montagem tem alcance próprio, e um pont
   const e=el();barra.barraZoom(e,1,'morph');e.value=2;assert.ok(barra.zoomDaBarra(e)-1<.0025);
   const g=el();barra.barraZoom(g,2,'morph');assert.ok(g.value<200&&g.value>150,'a pinça passou do alcance e a barra esticou');const k=barra.zoomDaBarra(g);barra.barraZoom(g,k,'morph');assert.ok(Math.abs(barra.zoomDaBarra(g)-k)<.02,'não foge enquanto o dedo arrasta');
 });
-test('Automático monta só o ângulo escolhido ou todos',()=>{assert.match(html,/for \(const base of so \? \[so\] : ANGLES\)/);assert.match(html,/id="pkQuais"/)});
+test('Automático monta só o ângulo aberto; a Montagem completa monta todos',()=>{assert.match(pedaco('async function autoDoAngulo','$(\'pkAuto\').onclick'),/planoDe\(c, \[base\]\)/);assert.match(pedaco('async function completa','async function montaUma'),/escolhidos \|\| planoDe\(c\)/)});

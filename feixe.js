@@ -9,6 +9,9 @@ const ORE_D=[323,361,401],ORE_E=[93,132,177];
 const BASE={lamina:[-190,700],passa:[1,0],faixa:[-900,1500,1050],mais:.35,largo:1,pen:2.6,atras:null,ganha:95,macio:175,ate:null};
 const PERTO={esc:620,faixa:{A:[893,965],D:[925,1045]},t0:3.9,dura:1.2};
 const JAN={t0:1.75,dura:.75,pele:[280,352,425]};
+// Olhar no Depois (Caio, 29/12/2026 03:45: mostrar como o depois está bonito). Tudo já parou: o Antes recua até a metade da luz, o Depois fica um segundo sozinho, intacto, e os dois voltam iguais à foto.
+// Só nas composições lado a lado: no Morph, no Foco e na Evolução o filme já termina no Depois, e a Transversal fica com o movimento dela
+const OLHA={espectral:[3.42,3.84,4.86,5.38],detalhe:[3.42,3.84,4.86,5.38],classica:[3.24,3.66,4.68,5.20]};
 const CENAS={
   'A-45':{olho:{A:[326,486],D:[468,1276]},esc:394,lado:42,alto:.42,rot:[[858,656],[76,1426]],ida:[-600,1130],fundo:114,perto:{...PERTO,olho:{A:[462,262],D:[458,1222]}}},
   'A-frontal':{olho:{A:[420,512],D:[656,1262]},esc:380,lado:30,alto:.45,rot:[[852,694],[64,1372]],ida:[-600,1130],fundo:204,perto:{...PERTO,olho:{A:[540,262],D:[540,1222]}}},
@@ -283,7 +286,7 @@ vec4 cab(R r,sampler2D reb,vec2 g,vec4 po,vec4 p2,vec4 fx,vec3 fd,vec4 h,float n
 const FS_REB=COMUM+`uniform int qual;void main(){vec2 g=vec2(q.x,q.y)*vec2(W,H);R r;if(qual==0)r=le(cA,mA,nA,zA,iA,hA,g);else r=le(cD,mD,nD,zD,iD,hD,g);vec2 du=vec2(qual==0?p2A.y:p2D.y,0.);vec3 g3=vec3(g,r.z);vec4 po=qual==0?poA:poD;
  vec2 uv=vec2(dot(g3,Nn),dot(g3,Vv))*po.x+vec2(dot(po.yzw,Nn),dot(po.yzw,Vv))+du;float lam=clamp((-dot(r.n,Dd)+.10)/1.10,0.,1.);o=vec4(pega(uv)*lam*r.so*r.vis*r.f*r.a*.25,1.);}`;
 const FS_CENA=COMUM+CABECA+`
-uniform float foto,vira,ponte,volta,disco,rol,qx;uniform vec4 pv,evo,og;   // og: onde está a luz que orbita, quanto ela vale, quanto o aro engorda, quanto pende
+uniform float foto,vira,ponte,volta,disco,rol,qx,recua;uniform vec4 pv,evo,og;   // og: onde está a luz que orbita, quanto ela vale, quanto o aro engorda, quanto pende
 
 float rd(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float ns(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(rd(i),rd(i+vec2(1.,0.)),f.x),mix(rd(i+vec2(0.,1.)),rd(i+vec2(1.,1.)),f.x),f.y);}
@@ -333,7 +336,7 @@ void main(){vec2 p=vec2(q.x,1.-q.y)*vec2(W,H),pb=vec2(p.x-orb*780.,p.y),pf=cam.x
  if(es2.x>0.)im+=borr(up,0.)*texture(sp,pb/vec2(W,H)).r*.085*(.35+.65*S((1500.-p.y)/900.))*(1.-.6*clar(up,0.))*(1.-fim);
  if(morf>0.){vec2 d=texture(dv,qf*vec2(1.,-1.)+vec2(0.,1.)).rg;vec4 a=parado(cA,mA,nA,zA,iA,hA,pf-morf*d),b=parado(cD,mD,nD,zD,iD,hD,pf+(1.-morf)*d);vec4 x=(a*(1.-morf)+b*morf)*rampa(seA,pf,0.);if(lzp.w>.5){x.rgb*=fica(pf);fo=clamp(x.a,0.,1.)*nua;}im=im*(1.-clamp(x.a,0.,1.))+x.rgb;if(foto>0.)livre*=1.-S((x.a-.05)/.55);}
  else{
- {vec2 g=(pf-poA.yz)/poA.x;float nv=fica(g);g=orbita(zA,iA,g,pA.x);R r=le(cA,mA,nA,zA,iA,hA,g);vec4 x=cab(r,rA,g,poA,p2A,fA,fd,hA,nv)*rampa(seA,pf,r.ca);if(lzp.w>.5)fo=x.a*nua;if(foto>0.)livre*=perto(cA,iA,g,r.vis)*(1.-S((x.a-.05)/.55));im=im*(1.-x.a)+x.rgb;}
+ {vec2 g=(pf-poA.yz)/poA.x;float nv=fica(g);g=orbita(zA,iA,g,pA.x);R r=le(cA,mA,nA,zA,iA,hA,g);vec4 x=cab(r,rA,g,poA,p2A,fA,fd,hA,nv)*rampa(seA,pf,r.ca);x.rgb*=recua;if(lzp.w>.5)fo=x.a*nua;if(foto>0.)livre*=perto(cA,iA,g,r.vis)*(1.-S((x.a-.05)/.55));im=im*(1.-x.a)+x.rgb;}
  if(soA==0){vec2 g=(p-poD.yz)/poD.x;g=orbita(zD,iD,g,pD.x);R r=le(cD,mD,nD,zD,iD,hD,g);vec4 x=cab(r,rD,g,poD,p2D,fD,fd,hD,1.)*rampa(seD,p,r.ca);if(foto>0.)livre*=perto(cD,iD,g,r.vis)*(1.-S((x.a-.05)/.55));im=im*(1.-x.a)+x.rgb;}}
  if(es2.x>0.)im+=borr(vec2(p.x*Nn.x+p.y*Nn.y-60.*Nn.z,p.x*Vv.x+p.y*Vv.y),2.)*.0045*(1.-fim);
  if(foto>0.)im+=vidroL(p)*anelA(p)*max(livre,S((pf.y-qx-40.)/160.));
@@ -343,7 +346,7 @@ precision highp float;in vec2 q;out vec4 o;uniform sampler2D t;uniform vec2 d;un
 const FS_REVELA=`#version 300 es
 precision highp float;in vec2 q;out vec4 o;uniform sampler2D t,b1,b2;uniform float gr,bl;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031+gr);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 // o pulso que traz o detalhe: um quadrado de cantos macios, laranja por fora, fio branco, azul por dentro. Cada quadro soma sete instantes, para a luz correr sem picotar
-uniform sampler2D j0,j1;uniform vec4 jr[2];uniform float pu;const float VD=1.02,FORA=62.;
+uniform sampler2D j0,j1;uniform vec4 jr[2];uniform vec2 ol;uniform float pu;const float VD=1.02,FORA=62.;
 float S(float u){u=clamp(u,0.,1.);return u*u*(3.-2.*u);}float Q(float t,float a,float b){t=clamp((t-a)/(b-a),0.,1.);return t*t*t*(10.+t*(-15.+6.*t));}
 float lado(float p,float H){return 4.+(H*1.30-4.)*(.62*p+.38*(1.-pow(1.-p,2.2)));}
 float sd(vec2 d,vec2 h,float n){vec2 a=abs(d)/h+1e-5;float m=max(a.x,a.y),s=m*pow(pow(a.x/m,n)+pow(a.y/m,n),1./n);return s>1.?(s-1.)/length(vec2(pow(a.x/s,n-1.),pow(a.y/s,n-1.))/h):(s-1.)*min(h.x,h.y);}
@@ -363,7 +366,7 @@ vec3 exata(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.
 void main(){vec4 ft=texture(t,q);vec3 br=(texture(b1,q).rgb*.10+texture(b2,q).rgb*.07)*bl,c=sai(ft.rgb+br);if(ft.a>0.)c=mix(c,exata(clamp(ft.rgb,0.,1.)),ft.a);vec2 p=gl_FragCoord.xy;
  if(pu>0.)for(int i=0;i<2;i++){vec4 b=jr[i];vec2 P=vec2(q.x,1.-q.y)*vec2(1080.,1920.),m=b.xy+b.zw*.5,HW=b.zw*.5,d=P-m,x=max(abs(d)-HW,0.);vec4 b2=jr[1-i];vec2 m2=b2.xy+b2.zw*.5;if(dot(P-(m+m2)*.5,m2-m)>0.||length(x)>=FORA)continue;   // cada aura fica do seu lado
   bool in_=x.x<=0.&&x.y<=0.;float mk=0.;vec3 L=vec3(0.);if(pu<1.6){float so=S(1.-length(x)/FORA);for(int s=0;s<7;s++){float u=pu+((float(s)+.5)/7.-.5)/48.;L+=luz(d,HW,u,so);if(in_)mk+=cobre(d,HW,u);}L/=7.;mk/=7.;vec3 z=pow(c,vec3(2.2));c=pow(max(ombro(z+L)-ombro(z)+z,0.),vec3(1./2.2));}else if(in_)mk=1.;
-  if(mk>0.){vec2 t=(P-b.xy)/b.zw;float sg=4.*(1.-Q(pu/VD,.10,.65));vec3 w=det(i,t,0.);if(sg>.3){float l=log2(max(1.,sg));w*=.0;float n=0.;for(int k=0;k<13;k++){float a=float(k)*2.39996,ra=sqrt(float(k)/12.)*2.;float g=exp(-ra*ra*.5);w+=det(i,t+vec2(cos(a),sin(a))*ra*sg/b.zw,l)*g;n+=g;}w/=n;}c=mix(c,sai(w+br),mk);}}
+  if(mk>0.){vec2 t=(P-b.xy)/b.zw;float sg=4.*(1.-Q(pu/VD,.10,.65));vec3 w=det(i,t,0.);if(sg>.3){float l=log2(max(1.,sg));w*=.0;float n=0.;for(int k=0;k<13;k++){float a=float(k)*2.39996,ra=sqrt(float(k)/12.)*2.;float g=exp(-ra*ra*.5);w+=det(i,t+vec2(cos(a),sin(a))*ra*sg/b.zw,l)*g;n+=g;}w/=n;}c=mix(c,sai(w*(i==0?ol.x:ol.y)+br),mk);}}
  float r=h(p)+h(p+71.7)+h(p+137.1)+h(p+211.3)-2.;o=vec4(min(c,1.)+r*1.4/255.*(1.-ft.a),1.);}`;
 class Desenho{
   constructor(){
@@ -427,13 +430,13 @@ const quin=(t,a,b)=>{t=CLR((t-a)/(b-a),0,1);return t*t*t*(10+t*(-15+6*t))};
 const COST=[120,330];   // a borda da costura vai à frente da lâmina, senão os dois rostos aparecem um por cima do outro
 class Filme{
   /* fotos: {A, D} como em cabeca(). modo: transversal | classica | espectral | detalhe | morph | foco. foco: {x, y, r} ou {lista, i, modo}. luz: lado | cima. datas: ['AAAA-MM-DD', ...] */
-  static async cria({fotos,meio=null,dias=[],foco=null,modo='transversal',luz='lado',datas=[],selo=[],ajuste=null,aviso=()=>{}}){
+  static async cria({fotos,meio=null,dias=[],foco=null,modo='transversal',luz='lado',datas=[],selo=[],olhar=false,ajuste=null,aviso=()=>{}}){
     const f=new Filme();f.fotos=fotos;f.foco=foco;const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),g=(ga+gd)/2;f.giro=g;f.vista=Math.abs(g)<15?'frente':Math.abs(g)<50?'45':'perfil';
     f.esp=f.vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;f.R={};
     try{for(const k of 'AD'){aviso(k==='A'?'Lendo o Antes':'Lendo o Depois');f.R[k]=await cabeca(fotos[k],f.esp);await respira()}
       // nível pela cruz do rosto (glabela ao queixo): de frente os dois vão à vertical; virado, o Depois acompanha o Antes
       const e={A:f.R.A.eixo,D:f.R.D.eixo},med=f.vista==='frente'?0:CLR(e.A,-4,4);f.nivel={A:e.A-med,D:e.D-med};f.sil={A:new Sil(f.R.A,f.nivel.A),D:new Sil(f.R.D,f.nivel.D)};
-      f.gl=new Desenho();f.gl.perdeu=()=>{f.perdida=true};f.out=tela(W,H);f.o2=f.out.getContext('2d');f.datas=datas;f.selo=selo;f.dias=dias;f.guarda();if(typeof meio==='function')await meio(f,aviso);else if(meio?.length){f.meio=[];for(const q of meio)f.meio.push(await f.cabecaMeio(q))}aviso('Montando a luz');await respira();f.monta(modo,luz,ajuste||{})}catch(x){f.fecha();throw x}
+      f.gl=new Desenho();f.gl.perdeu=()=>{f.perdida=true};f.out=tela(W,H);f.o2=f.out.getContext('2d');f.datas=datas;f.selo=selo;f.dias=dias;f.olhar=olhar;f.guarda();if(typeof meio==='function')await meio(f,aviso);else if(meio?.length){f.meio=[];for(const q of meio)f.meio.push(await f.cabecaMeio(q))}aviso('Montando a luz');await respira();f.monta(modo,luz,ajuste||{})}catch(x){f.fecha();throw x}
     return f}
   /* Evolução: fotos do meio, na ordem das datas. Cada uma no formato de cabeca() */
   async cabecaMeio(foto){const R=await cabeca(foto,this.esp),med=this.vista==='frente'?0:CLR(this.R0.A.eixo,-4,4),nivel=R.eixo-med;await respira();return {R,nivel,sil:new Sil(R,nivel)}}
@@ -480,7 +483,7 @@ class Filme{
     if(aj||!this.ajuste)this.ajusta(aj);this.aj={...this.ajuste};this.K=null;
     this.guarda();this.desfila();
     const nome=modo==='transversal'?(this.vista==='frente'?(luz==='cima'?'B-frontal':'A-frontal'):this.vista==='45'?'A-45':'A-perfil'):modo,lat=LATERAL[nome]&&this.esp,{A,D}=this.sil;
-    const fr=this.vista==='frente',c=this.c=lat?enquadra(nome,D,A,fr,this.vista):enquadra(nome,A,D,fr,this.vista,(this.meio||[]).map(q=>q.sil));if(c.evo)this.tempos(c);if(c.foco)this.temposFoco(c);this.modo=modo;this.luz=luz;this.nome=nome;
+    const fr=this.vista==='frente',c=this.c=lat?enquadra(nome,D,A,fr,this.vista):enquadra(nome,A,D,fr,this.vista,(this.meio||[]).map(q=>q.sil));if(c.evo)this.tempos(c);if(c.foco)this.temposFoco(c);if(this.olhar&&OLHA[nome]){c.tempo.olha=OLHA[nome];c.dura=OLHA[nome][3]+1}this.modo=modo;this.luz=luz;this.nome=nome;
     if(this.vista==='frente'&&c.fundo===114&&!c.foto)c.fundo=204;
     if(lat){c.olho={A:c.olho.D,D:c.olho.A};if(c.perto)c.perto.olho={A:c.perto.olho.D,D:c.perto.olho.A};
       if(c.janelas)for(const j of c.janelas.caixas)j.x=W-j.x-j.w}
@@ -569,7 +572,9 @@ class Filme{
   // em algumas cenas a borda já nasceria dentro da tela, comendo um canto do quadro anterior de repente. Ela sai de fora e alcança a lâmina em 0,35 s
   recuo(tv){const N=this.G.N,ini=Math.min(0,W*N[0])+Math.min(0,H*N[1])-this.G.U0,dentro=Math.max(0,estado(0,this.c).b+COST[1]-ini);return dentro?dentro*(1-S((tv+this.t0)/.35)):0}
   // onde cada animação termina dentro do vídeo contínuo: o último movimento e mais 1,4 s para olhar. A última do vídeo vai até o fim dela
-  fimContinuo(ultima){const T=this.c.tempo;return ultima||!T?this.dura:Math.min(this.dura,Math.max(...Object.values(T).flat().filter(Number.isFinite))+1.4)}
+  fimContinuo(ultima){const T=this.c.tempo;return ultima||!T?this.dura:Math.min(this.dura,Math.max(...Object.entries(T).filter(q=>q[0]!=='olha').flatMap(q=>q[1]).filter(Number.isFinite))+1.4)}
+  // quanto o Antes recuou no instante tv, de 0 a 1. segue: no vídeo contínuo só a última animação faz isso
+  recuado(tv){const T=this.c.tempo?.olha;return T&&!this.segue?su(tv,T[0],T[1])*(1-su(tv,T[2],T[3])):0}
   // o instante em que a lâmina já passou da tela inteira
   saiu(){const N=this.G.N,fim=Math.max(...[[0,0],[W,0],[0,H],[W,H]].map(p=>p[0]*N[0]+p[1]*N[1]))-this.G.U0-COST[0];for(let t=-this.t0;t<4;t+=1/60)if(estado(t+this.t0,this.c).b>fim)return t;return 2}
   // o primeiro instante em que a borda aparece na tela: antes disso a costura seria só espera
@@ -581,28 +586,28 @@ class Filme{
     if(this.c.pousa)this.pousa(tv);const c=this.c,G=this.G,gl=this.gl,t=tv+this.t0,PX=c.perto,MO=c.morph,JN=c.janelas,TE=c.tempo,qz=PX?TE?bate(tv,...TE.perto):quin(t,PX.t0,PX.t0+PX.dura):0,sg=c.evo?this.passo(tv):null,u=sg?sg[1]:MO?this.mudou(tv):0,fim=su(t,this.fim-.12,this.fim+.3),chave=[qz,sg?sg[0]:0,u,fim>=1?1:t,c.foto?Math.min(tv,c.acaba||(c.acaba=Math.max(4,...Object.values(TE).flat().filter(Number.isFinite)))):0].join();
     if(sg&&sg[0]!==this.seg)this.liga(sg[0]);
     if(chave!==this.ult){this.ult=chave;const viva=t<this.fim+.35&&fim<1,e=viva?this.luzDo(t,leve):(this.est||estado(t,c));this.est=e;if(!viva&&!this.vazia){this.luzDo(9,true);this.vazia=true}if(viva)this.vazia=false;
-      const th=t<this.fim+.3?-7.5*RAD*(1-S((t+.35)/2.8)):0,a=1-Math.pow(1-CLR((t+.25)/2.1,0,1),3),p=1-a,dz=260*p,nev=.8*(1-S((t+.15)/1.05)),s=1-.1*p,un={foto:c.foto||0,...(c.foto?{pv:c.pv,rol:c.rol,qx:this.olho('A',qz)[1]+(PX?c.esc*Math.pow(PX.esc/c.esc,qz):c.esc),vira:this.esp?-1:1,evo:c.evo?.orbita?[0,0,0,0]:this.luzEvo(tv),og:[0,0,0,0],...(this.gira(tv)||{}),ponte:1-(1-quin(tv,.75,1.7))*(this.vista==='perfil'?.38:1),volta:(PX?bate:golpe)(tv,...TE.anel),disco:(PX?bate:golpe)(tv,...TE.disco)}:0),...this.halo(qz),Nn:G.N,Vv:G.V,Dd:G.D,Hh:(()=>{const v=[-G.D[0],-G.D[1],-G.D[2]-1],l=Math.hypot(...v);return v.map(q=>q/l)})(),ux:[G.U0,G.V0,c.faixa[0],c.faixa[1]],es:[e.contra,e.frente,c.macio,2.1],es2:[fim<1?1:0,0,0,0],fim,orb:Math.sin(th),qz,morf:MO?u:0,soA:c.so==='A'?1:0,...(c.foco?(()=>{const q=this.lente(tv),F=this.listaFoco(),a=this.luzes(u,q.i)[0],b=q.k?this.luzes(u,q.i+1)[0]:a,m=n=>a[n]+(b[n]-a[n])*q.k,L=[q.k?{x:m('x'),y:m('y'),rx:m('rx'),ry:m('ry'),ang:a.ang}:a],C=this.cena(tv),Z=Foco.luz(1-C.foco,q.k?F[q.i].r+(F[q.i+1].r-F[q.i].r)*q.k:F[q.i].r),k=Z.raio,v=l=>[l.x,l.y,l.rx*k,l.ry*k];return {lz1:v(L[0]),lz2:[0,0,0,0],lzp:[L[0].ang,Z.nivel,Z.halo,C.luz],cam:[C.z,C.x,C.y,0],cad:[C.dx,C.dy],nua:Math.max(fim,su(tv,.90,1.20))}})():{lz1:[0,0,0,0],lz2:[0,0,0,0],lzp:[0,1,1,0],cam:[1,0,0,0],cad:[0,0],nua:0})};
+      const th=t<this.fim+.3?-7.5*RAD*(1-S((t+.35)/2.8)):0,a=1-Math.pow(1-CLR((t+.25)/2.1,0,1),3),p=1-a,dz=260*p,nev=.8*(1-S((t+.15)/1.05)),s=1-.1*p,recua=Math.pow(1-(1-Foco.NIVEL)*this.recuado(tv),2.2),un={foto:c.foto||0,recua,...(c.foto?{pv:c.pv,rol:c.rol,qx:this.olho('A',qz)[1]+(PX?c.esc*Math.pow(PX.esc/c.esc,qz):c.esc),vira:this.esp?-1:1,evo:c.evo?.orbita?[0,0,0,0]:this.luzEvo(tv),og:[0,0,0,0],...(this.gira(tv)||{}),ponte:1-(1-quin(tv,.75,1.7))*(this.vista==='perfil'?.38:1),volta:(PX?bate:golpe)(tv,...TE.anel),disco:(PX?bate:golpe)(tv,...TE.disco)}:0),...this.halo(qz),Nn:G.N,Vv:G.V,Dd:G.D,Hh:(()=>{const v=[-G.D[0],-G.D[1],-G.D[2]-1],l=Math.hypot(...v);return v.map(q=>q/l)})(),ux:[G.U0,G.V0,c.faixa[0],c.faixa[1]],es:[e.contra,e.frente,c.macio,2.1],es2:[fim<1?1:0,0,0,0],fim,orb:Math.sin(th),qz,morf:MO?u:0,soA:c.so==='A'?1:0,...(c.foco?(()=>{const q=this.lente(tv),F=this.listaFoco(),a=this.luzes(u,q.i)[0],b=q.k?this.luzes(u,q.i+1)[0]:a,m=n=>a[n]+(b[n]-a[n])*q.k,L=[q.k?{x:m('x'),y:m('y'),rx:m('rx'),ry:m('ry'),ang:a.ang}:a],C=this.cena(tv),Z=Foco.luz(1-C.foco,q.k?F[q.i].r+(F[q.i+1].r-F[q.i].r)*q.k:F[q.i].r),k=Z.raio,v=l=>[l.x,l.y,l.rx*k,l.ry*k];return {lz1:v(L[0]),lz2:[0,0,0,0],lzp:[L[0].ang,Z.nivel,Z.halo,C.luz],cam:[C.z,C.x,C.y,0],cad:[C.dx,C.dy],nua:Math.max(fim,su(tv,.90,1.20))}})():{lz1:[0,0,0,0],lz2:[0,0,0,0],lzp:[0,1,1,0],cam:[1,0,0,0],cad:[0,0],nua:0})};
       for(const k of 'AD'){const r=this.R[k],K=this.K[k],o=c.olho[k],sc=(PX?c.esc*Math.pow(PX.esc/c.esc,qz):c.esc)*this.aj[k].s/r.l;un['i'+k]=this.matriz(k,qz);un['po'+k]=[s,o[0]*(1-s)+(k==='A'?-26:26)*p,(o[1]+90)*(1-s)+46*p,dz];un['p2'+k]=[nev,this.du[k],0,0];un['p'+k]=[K.piv,0,0,0];un['f'+k]=[0,0,0,0];un['h'+k]=[r.w*c.esc*this.aj[k].s/r.l,r.h*c.esc*this.aj[k].s/r.l,K.nuca,r.q1/r.h];
         if(PX){const lado=!!PX.lado,cima=(k==='A')!==(lado&&this.esp),[a0,a1]=PX.faixa[cima?'A':'D'],anda=lado?(v=>cima?Math.max(0,v):Math.min(0,v))(PX.olho[k][0]-c.auto.perto[k][0]+(a0-c.auto.perto[k][0])*(this.aj[k].s-1)):0,f0=a0+anda,f1=a1+anda,L=f1-f0,qq=Math.pow(qz,.8);let w0;if(lado){w0=f0*qq+(cima?W:-L)*(1-qq)}else w0=f0*qq+(cima?H:c.olho.D[1]-1.35*c.esc-L)*(1-qq);un['se'+k]=[(cima?1:-1)*(lado?2:1),w0,L,0]}else un['se'+k]=MO?[1,1436,146,1]:[0,0,1,0]}
       if(MO&&u>0&&u<1){this.sobeCampo(leve?this.mistura(u):this.campo(u));this.dvz=-1}else if(!gl.tx.dv||MO&&this.dvz!==u){this.sobeCampo(new Float32Array(16320));this.dvz=u}
       const tx={cA:'cA',cD:'cD',mA:'mA',mD:'mD',nA:'nA',nD:'nD',zA:'zA',zD:'zD',tP:'tP',tB:'tB',rA:'rA',rD:'rD',sp:'sp',dv:'dv'};
       if(fim<1)for(const [k,n] of [['A',0],['D',1]]){gl.usa('reb','r'+k,{...un,qual:n},tx);gl.borra('r'+k,'r'+k,'r2',11)}
-      gl.usa('cena','im',un,tx);gl.borra('im','a1','a2',5,.5);gl.borra('a1','b1','b2',6.5);gl.usa('rev',null,{gr:(Math.round(tv*60)%97)/97,bl:1-.85*fim,pu:JN?(tv-TE.pulso)/.8:0,...(JN?{jr:JN.caixas.flatMap(j=>[j.x,j.y,j.w,j.h])}:0)},{t:'im',b1:'a1',b2:'b1',j0:'j0',j1:'j1'})}
+      gl.usa('cena','im',un,tx);gl.borra('im','a1','a2',5,.5);gl.borra('a1','b1','b2',6.5);gl.usa('rev',null,{gr:(Math.round(tv*60)%97)/97,bl:1-.85*fim,pu:JN?(tv-TE.pulso)/.8:0,...(JN?{jr:JN.caixas.flatMap(j=>[j.x,j.y,j.w,j.h]),ol:JN.caixas.map(j=>j.k==='A'?recua:1)}:0)},{t:'im',b1:'a1',b2:'b1',j0:'j0',j1:'j1'})}
     const o=this.o2;o.setTransform(1,0,0,1,0,0);o.globalAlpha=1;if(this.esp)o.setTransform(-1,0,0,1,W,0);o.drawImage(gl.cv,0,0);if(c.foto)this.legenda(tv);else this.escreve(t,qz);return this.out}
   legenda(tv){   // nome acima do anel, Antes e Depois embaixo de cada imagem, @ no pé. Com detalhe, um fio marca de onde ele saiu
-    const c=this.c,o=this.o2,T=c.tempo,em=v=>v?quin(tv,...v):0,J=c.janelas?.caixas||[],q=J.length?quin(tv,2.45,2.85):0,n=em(T.nome),b=em(T.rot),ar=em(T.arroba||T.rot);
-    if(q>0)for(const j of J){const r=this.R[j.k],K=this.K[j.k],x=(j.pt[0]-r.o[0])*K.s,y=(j.pt[1]-r.o[1])*K.s,X=c.olho[j.k][0]+Math.cos(K.g)*x-Math.sin(K.g)*y,Y=c.olho[j.k][1]+Math.sin(K.g)*x+Math.cos(K.g)*y,z=K.s/j.z;o.strokeStyle='rgba(255,255,255,'+.34*q+')';o.lineWidth=1.2;o.strokeRect(X-j.w*z/2,Y-j.h*z/2,j.w*z,j.h*z)}
+    const c=this.c,o=this.o2,T=c.tempo,em=v=>v?quin(tv,...v):0,J=c.janelas?.caixas||[],q=J.length?quin(tv,2.45,2.85):0,n=em(T.nome),b=em(T.rot),ar=em(T.arroba||T.rot),deA=1-.5*this.recuado(tv);
+    if(q>0)for(const j of J){const r=this.R[j.k],K=this.K[j.k],x=(j.pt[0]-r.o[0])*K.s,y=(j.pt[1]-r.o[1])*K.s,X=c.olho[j.k][0]+Math.cos(K.g)*x-Math.sin(K.g)*y,Y=c.olho[j.k][1]+Math.sin(K.g)*x+Math.cos(K.g)*y,z=K.s/j.z;o.strokeStyle='rgba(255,255,255,'+.34*q*(j.k==='A'?deA:1)+')';o.lineWidth=1.2;o.strokeRect(X-j.w*z/2,Y-j.h*z/2,j.w*z,j.h*z)}
     o.setTransform(1,0,0,1,0,0);o.textBaseline='alphabetic';o.textAlign='left';const cen=(s,x,y,e)=>{const m=[...s].map(q=>o.measureText(q).width+e);let X=x-(m.reduce((a,v)=>a+v,0)-e)/2;[...s].forEach((q,i)=>{o.fillText(q,X,y);X+=m[i]})},cor=v=>`rgba(238,238,238,${v})`;
     if(n>0){const [pt,,nome]=this.selo||[];o.globalAlpha=n;const alto=(s,y,px,e)=>{const g=o.createLinearGradient(0,y-14,0,y+13);g.addColorStop(0,'rgba(206,210,220,.86)');g.addColorStop(1,'rgba(255,250,243,1)');o.fillStyle=g;o.font=`300 ${px}px Figtree, sans-serif`;cen(s,540,y+11,e)};if(nome)alto(nome,c.nomeY-(pt?48:0),32,9);if(pt)alto(pt,c.nomeY,38,11)}
     const rotulo=(i,x,y,op,junto)=>{if(op<=0)return;const d=dataDe(this.datas[i]);o.globalAlpha=op;o.shadowColor='rgba(0,0,0,.45)';o.shadowBlur=J.length&&!junto?0:14;o.fillStyle=cor(.9);o.font='300 30px Figtree, sans-serif';const nome=i?'Depois':'Antes';let X=x,XD=x,YD=y+30;if(junto&&d){const a=o.measureText(nome).width;o.font='400 20px Figtree, sans-serif';const b=o.measureText(d).width+2*d.length;X=x-(b+22)/2;XD=x+(a+22)/2;YD=y;o.font='300 30px Figtree, sans-serif'}cen(nome,X,y,.5);if(d){o.fillStyle=cor(.7);o.font='400 20px Figtree, sans-serif';cen(d,XD,YD,2)}o.shadowBlur=0};
-    for(const j of J){const larga=j.w>600;rotulo(j.k==='A'?0:1,(this.esp?W-j.x-j.w:j.x)+j.w/2,larga&&j.k==='A'?j.y-22:j.y+j.h+(larga?40:46),b,larga)}   // faixa larga: Antes em cima, entre os rostos, e a data na mesma linha
+    for(const j of J){const larga=j.w>600;rotulo(j.k==='A'?0:1,(this.esp?W-j.x-j.w:j.x)+j.w/2,larga&&j.k==='A'?j.y-22:j.y+j.h+(larga?40:46),j.k==='A'?b*deA:b,larga)}   // faixa larga: Antes em cima, entre os rostos, e a data na mesma linha
     if(c.evo){const M=T.mudas,n=M.length+1,vis=i=>(i?quin(tv,M[i-1][1]-.16,M[i-1][1]+.14):quin(tv,...T.antes))*(i<n-1?1-quin(tv,M[i][0]+.12,M[i][0]+.42):1);
       for(let i=0;i<n;i++){const op=vis(i),d=dataDe(this.datas[i]);if(op<=0)continue;if(!i||i===n-1){const g=this.datas;this.datas=[d&&g[i],d&&g[i]];rotulo(i?1:0,540,c.rotY,op);this.datas=g}else if(d){o.globalAlpha=op;o.shadowColor='rgba(0,0,0,.45)';o.shadowBlur=14;o.fillStyle=cor(.9);o.font='300 30px Figtree, sans-serif';cen(d,540,c.rotY,1.5);o.shadowBlur=0}}
       // um ponto pequeno para cada data. O que já passou fica aceso
       const O=this.gira(tv),P=this.marcas(),ini=O?T.volta[0]+.55:T.anel[0]+.35,nasce=quin(tv,...T.entra)*(1-quin(tv,ini,ini+.5)),[at,u]=this.passo(tv);if(nasce>0)P.forEach((a,i)=>{const [x,y]=O?this.noAro(a,O.og[3],O.pv):this.noAnel(this.esp?-a:a);let g,perto;if(O){const d=O.og[0]-a;g=S((d+.05)/.05);perto=O.og[1]*Math.exp(-d*d/.0025)}else{g=i<=at?1:i===at+1?u:0;perto=i===at?1-S(u*8):i===at+1?S(u*8-7):0;if(i===P.length-1&&at===i)perto=1-quin(tv,T.anel[0]+.1,T.anel[0]+.4)}
         o.globalAlpha=nasce*(.62+.38*g)*(1-perto);o.fillStyle='#fff';o.shadowColor='rgba(120,170,255,.9)';o.shadowBlur=8+8*g;o.beginPath();o.arc(this.esp?W-x:x,y,3.6+1.6*g,0,7);o.fill();o.shadowBlur=0})}
     else if(T.trocas){const u=this.mudou(tv);rotulo(0,540,c.rotY,em(T.antes)*(1-S(u/.45)));rotulo(1,540,c.rotY,S((u-.55)/.45))}
-    else if(c.morph){rotulo(0,540,c.rotY,em(T.antes)*(1-(T.vai?quin(tv,...T.vai):quin(tv,T.muda[0],T.muda[0]+.33))));rotulo(1,540,c.rotY,em(T.depois))}else if(c.rot)c.rot.forEach((p,i)=>rotulo(i,p[0],p[1],b));
+    else if(c.morph){rotulo(0,540,c.rotY,em(T.antes)*(1-(T.vai?quin(tv,...T.vai):quin(tv,T.muda[0],T.muda[0]+.33))));rotulo(1,540,c.rotY,em(T.depois))}else if(c.rot)c.rot.forEach((p,i)=>rotulo(i,p[0],p[1],i?b:b*deA));
     if(ar>0&&this.selo?.[1]){o.globalAlpha=ar;o.fillStyle=cor(.78);o.font='400 24px Figtree, sans-serif';cen(this.selo[1],540,c.seloY+9,.4)}
     o.globalAlpha=1}
   escreve(t,qz){   // Transversal: rótulos ao lado de cada rosto
@@ -613,6 +618,6 @@ class Filme{
   fecha(){solta(this.costurado);this.costurado=null;if(this.par)this.desfila();Object.values(this.pele||{}).forEach(solta);this.pele=null;this.gl?.fecha();this.gl=null;solta(this.out);this.R=null;this.sil=null;this.P=this.T=null}
 }
 function gauss1(a,w,h,sg){let r=(Math.sqrt(4*sg*sg+1)-1)/2;let o=a;for(const q of [Math.floor(r),Math.round(r),Math.ceil(r)]){if(q<1)continue;const t=new Float32Array(w*h);for(let y=0;y<h;y++){let s=0;const k=y*w,n=2*q+1;for(let x=-q;x<w;x++){if(x+q<w)s+=o[k+x+q];if(x-q-1>=0)s-=o[k+x-q-1];if(x>=0)t[k+x]=s/n}}o=t}return o}
-const api={Filme,W,H,BASE,CENAS,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe,bate,seda};
+const api={Filme,W,H,BASE,CENAS,OLHA,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe,bate,seda};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrismaFeixe=api;
 })(typeof self!=='undefined'?self:globalThis);

@@ -25,7 +25,7 @@ test('O dedo anda na tela e a luz anda junto, também na luz espelhada',()=>{
   assert.ok(Math.abs(fn(o,20,0,-1).x-.3+(fn(o,20,0,1).x-.3))<1e-12);
 });
 test('Foco está na foto, no vídeo e nas combinações, e não mexe na cor da pele',()=>{
-  for(const t of ['id="lyF"','data-m="foco"','data-k="foco"',"foco: 'Foco'","foco: opts.foco"])assert.ok(html.includes(t),t);
+  for(const t of ['id="lyF"','data-m="foco"',"MODOS_FOTO = ['espectral', 'detalhe', 'morph', 'galeria', 'foco', 'classico']","MODOS_VIDEO = ['espectral', 'detalhe', 'morph', 'transversal', 'foco', 'classica', 'evolucao']","foco: 'Foco'","foco: opts.foco"])assert.ok(html.includes(t),t);
   const i=html.indexOf('function focoNaFoto('),corpo=html.slice(i,html.indexOf('// a luz que está debaixo do dedo'));assert.match(corpo,/source-atop/);assert.doesNotMatch(corpo,/filter|lighter|screen|overlay/);
 });
 test('Luz pequena ganha halo mínimo, luz normal segue com metade do raio',()=>{

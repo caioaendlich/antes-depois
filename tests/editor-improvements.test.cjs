@@ -20,13 +20,13 @@ test('EXIF reads equivalent focal length and rational digital zoom without requi
     assert.equal(m.focal35,48);assert.equal(m.digitalZoom,2);assert.equal(m.capturedAt,undefined);
   }
 });
-test('saving to gallery retains the complete rendered output in the project',()=>{
-  let rendered=false;
-  const comp={};
-  const ctx=vm.createContext({curComp:comp,linked:true,tool:'move',cleanFrame:false,render:()=>{rendered=true;},savePair(){},saveComp(){},
-    cv:{toDataURL:(mime,quality)=>{assert.equal(rendered,true);assert.equal(mime,'image/jpeg');assert.equal(quality,.95);return 'full-output';}}});
-  vm.runInContext(source.slice(source.indexOf('function compThumb('),source.indexOf("$('save').onclick =")),ctx);
-  ctx.compThumb();assert.equal(comp.out,'full-output');
+test('cada montagem guarda a miniatura do modo aberto, e a Clássica vira a capa dela',async()=>{
+  const gravou=[],rec={id:'r',name:'Frente · 1x',selA:'a',selD:'d'},comp={angles:[rec]};
+  const ctx=vm.createContext({curComp:comp,linked:true,picking:false,tool:'move',animT:1,opts:{layout:'classico'},parPronto:()=>true,noVideo:()=>false,saveComp(){},baseAngle:()=>'Frente',DB:{put:async(k,v)=>gravou.push([k,v.id,v.url]),get:async()=>null}});
+  vm.runInContext(source.slice(source.indexOf('const Mesa = {'),source.indexOf("$('tfTodas').onclick"))+';this.M=Mesa',ctx);
+  ctx.M.rec=rec;ctx.M.reduz=()=>'imagem';ctx.M.guarda();assert.equal(gravou.length,0,'nada mudou, nada é gravado');
+  ctx.M.suja=true;ctx.M.guarda();await 0;assert.equal(rec.out,'imagem');assert.equal(comp.out,'imagem');assert.deepEqual(gravou[0],['blobs','mini-r-classico','imagem']);
+  ctx.opts.layout='espectral';ctx.M.reduz=()=>'outra';ctx.M.suja=true;ctx.M.guarda();await 0;assert.equal(rec.out,'imagem');assert.equal(gravou[1][1],'mini-r-espectral');
 });
 
 test('each stroke reverses independently, redo restores, new paint discards redo',()=>{
@@ -100,7 +100,7 @@ test('cada toque abre um campo de fotos novo, sem mostrar progresso antes da esc
   const ctx=vm.createContext({$:id=>elements[id],document,window:w,__plog:()=>{},setStatus:()=>calls.push('status'),importing:false,curComp:{},Pj:{},Date});
   vm.runInContext(source.slice(source.indexOf('let awaitingPhotoFiles ='),source.indexOf('async function receivePool(')),ctx);
   elements.importMore.onclick(); assert.deepEqual(calls,['attached','picker']); assert.equal(w.__ocupado,true);
-  made[0].ev.cancel(); assert.equal(calls.at(-1),'closed'); assert.equal(w.__ocupado,false);
+  made[0].ev.cancel(); assert.ok(!calls.includes('waiting')); assert.equal(w.__ocupado,false);
   elements.importMore.onclick(); assert.equal(made.length,2); assert.ok(calls.includes('removed'));
 });
 test('loupe follows contact, stays inside viewport and disappears without a stroke',()=>{

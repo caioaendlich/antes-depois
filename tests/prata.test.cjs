@@ -12,7 +12,7 @@ test('Tema instalado no app, inclusive no cache local',()=>{
   assert.ok(css.includes('--bg:'+manifest.theme_color));
   assert.equal(manifest.background_color,manifest.theme_color);
   assert.doesNotMatch(css+html,/#d8c3a0|#ded4bd/i);
-  assert.match(css,/#comboDlg:has\(#cbVideos \[aria-pressed=true\]\) #cbGerar/);
+  assert.match(css,/\.btn\.primary,#app \.btn\.primary,#feixe \.btn\.primary\{/);   // uma face clara por ação principal
 });
 
 test('Tempo da prévia e da exportação acompanha o mesmo controle',()=>{
@@ -24,7 +24,8 @@ test('Tempo da prévia e da exportação acompanha o mesmo controle',()=>{
     assert.equal(faixa.value,p*1000);
     assert.equal(style['--tempo'],p*100+'%');
   }
-  assert.equal(html.match(/fxProgresso\((?:t|Fx.t), f.dura\)/g).length,2);
+  assert.equal(html.match(/fxProgresso\((?:t|Fx.t), f.dura\)/g).length,1);
+  assert.match(html,/f\.quadro\(t\); Fx\.t = t; esp\?\.valor\(t \/ f\.dura\);/);   // ao gravar, a porcentagem é a do quadro que está sendo gravado
 });
 
 test('Sem rede, o app usa a cópia local e volta a consultar versões quando a conexão retorna',async()=>{

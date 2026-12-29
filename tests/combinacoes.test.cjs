@@ -16,4 +16,4 @@ test('Outra combinação do mesmo ângulo recebe nome próprio e continua no ân
  assert.equal(M.nomeLivre(c,'Frente'),'Frente (3)');assert.equal(M.nomeLivre(c,'45° esquerda · Detalhe'),'45° esquerda (2) · Detalhe');
  for(const n of ['Frente (2)','Frente (2) · Espectral','Frente · 1x → 2x','Frente · Morph'])assert.equal(PhotoDates.angleBase(n),'Frente',n);
 });
-test('Foto só é montada depois da leitura de pele e roupa nos caminhos automáticos e nas fotos do meio',()=>{assert.equal((html.match(/await comPartes\(/g)||[]).length,4)});
+test('Foto só é montada depois da leitura de pele e roupa nos caminhos automáticos e nas fotos do meio',()=>{for(const t of ['if (!it.cut) return false; await comPartes(it);','composeCut(it); await comPartes(it); if (!it.partes) throw'])assert.ok(html.includes(t),t);assert.match(pega('async function leFoto(','const Mesa = {'),/s\.pt = await pedePartes/);assert.match(pega('async function montaUma(','async function abreSemEspera'),/await Mesa\.carrega\(/)});

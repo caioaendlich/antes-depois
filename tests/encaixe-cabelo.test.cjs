@@ -68,7 +68,7 @@ test('Voltar à seleção, trocar de ângulo e editar preserva quem foi trazido 
   const a={id:'a'},d={id:'d'},c=monta();c.roda();
   Object.assign(c,{curComp:{tf:{front:'A',frontManual:true},angle:'Frente'},pickA:[a],pickD:[d],pickL:0,pickR:0,
     picking:true,linked:false,defaultFront:()=>'D',saveComp(){},cloneValue:structuredClone,depOf:()=>null,DB:{put(){}},touchProj(){},closePick(){},openEditor(){}});
-  vm.runInContext(corta('function pkSave()', 'function pickIndexForAngle')+corta('function rememberDraft()', 'async function selectAngle')+corta('async function startEditing(', "$('pkGo').onclick"),c);
+  vm.runInContext(corta('function pkSave()', 'function pickIndexForAngle')+corta('function rememberDraft()', 'async function selectAngle')+corta('async function startEditing(', 'async function montaEscolha('),c);c.montaEscolha=async()=>{};
   c.rememberDraft();await c.startEditing(true);
   for(const t of [c.curComp.drafts.Frente.tf,c.curComp.tf]){
     assert.equal(t.front,'A');assert.equal(t.frontManual,true);assert.deepEqual(structuredClone(t.A.b.corte),structuredClone(c.tf.A.b.corte));
