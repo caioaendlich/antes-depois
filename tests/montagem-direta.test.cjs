@@ -60,7 +60,7 @@ test('Um painel por vez. Sair do pincel devolve o gesto a Mover. Na escolha à m
 
 test('Só oferece automáticos possíveis e mantém o 1× para 2×',()=>{
   const els={};
-  const ctx={$:id=>els[id]??={classList:{toggle(){}}},pickL:0,pickR:0,pickA:[{z:1}],pickD:[{z:2}],zoomOf:s=>s.z,shotPose:s=>s.pose,curComp:{},baseAngle:()=>'Frente',ANGLE_POSE:{Frente:'Frente'}};
+  const ctx={$:id=>els[id]??={classList:{toggle(){}}},pickL:0,pickR:0,pickA:[{z:1}],pickD:[{z:2}],zoomOf:s=>s.z,shotPose:s=>s.pose,curComp:{},baseAngle:()=>'Frente',ANGLE_POSE:{Frente:'Frente'},ANGULO_CURTO:{Frente:'Frontal'}};
   trecho('function pkLabels()', 'function pkSave()',ctx);
   ctx.pkLabels();
   assert.equal(els.pkAuto.hidden,true);assert.equal(els.pkMixed.hidden,false);assert.equal(els.pkAuto2.hidden,true);

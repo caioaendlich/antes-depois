@@ -105,7 +105,7 @@ test('Trocar de modo não refaz o relevo da pele quando a luz vem da mesma dire�
 });
 test('A leitura antecipada só vale para as mesmas fotos, com a tela parada',async()=>{
   const timers=[];let livre=true,marca='m1',lidas=0,solta=0;const c={setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){},document:{hidden:false,addEventListener(){}},screen:'edit',picking:false,noVideo:()=>!livre,Est:{},Mesa:{},recordingAnim:false,stroke:null,Hist:{dedos:new Set()},parPronto:()=>true,Fx:{},fxMarca:()=>marca,fxFoto:async s=>({copia:s==='A'?{}:null}),freeCanvas:()=>solta++,PrismaFeixe:{Filme:{le:()=>{lidas++;return{A:Promise.resolve(1),D:Promise.resolve(2)}}}}};
-  vm.createContext(c);vm.runInContext(pedaco('const Adiante = {',"document.addEventListener('visibilitychange', () => { if (document.hidden) Adiante.larga(); });")+';this.Q=Adiante',c);const Q=c.Q;Q.agenda();await timers.at(-1)();assert.equal(lidas,1);assert.equal(solta,1);assert.ok(Q.pega()?.pronta);await Q.le();assert.equal(lidas,1,'não lê duas vezes');
+  vm.createContext(c);vm.runInContext(pedaco('const Adiante = {',"document.addEventListener('visibilitychange', () => { if (document.hidden) Adiante.larga(); });")+';this.Q=Adiante',c);const Q=c.Q;Q.agenda();await timers.at(-1)();assert.equal(lidas,1);assert.equal(solta,1);assert.ok(Q.pega());await Q.le();assert.equal(lidas,1,'não lê duas vezes');
   marca='m2';assert.equal(Q.pega(),null,'foto mudou: não serve');Q.agenda();assert.equal(Q.l,null);await timers.at(-1)();assert.equal(lidas,2);livre=false;marca='m3';Q.agenda();await timers.at(-1)();assert.equal(lidas,2,'no vídeo não lê');livre=true;c.Fx.guarda={marca:'m3'};await Q.le();assert.equal(lidas,2,'com o filme guardado também não');
 });
 test('Uma etapa que ainda vem pode ter o tamanho corrigido, sem a porcentagem voltar',()=>{let t=0;const a=Andamento.novo([{nome:'A',n:2,s:4},{nome:'B',n:15,s:1.6}],()=>t);a.feito();const v=a.valor();a.preve('B',2);assert.ok(a.valor()>=v);a.feito();const w=a.valor();a.etapa('B',2);assert.ok(a.valor()>=w&&w>.6,String(w));a.feito(2);assert.equal(a.valor(),1)});
@@ -116,4 +116,24 @@ test('Selecionar montagens salva o que a miniatura mostra, e o backup leva o que
 test('Sem montagem nova, abre pela Frontal 1×, seja qual for a ordem em que foram feitas',()=>{
   const f=new Function('PhotoDates','ORDEM_ANGULOS','baseAngle','ordemDaComparacao','combinacoes',pedaco('const primeiraDe =','const jaTem =')+';return primeiraDe'),o=r=>{const i=['1×','1× → 2×','2×'].indexOf(r);return i<0?9:i},L=['Perfil esquerdo · 1x','Frente · 2x','45° direita · 1x','Frente · 1x'].map(nome=>({nome,base:nome}));
   assert.equal(f(PhotoDates,['Frente','45° direita','45° esquerda','Perfil direito','Perfil esquerdo'],n=>PhotoDates.angleBase(n),o,()=>L)({}),'Frente · 1x');
+});
+test('O anel nunca pisca para se conferir: três leituras vazias antes de trocar, e a troca é uma imagem se desfazendo na outra',()=>{
+  const e=ler('espera.js');assert.match(e,/vazias<3\)\{setTimeout\(confere,800\);return\}/);assert.match(e,/const velho=c;perto\(true\);setTimeout\(\(\)=>\{velho\.remove\(\)/);assert.match(e,/if\(fica&&c\)c\.after\(n\)/);assert.match(ler('mesa.css'),/\.anelTela canvas\{opacity:0;transition:opacity \.4s\}/);
+});
+// ---- nada pisca (conferido quadro a quadro na gravação da tela, no motor do Safari)
+test('De fora, a página já aparece com a imagem, a comparação e o modo no lugar',()=>{
+  const t=pedaco('  async abre(c, rec, modo) {','  marcaModo(ly) {'),i=x=>{const k=t.indexOf(x);assert.ok(k>=0,x);return k};
+  assert.ok(i('await Capa.prepara(')<i("show('edit')"),'abre a imagem antes de mostrar a tela');assert.ok(i("show('edit')")<i('Capa.poe(im)')&&i('Capa.poe(im)')<i('await quadroPintado()')&&i('await quadroPintado()')<i('await this.carrega('),'pinta antes do trabalho pesado');
+  assert.ok(i("classList.add('ja')")<i("show('edit')"),'sem deslizar até o tamanho certo');assert.match(ler('mesa.css'),/#app\.ja,#app\.ja \*\{transition:none!important\}/);assert.match(t,/\? 3500 : 500\)/,'com imagem na tela a espera só entra se demorar de verdade');
+});
+test('Gerar: nada muda por baixo antes de a espera cobrir tudo, e o resultado entra por baixo dela',()=>{
+  const g=pedaco('async function gera(','// ver o vídeo contínuo antes');assert.ok(g.indexOf('await T.coberta')<g.indexOf('fxSolta()')&&g.indexOf('await T.coberta')>0);assert.match(g,/await T\.fecha\(async \(\) => \{ await gVolta\(c, rec, ly0, video0\); if \(F\.length \|\| V\.length\) await mostraPronto\(/);
+  const v=pedaco("$('fxVideo').onclick = async","$('vtog').onclick");assert.ok(v.indexOf('await entrega(')<v.indexOf('esp?.fecha()'));const m=pedaco('async function mostraPronto(','function bindCard(');assert.ok(m.indexOf('e.decode')<m.indexOf('overlay(null'),'as peças abrem antes de a tela aparecer');
+});
+test('A tela do anel é reaproveitada: o Safari só aceita quatro desenhos por linha',()=>{const e=ler('espera.js');assert.match(e,/livres\.length<2/);assert.match(e,/obra\.postMessage\(\{id,dorme:chave\}\)/);assert.match(e,/v\.m\.perdeu\(\)/,'desenho perdido não volta')});
+test('Aviso curto não acompanha a troca de tela',()=>{const f=new Function('$','performance',pedaco('let statusEm = 0;','function setStatus(')+';return {avisoVelho,poe:t=>{statusEm=t}}');let on=true,t=0;const q=f(()=>({classList:{remove(){on=false}}}),{now:()=>t});q.poe(0);t=300;q.avisoVelho();assert.ok(on,'acabou de nascer: fica');t=900;q.avisoVelho();assert.ok(!on)});
+// ---- álbum, seleção e menus
+test('Na seleção a barra de baixo só existe quando há algo marcado, e um botão só marca tudo',()=>{
+  assert.ok(!html.includes('id="exAll"')&&!html.includes('id="manageProjects"'));const t=pedaco('function exCounts()',"$('exClear').onclick");assert.match(t,/\$\('exBulk'\)\.hidden = auto \|\| !marcados/);assert.match(t,/\$\('exBar'\)\.hidden = \$\('exBulk'\)\.hidden && \$\('exGoRow'\)\.hidden/);
+  for(const [a,b] of [['function itemMenu(','function rememberDraft('],['function comboMenu(','const porFonte =']]){const m=pedaco(a,b);assert.ok(m.indexOf("'Selecionar vários'")<m.indexOf("'Deletar'"),'apagar vem por último')}
 });

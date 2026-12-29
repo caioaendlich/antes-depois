@@ -28,6 +28,7 @@
 #fxTela canvas,#capa .camada{position:absolute;inset:auto;left:0;top:50%;width:100%;height:auto;max-width:none;max-height:none;aspect-ratio:9/16;margin:0;transform:translateY(-50%);display:block;border-radius:0;background:none}
 .view.full #fxTela canvas,.view.full #capa .camada{top:0;transform:none}
 #capa{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2;border-radius:inherit}
+#app.ja,#app.ja *{transition:none!important}
 #capa .camada{opacity:0;transition:opacity .26s ease;object-fit:cover}#capa .camada.on{opacity:1}
 #fxAviso{position:absolute;z-index:3;left:14px;right:14px;top:50%;margin:0;text-align:center;font-size:14px;line-height:1.4;color:#eceef1;text-shadow:0 1px 10px #000;pointer-events:none}#fxAviso:empty{display:none}
 /* espera dentro da prévia: a mesma animação da tela cheia, no tamanho dela */
@@ -58,7 +59,7 @@
 #feixe{display:grid;position:static;gap:8px;padding:0;background:none;color:inherit;grid-template-rows:none;inset:auto;z-index:auto}#feixe[hidden]{display:none}
 #app #mountControls .seg[aria-label=Montagem],#app #fxModo{display:flex;flex-wrap:nowrap;gap:0;border-radius:18px;padding:4px}#app #mountControls .seg[aria-label=Montagem][hidden]{display:none}
 #app #mountControls .seg[aria-label=Montagem] button,#app #fxModo button{flex:auto;min-width:0;min-height:36px;padding:0 1px;font-size:clamp(10px,3.02vw,13px)!important;letter-spacing:-.01em;white-space:nowrap}
-#editSections button{gap:4px;padding:6px 1px;font-size:12px;min-height:46px}#editSections svg{width:21px;height:21px}
+#editSections button{gap:4px;padding:6px 1px;font-size:12px;min-height:46px}#editSections svg{width:21px;height:21px}#editSections button{transition:opacity .25s}#editSections button:disabled{opacity:.38}
 #mountOutput{padding-top:2px;gap:8px}#app #mountOutput .btn{min-height:46px;border-radius:var(--raio);font-size:14.5px}#app #mountOutput .btn.primary{flex:1.5}
 /* painel aberto toma o lugar dos modos e da saída */
 #app[data-painel]:not([data-painel=""]) :is(#mountControls,#mountOutput){display:none}
@@ -126,6 +127,7 @@
 #geraDlg #gComo{background:var(--vao);border-radius:15px;padding:3px}#geraDlg #gComo button{min-height:33px;border-radius:12px;font-size:13px;padding:0 4px}#geraDlg #gComo button[aria-pressed=true]{background:linear-gradient(180deg,#33353c,#25272d)}
 #gNota{min-height:0;color:#c9cbd1}#gNota:empty{display:none}.gPe{display:flex;gap:8px;margin-top:4px}.gPe .btn{flex:1;min-height:48px;border-radius:var(--raio);font-size:14.5px}.gPe #gOk{flex:2}
 /* o que ficou pronto */
+@keyframes surge{from{opacity:0}to{opacity:1}}#out:not([hidden]){animation:surge .18s ease-out}@media(prefers-reduced-motion:reduce){#out:not([hidden]){animation:none}}
 #outPecas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,420px);max-height:58dvh;overflow:auto;border-radius:12px}#outPecas[hidden]{display:none}#outPecas :is(img,video){width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#0c0d0f;display:block;max-height:none}
 #outPecas.uma{display:block;width:auto;text-align:center}#outPecas.uma :is(img,video){width:auto;height:58dvh;margin:auto;border-radius:14px}
 #out>#outImg{max-height:min(60dvh,calc(100dvh - 300px));border-radius:14px}#outNote{font-size:14.5px;line-height:1.45;max-width:400px}#outBtns{width:min(100%,400px);display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:8px}#outBtns .btn{width:100%;min-height:47px;border-radius:var(--raio);font-size:14.5px;font-weight:400}#outBtns .btn.primary{font-weight:500}#outBtns .danger{color:#ffbcbc}
