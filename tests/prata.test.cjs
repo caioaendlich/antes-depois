@@ -32,14 +32,14 @@ test('Sem rede, o app usa a cópia local e volta a consultar versões quando a c
   let chamadas=0, atualizacoes=0;
   const listeners={}, listen=(nome,f)=>{listeners[nome]=f};
   const navigator={onLine:false,serviceWorker:{addEventListener:listen,register:async()=>{
-    chamadas++;return {async update(){atualizacoes++;throw new TypeError('indisponível')}};
+    chamadas++;return {active:{},addEventListener(){},async update(){atualizacoes++;throw new TypeError('indisponível')}};
   }}};
   const ctx={navigator,window:{addEventListener:listen},document:{hidden:false,addEventListener:listen}};
   const start=html.indexOf("if ('serviceWorker' in navigator) {");
   vm.runInNewContext(html.slice(start,html.indexOf('</script>',start)),ctx);
   assert.equal(chamadas,0);
   navigator.onLine=true;
-  await listeners.online();assert.equal(chamadas,1);
-  ctx.document.hidden=true;await listeners.visibilitychange();assert.equal(atualizacoes,0);
-  ctx.document.hidden=false;await listeners.visibilitychange();await listeners.online();assert.equal(atualizacoes,2);
+  await listeners.online();assert.equal(chamadas,1);assert.equal(atualizacoes,1);
+  ctx.document.hidden=true;await listeners.visibilitychange();assert.equal(atualizacoes,1);
+  ctx.document.hidden=false;await listeners.visibilitychange();await listeners.online();assert.equal(chamadas,1);assert.equal(atualizacoes,3);
 });

@@ -56,10 +56,16 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=prata1">
 <title>Prisma</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" href="fonte/figtree-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonte/figtree-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonte/figtree-300.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
 <link rel="preconnect" href="https://api.fontshare.com"><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@300,400,500&f[]=satoshi@300,400,500&f[]=switzer@300,400,500&display=swap" media="print" onload="this.media='all'">
 <style>
+/* A fonte da tela e das montagens mora no próprio app: não troca de letra na abertura e a legenda sai certa mesmo sem internet (29/12/2026) */
+@font-face{font-family:Figtree;font-weight:300;font-display:block;src:url(fonte/figtree-300.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:400;font-display:block;src:url(fonte/figtree-400.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:500;font-display:block;src:url(fonte/figtree-500.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:600;font-display:block;src:url(fonte/figtree-600.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:700;font-display:block;src:url(fonte/figtree-700.woff2) format('woff2')}
 /* Layout: estúdio de foto escuro. Prévia 9:16 em cima (ou à esquerda no Mac), faixas de miniaturas e ajustes embaixo. */
 :root{
   --bg:#111215; --panel:#1a1b1e; --line:#2a2c30; --fg:#ecebe8; --muted:#9a9a9e;
@@ -684,8 +690,27 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <script src="espera.js"></script>
 <script src="andamento.js"></script>
 <script>
+// Primeira abertura depois de atualizar: a cópia antiga do aparelho ainda pode entregar arquivos da versão anterior junto com esta página. Nada começa enquanto não estiver tudo na mesma versão,
+// e a troca vem sozinha (registro do sw.js, no fim da página). Se em 20 s ela não veio, o Prisma larga a cópia antiga e abre direto da rede (29/12/2026)
+(function () {
+  var D = window.PhotoDates, P = window.PairMatch, F = window.PrismaFeixe, K = 'prisma.troca', vez = 0; try { vez = +sessionStorage.getItem(K) || 0; } catch (e) {}
+  if (D && D.comparisonLabel && P && P.melhores && F && F.Filme && F.Filme.le && window.PrismaAndamento && window.PrismaEspera) { try { sessionStorage.removeItem(K); } catch (e) {} return; }
+  window.__mistura = true; window.__pOk = 1; window.__plog && window.__plog('arquivos de versões diferentes: esperando a troca');
+  var t = document.createElement('div'), diz = document.createElement('p'), b = document.createElement('button'), marca = document.createElement('span');
+  t.id = 'trocando'; t.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#111215;color:#eceef1;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:28px;font:300 16px/1.5 Figtree,-apple-system,system-ui,sans-serif';
+  marca.textContent = 'PRISMA'; marca.style.cssText = 'letter-spacing:.34em;margin-right:-.34em;font-size:15px'; diz.style.cssText = 'margin:0;color:#b3b7bf;max-width:300px'; b.type = 'button'; b.textContent = 'Tentar de novo'; b.hidden = true; b.className = 'btn'; b.onclick = function () { location.reload(); };
+  t.append(marca, diz, b); document.body.appendChild(t); function para(m) { diz.textContent = m; b.hidden = false; }
+  diz.textContent = 'Atualizando. Leva alguns segundos.';
+  if (navigator.onLine === false) { para('Falta baixar o resto da versão nova. Conecte à internet para abrir.'); addEventListener('online', function () { location.reload(); }); return; }
+  setTimeout(function () {
+    if (vez) return para('Não consegui baixar a versão nova. Confira a internet e tente de novo. Suas fotos e montagens continuam guardadas.'); try { sessionStorage.setItem(K, 1); } catch (e) {}
+    var S = navigator.serviceWorker; (S && S.getRegistrations ? S.getRegistrations() : Promise.resolve([])).then(function (L) { return Promise.all(L.filter(function (r) { return location.href.indexOf(r.scope) === 0; }).map(function (r) { return r.unregister(); })); }).catch(function () {}).then(function () { location.reload(); });
+  }, 20000);
+})();
+</script>
+<script>
 (() => {
-const W = 1080, H = 1920;
+const W = 1080, H = 1920; if (window.__mistura) return;
 const COL = { A: 0.254 * W, D: 0.746 * W };
 const HEAD_TOP = 0.30 * H, HEAD_W = 0.40 * W, EYE_Y = 0.43 * H, FACE_D = 0.174 * W;
 const MAX_SRC = 2200, RES = 1024, CHUNKS = 11, MODEL_SIZE = 44342436;
@@ -3309,8 +3334,8 @@ document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(fals
 // Estado dos botões de salvar: atualizado quando algo muda (desenho, recorte, status, seleção), não por relógio.
 let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
-// Versão mostrada na tela inicial: vem do nome do cache do service worker (sw.js), único lugar onde ela muda.
-(async () => { try { const v = (await caches.keys()).map(k => /^ad-app-v(\d+)$/.exec(k)).find(Boolean); if (v) $('appVer').textContent = 'Versão ' + v[1]; } catch {} })();
+// Versão mostrada na tela inicial: a desta página. node tests/assina.mjs 170 troca aqui e em sw.js
+const VERSAO = 169; $('appVer').textContent = 'Versão ' + VERSAO;
 const Uso = { q: null, le() { if (this.q) return this.q; try { this.q = JSON.parse(localStorage.getItem('prisma.uso') || '{}'); } catch (_) { this.q = {}; } return this.q; },
   soma(k) { const q = this.le(); q[k] = (q[k] || 0) + 1; clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem('prisma.uso', JSON.stringify(q)); } catch (_) {} }, 800); },
   texto() { return Object.entries(this.le()).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · '); } };
@@ -4540,8 +4565,10 @@ function show(s) {
   window.scrollTo(0, 0);
   document.body.dataset.screen = s;
   if (s === 'edit') requestAnimationFrame(render);
-  angleUI(); medeMesa();
+  angleUI(); medeMesa(); if (s === 'home') setTimeout(() => window.__trocaVersao?.(), 600);
 }
+// tela inicial parada, sem nada aberto nem nome sendo escrito: é a hora em que uma versão nova pode entrar sem atrapalhar
+window.__naEntrada = () => screen === 'home' && !explorer && !importing && !Est.trabalho && $('out').hidden && $('newForm').hidden && !$('pSearch').value && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
 let pSortMem = null;
 function pSortGet() { if (pSortMem) return pSortMem; try { pSortMem = localStorage.getItem('prisma.pSort'); } catch (_) {} return pSortMem = pSortMem === 'az' ? 'az' : 'u'; }
 // um toque leva de volta à última montagem mexida
@@ -5441,7 +5468,7 @@ async function mostraPronto(L, nota, capa) {
   await Promise.race([Promise.all(pecas.map(e => e.decode ? e.decode().catch(() => {}) : 0)), pausa(1500)]);
   overlay(null, texto + '. ' + nota + (V.length ? 'Salve agora: o Prisma não guarda vídeo, mas gera de novo quando você quiser.' : ''), [
     ...(mediaPortal && V.length === 1 ? [['Usar no Media Studio', () => { parent.postMessage({ type: 'prisma:disco', file: new File([V[0]], 'Prisma.mp4', { type: V[0].type }) }, location.origin); fecha(); }, 'primary']] : []),
-    ...(V.length ? [botao(V, 'vídeo', 'vídeos', 'primary')] : []), ...(capa ? [['Salvar a capa', salva([capa])]] : []), ...(F.length ? [[F.length === 1 ? 'Salvar foto' : 'Salvar as ' + F.length + ' fotos', salva(F), V.length ? '' : 'primary']] : []), ['Fechar', fecha]]);
+    ...(V.length ? [botao(V, 'vídeo', 'vídeos', mediaPortal && V.length === 1 ? '' : 'primary')] : []), ...(capa ? [['Salvar a capa', salva([capa])]] : []), ...(F.length ? [[F.length === 1 ? 'Salvar foto' : 'Salvar as ' + F.length + ' fotos', salva(F), V.length ? '' : 'primary']] : []), ['Fechar', fecha]]);
   document.querySelectorAll('#outBtns .btn').forEach(b => { b.dataset.t = b.textContent; });
   box.className = L.length === 1 ? 'uma' : ''; box.hidden = false; box.replaceChildren(...pecas);
 }
@@ -6016,21 +6043,28 @@ if(mediaPortal){openFree();setLayout('espectral');render();}
 
 <script>
 if ('serviceWorker' in navigator) {
-  // A cópia em cache permanece utilizável sem rede. Revalidar ao reconectar.
-  let registro, consultando = false, controlado = !!navigator.serviceWorker.controller;
+  // O Prisma abre da cópia do aparelho, com ou sem rede. A versão nova chega por trás e só entra com a tela inicial parada: ninguém é interrompido no meio de uma montagem (29/12/2026)
+  let registro, consultando = false, controlado = !!navigator.serviceWorker.controller, indo = false;
+  const livre = () => !window.__ocupado && (!window.__naEntrada || window.__naEntrada());
+  const troca = window.__trocaVersao = () => { if (controlado && registro?.waiting && livre()) registro.waiting.postMessage('troca'); };
+  const vigia = novo => { let inteira = false; novo?.addEventListener('statechange', () => { if (novo.state === 'installed') { inteira = true; troca(); } else if (novo.state === 'redundant' && !inteira) window.__plog?.('a versão nova não entrou desta vez'); }); };
   async function atualizarPrisma() {
     if (consultando || document.hidden || navigator.onLine === false) return;
     consultando = true;
     try {
-      if (!registro) registro = await navigator.serviceWorker.register('sw.js', {updateViaCache:'none'});
-      else await registro.update();
+      if (!registro || !(registro.active || registro.waiting || registro.installing)) {   // a que não conseguiu se instalar some: pede de novo
+        registro = await navigator.serviceWorker.register('sw.js', {updateViaCache:'none'});
+        registro.addEventListener?.('updatefound', () => vigia(registro.installing)); vigia(registro.installing);
+      }
+      if (registro.active) await registro.update();
+      troca();
     } catch (erro) {
       if (window.__plog) window.__plog('Consulta de versão indisponível · ' + erro.name);
     } finally { consultando = false; }
   }
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (controlado) {
-      const recarregar = () => window.__ocupado ? setTimeout(recarregar, 2000) : location.reload();
+    if (controlado && !indo) {
+      const recarregar = () => { if (indo) return; if (!livre()) { setTimeout(recarregar, 2000); return; } indo = true; location.reload(); };
       recarregar();
     }
     controlado = true;
