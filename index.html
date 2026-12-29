@@ -4755,7 +4755,7 @@ const Mesa = {
   async poeMini(r, ly, u) { const k = this.chave(r, ly); this.minis.set(k, u); if (this.minis.size > 160) this.minis.delete(this.minis.keys().next().value); if (ly === 'classico' || !r.out) { r.out = u; r.outLy = ly; r.mini = 1; if (curComp && (!curComp.out || baseAngle(r.name) === 'Frente')) curComp.out = u; } await DB.put('blobs', { id: 'mini-' + k, url: u }).catch(() => {}); },
   // a miniatura do modo aberto acompanha o que foi ajustado
   guarda(ja) { const r = this.rec; if (!r || !linked || picking || !parPronto() || noVideo() || tool !== 'move' || opts.layout === 'morph' && animT < 1 || !this.suja && !ja) return; this.suja = false; this.poeMini(r, opts.layout, this.reduz()).then(() => saveComp()); },
-  novo(c, nome, a, d, q = {}) { return { id: newId('angle'), name: nome, t: Date.now(), selA: a.id, selD: d.id, tf: q.tf || null, edit: { opts: { ...estiloDe(c.edit?.opts), layout: 'classico', nova: 1 }, backgroundRemoved: q.fundo !== true }, out: '', mini: 1, auto: !q.tf }; },
+  novo(c, nome, a, d, q = {}) { return { id: newId('angle'), name: nome, t: Date.now(), selA: a.id, selD: d.id, tf: q.tf || null, edit: { opts: { ...estiloDe(c.edit?.opts), layout: 'classico', nova: 1 }, backgroundRemoved: q.fundo !== true }, out: '', mini: 1, auto: !q.tf, ...(q.mao ? { mao: 1 } : {}) }; },   // mao: o par foi escolhido por ele, e refazer não mexe
 
   // deixa as duas fotos de uma montagem prontas na memória, em silêncio. A que já está aberta com as mesmas edições não é refeita
   async carrega(c, rec, ly, anda = () => {}) {
@@ -4792,7 +4792,7 @@ const Mesa = {
       if (dentro) { Capa.segura(); if (video) { Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); fxBotoes(); } await Capa.mostra(u); }
       else {   // de fora: imagem, ângulo, comparação e modo já estão no lugar quando a página aparece, e só depois começa o trabalho pesado
         const im = await Capa.prepara(u || (fonte.mini ? '' : fonte.out)); if (this.troca !== vez) return false; Capa.limpa(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c0d0f'; ctx.fillRect(0, 0, W, H); if (picking) closePick(); telaVideo(false); clearItems(); linked = true; pairShots = []; curComp = c; c.angle = fonte.name; this.rec = fonte; opts.layout = ly; $('app').classList.add('proj');
-        $('app').classList.add('ja'); show('edit'); mountState(true); this.barra(); this.marcaModo(ly); medeMesa(); Capa.poe(im); $('view').getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => $('app').classList.remove('ja')));   // ja: nasce no tamanho e no estado certos, sem deslizar até eles if (!Est.trabalho) await quadroPintado(); if (this.troca !== vez) return false;
+        $('app').classList.add('ja'); show('edit'); mountState(true); this.barra(); this.marcaModo(ly); medeMesa(); Capa.poe(im); $('view').getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => $('app').classList.remove('ja'))); if (!Est.trabalho) await quadroPintado(); if (this.troca !== vez) return false;   // ja: nasce no tamanho e no estado certos, sem deslizar até eles
       }
       c.angle = fonte.name; this.rec = fonte; opts.layout = ly; this.barra(); this.marcaModo(ly);
       const esp = this.esp = esperaCurta(falta ? 'Recortando as fotos' : video ? 'Preparando o vídeo' : 'Abrindo a montagem', video ? 0 : falta ? 60 : $('capa').querySelector('img') ? 3500 : 500);   // com a imagem da montagem já na tela, a espera só entra se demorar de verdade
@@ -4839,10 +4839,10 @@ const Mesa = {
     const chave = q => [q.id, q.selA, q.selD].join('|'); this.pares.set(chave(r), { tf: cloneValue(r.tf), edit: cloneValue(r.edit), auto: r.auto });
     // montagem antiga com outros modos guardados à parte: o par novo vira outra montagem e a antiga fica como está
     let alvo = r; if ((this.grupo()?.itens.length || 1) > 1) { alvo = { ...cloneValue(r), id: newId('angle'), name: nomeLivre(c, r.name.replace(MODO_FIM, '')) }; c.angles.push(alvo); }
-    alvo[k] = f.id; const antes = this.pares.get(chave(alvo)); if (antes) Object.assign(alvo, cloneValue(antes)); else { alvo.tf = null; alvo.auto = true; alvo.edit = { ...alvo.edit, opts: estiloDe(alvo.edit?.opts), [s]: null }; }
+    alvo[k] = f.id; alvo.mao = 1; const antes = this.pares.get(chave(alvo)); if (antes) Object.assign(alvo, cloneValue(antes)); else { alvo.tf = null; alvo.auto = true; alvo.edit = { ...alvo.edit, opts: estiloDe(alvo.edit?.opts), [s]: null }; }
     alvo.t = Date.now(); this.rec = null; for (const ly of Object.keys(MODE_NAMES)) { this.minis.delete(this.chave(alvo, ly)); DB.del('blobs', 'mini-' + this.chave(alvo, ly)).catch(() => {}); } this.suja = true; await saveComp(); await this.abre(c, alvo, opts.layout); this.suja = true; this.guarda();
   },
-  async outroPar() { const c = curComp, r = this.rec; if (!r || this.ocupada()) return; savePair(); this.guarda(); const q = { ...cloneValue(r), id: newId('angle'), name: nomeLivre(c, r.name.replace(MODO_FIM, '')), t: Date.now() }; c.angles.push(q); await saveComp(); await this.abre(c, q, opts.layout); setStatus('Outra montagem de ' + ANGULO_CURTO[baseAngle(q.name)] + '. Troque as fotos dela sem mexer na anterior', false); }
+  async outroPar() { const c = curComp, r = this.rec; if (!r || this.ocupada()) return; savePair(); this.guarda(); const q = { ...cloneValue(r), id: newId('angle'), name: nomeLivre(c, r.name.replace(MODO_FIM, '')), t: Date.now(), mao: 1 }; c.angles.push(q); await saveComp(); await this.abre(c, q, opts.layout); setStatus('Outra montagem de ' + ANGULO_CURTO[baseAngle(q.name)] + '. Troque as fotos dela sem mexer na anterior', false); }
 };
 $('tfTodas').onclick = () => { Mesa.todas = !Mesa.todas; Mesa.fotos(); };
 $('tfNovo').onclick = () => Mesa.outroPar();
@@ -4862,18 +4862,20 @@ function planoDe(c, bases = ORDEM_ANGULOS) {
 }
 const ultimaDe = c => { try { const u = JSON.parse(localStorage.getItem('prisma.ultimo') || 'null'); return u?.c === c.id && (c.angles || []).find(a => a.id === u.a) || null; } catch (_) { return null; } };   // onde ele parou neste projeto
 const primeiraDe = c => { const k = g => { const i = ORDEM_ANGULOS.indexOf(baseAngle(g.nome)); return (i < 0 ? 9 : i) * 10 + ordemDaComparacao(PhotoDates.comparisonLabel(g.nome)); }; return combinacoes(c).slice().sort((x, y) => k(x) - k(y))[0]?.base; };
+const semModo = a => (a.name || '').replace(MODO_FIM, '');
 const jaTem = (c, nome) => combinacoes(c).some(g => g.nome === nome);
 async function completa(c, refaz, escolhidos) {
   if (!c || !Pj || Est.trabalho) return; curComp = c; const fotos = [...compList(c, 'A'), ...compList(c, 'D')], semZoom = fotos.filter(s => s.zoomMetaVersion !== 1), semRosto = fotos.filter(precisaRosto);
   if (!compList(c, 'A').length || !compList(c, 'D').length) { overlay(null, 'Falta escolher quais fotos são do ' + (compList(c, 'A').length ? 'Depois' : 'Antes') + '. No Álbum, toque em Antes ou Depois no grupo de cada data.', [['Abrir o Álbum', () => { closeOut(); openExplorer('photos', c, { scope: 'patient', view: 'auto' }); }, 'primary'], ['Fechar', closeOut]]); return; }
-  if (refaz) { const nomes = new Set(planoDe(c).map(p => p.nome)); c.angles = (c.angles || []).filter(a => !nomes.has((a.name || '').replace(MODO_FIM, ''))); Mesa.rec = null; }
-  if (!escolhidos && !semZoom.length && !semRosto.length) { const L = planoDe(c); if (L.length && L.every(p => jaTem(c, p.nome))) return Mesa.abre(c, ultimaDe(c) || combinacoes(c).find(g => g.nome === L[0].nome).base); }
+  // refazer: só as automáticas, e cada uma só sai quando a nova está pronta. Parar no meio não apaga nada
+  const falta = p => refaz ? !(c.angles || []).some(a => a.mao && semModo(a) === p.nome) : !jaTem(c, p.nome); if (refaz) Mesa.rec = null;
+  if (!refaz && !escolhidos && !semZoom.length && !semRosto.length) { const L = planoDe(c); if (L.length && L.every(p => jaTem(c, p.nome))) return Mesa.abre(c, ultimaDe(c) || combinacoes(c).find(g => g.nome === L[0].nome).base); }
   const T = trabalho([{ nome: 'Lendo as fotos', n: semZoom.length, s: .04 }, { nome: 'Procurando os rostos', n: semRosto.length, s: .45 }, { nome: 'Escolhendo os melhores pares', n: 1, s: .3 }, { nome: 'Recortando as fotos', n: Math.min(20, fotos.length), s: 4 }, { nome: 'Montando as comparações', n: 15, s: 1.6 }]);
   T.parar(); const feitas = [], fora = []; let erro = null;
   try {
     for (const s of semZoom) { await leZoom(s); T.feito(); if (T.parou) break; }
     T.etapa('Procurando os rostos', semRosto.length); for (const s of semRosto) { if (T.parou) break; await leRosto(s); T.feito(); }
-    T.etapa('Escolhendo os melhores pares', 1); await pausa(30); const plano = T.parou ? [] : (escolhidos || planoDe(c)).filter(p => !jaTem(c, p.nome)); T.feito();
+    T.etapa('Escolhendo os melhores pares', 1); await pausa(30); const plano = T.parou ? [] : (escolhidos || planoDe(c)).filter(falta); T.feito();
     // O recorte roda numa linha de trabalho à parte. Enquanto uma foto é recortada, as comparações que já têm as duas fotos vão sendo montadas: no fim sobra pouco
     const ler = [...new Set(plano.flatMap(p => [p.a, p.d]))].filter(s => !fotoLida(s)), vistas = new Set(); let faltam = plano.length, recortou = !ler.length, avisa = null; const novidade = () => new Promise(r => { avisa = r; }), segue = () => { avisa?.(); avisa = null; };
     T.preve('Montando as comparações', Math.min(2, plano.length)); T.etapa('Recortando as fotos', ler.length);
@@ -4882,7 +4884,7 @@ async function completa(c, refaz, escolhidos) {
     try {
       for (const p of plano) {
         while (!recortou && ![p.a, p.d].every(s => fotoLida(s) || vistas.has(s))) await novidade(); if (!fotoLida(p.a) || !fotoLida(p.d)) { baixa(); continue; } if (T.parou && feitas.length) break; let n = 0;
-        const r = await montaUma(c, p, t => { if (recortou) { T.nota(nomeCurto(p.nome) + ' · ' + t); T.parcial(n / MODOS_FOTO.length); } n++; }).catch(e => { console.error(e); erro = e; return null; }); if (r) feitas.push(r); else fora.push(p.nome); baixa(); if (T.parou) break;
+        const r = await montaUma(c, p, t => { if (recortou) { T.nota(nomeCurto(p.nome) + ' · ' + t); T.parcial(n / MODOS_FOTO.length); } n++; }, refaz).catch(e => { console.error(e); erro = e; return null; }); if (r) feitas.push(r); else fora.push(p.nome); baixa(); if (T.parou) break;
       }
     } finally { await recorte; }
     if (feitas.length) { await touchProj(); await saveComp(); }
@@ -4894,10 +4896,10 @@ async function completa(c, refaz, escolhidos) {
   const n = feitas.length; if (n && !fora.length && !T.parou) return; setStatus((n ? n + (n === 1 ? ' comparação pronta' : ' comparações prontas') : 'Nada novo para montar') + (fora.length ? ' · ' + fora.length + (fora.length === 1 ? ' não saiu' : ' não saíram') : '') + (T.parou ? ' · você parou antes do fim' : ''), false);
 }
 // monta um par e deixa a miniatura de cada modo pronta
-async function montaUma(c, p, conta) {
-  await liga(p.a, p.d); const rec = Mesa.novo(c, p.nome, p.a, p.d); conta('abrindo'); if (!await Mesa.carrega(c, rec, 'classico')) { Mesa.rec = null; return null; }
+async function montaUma(c, p, conta, refaz) {
+  await liga(p.a, p.d); const rec = Mesa.novo(c, p.nome, p.a, p.d, { mao: p.mao }); conta('abrindo'); if (!await Mesa.carrega(c, rec, 'classico')) { Mesa.rec = null; return null; }
   for (const ly of ['classico', ...MODOS_FOTO.filter(m => m !== 'classico')]) { conta(MODE_NAMES[ly]); opts.layout = ly; animT = 1; await anelPronto(); limpa(); if (ly === 'classico') rec.tf = { A: { ...tf.A }, D: { ...tf.D }, front: opts.front, frontManual: false }; await Mesa.poeMini(rec, ly, Mesa.reduz()); await pausa(0); }
-  rec.edit = { opts: { ...opts, layout: 'classico' }, backgroundRemoved: true, A: null, D: null }; c.angles = [...(c.angles || []), rec]; c.edit = cloneValue(rec.edit); await saveComp(); return rec;
+  rec.edit = { opts: { ...opts, layout: 'classico' }, backgroundRemoved: true, A: null, D: null }; c.angles = [...(c.angles || []).filter(a => !refaz || semModo(a) !== p.nome), rec]; c.edit = cloneValue(rec.edit); await saveComp(); return rec;
 }
 // abre a montagem por baixo da espera, para ela se desfazer já na imagem pronta
 async function abreSemEspera(c, rec) { await Mesa.abre(c, rec); Capa.limpa(); }
@@ -5183,7 +5185,7 @@ async function startEditing(removeBackground) {
 // o par escolhido vira montagem na hora. Se ele já existe neste ângulo, abre a que existe
 async function montaEscolha(a, d, fundo) {
   const c = curComp, base = baseAngle(c.angle), igual = (c.angles || []).find(x => x.selA === a.id && x.selD === d.id && baseAngle(x.name) === base && !MODO_FIM.test(x.name)); if (igual && !fundo) return Mesa.abre(c, igual);
-  const z = PhotoDates.COMPARACOES.find(([x, y]) => x === zoomOf(a) && y === zoomOf(d)), nome = z && PhotoDates.angleName(base, ...z), livre = n => n && !jaTem(c, n), rec = Mesa.novo(c, livre(nome) ? nome : livre(base) ? base : nomeLivre(c, base), a, d, { tf: ['A', 'D'].some(s => tf[s].r || tf[s].dx || tf[s].dy || tf[s].s !== 1) ? cloneValue(c.tf) : null, fundo });
+  const z = PhotoDates.COMPARACOES.find(([x, y]) => x === zoomOf(a) && y === zoomOf(d)), nome = z && PhotoDates.angleName(base, ...z), livre = n => n && !jaTem(c, n), rec = Mesa.novo(c, livre(nome) ? nome : livre(base) ? base : nomeLivre(c, base), a, d, { tf: ['A', 'D'].some(s => tf[s].r || tf[s].dx || tf[s].dy || tf[s].s !== 1) ? cloneValue(c.tf) : null, fundo, mao: 1 });
   c.angles = [...(c.angles || []), rec]; await saveComp(); return Mesa.abre(c, rec);
 }
 $('pkGo').onclick = () => startEditing(true);
@@ -5273,7 +5275,7 @@ async function revisaPares(c) {
     const choices = PairMatch.reviewPairs(PairMatch.bestPair(As, Ds, pose).ranked, PhotoDates.zoomGroup); if (!choices.length) continue; if (!mixed) mesmo.add(base); for (const q of choices) { usadas.add(q.a); usadas.add(q.d); } plano.push({ angle, choices, mixed, optional: mixed && mesmo.has(base) });
   }
   if (!plano.length) { setStatus('Todas as comparações possíveis já estão montadas', false); return; }
-  const escolha = await reviewPlan(plano, A.length + D.length - usadas.size); if (escolha.length) await completa(c, false, escolha.map(p => ({ nome: p.angle, a: p.a, d: p.d })));
+  const escolha = await reviewPlan(plano, A.length + D.length - usadas.size); if (escolha.length) await completa(c, false, escolha.map(p => ({ nome: p.angle, a: p.a, d: p.d, mao: 1 })));
 }
 $('retryCut').onclick = () => { if (Mesa.ocupada()) return; if (!linked) { if (working) return; resetModel(new Error('Reiniciando recorte')); for (const side of ['A','D']) { const it = items[side][sel[side]]; if (it) { it.status = 'fila'; it._liveErr = 0; it.cutError = null; it.raw = null; it.cleanedRaw = null; queueIt(it,side); } } pump(); return; }
   resetModel(new Error('Reiniciando recorte')); for (const s of ['A', 'D']) items[s].forEach(it => { if (it.status === 'erro') { it.status = 'fila'; it.shot.mask = null; it._liveErr = 0; } }); const r = Mesa.rec; if (r) Mesa.abre(curComp, r, opts.layout); };
@@ -5345,7 +5347,7 @@ function renderFolder() {
 $('completa').onclick = () => { const c = curComp, faz = $('completa').dataset.faz; if (!c) return; if (faz === 'fotos') return addPhotos(c); if (faz === 'album') return openExplorer('photos', c, { scope: 'patient', view: 'auto' }); completa(c); };
 $('folderMao').onclick = () => { const c = curComp; if (!c) return; c.angle = ORDEM_ANGULOS.find(b => !combinacoes(c).some(g => baseAngle(g.nome) === b)) || 'Frente'; c.selA = c.selD = null; c.tf = null; c.edit = c.edit && { ...c.edit, A: null, D: null }; openPick(c); };
 $('folderMais').onclick = () => { const c = curComp, tem = combinacoes(c).length; overlay(null, 'Projeto ' + dateLabel(c), [...(tem ? [['Selecionar montagens', () => { closeOut(); openExplorer('angles', c); }]] : []), ['Escolher os pares antes de montar', () => { closeOut(); revisaPares(c); }],
-  ...(tem ? [['Refazer a montagem completa', () => overlay(null, 'Refazer troca as comparações automáticas por novas. Os ajustes feitos nelas se perdem. As montadas à mão ficam como estão.', [['Refazer', () => { closeOut(); completa(c, true); }, 'danger'], ['Cancelar', closeOut]])]] : []), ['Cancelar', closeOut]]); };
+  ...(tem ? [['Refazer a montagem completa', () => overlay(null, 'Refazer escolhe os pares de novo e troca as comparações automáticas. Os ajustes feitos nelas se perdem. As que você montou à mão, ou em que trocou alguma foto, ficam como estão.', [['Refazer', () => { closeOut(); completa(c, true); }, 'danger'], ['Cancelar', closeOut]])]] : []), ['Cancelar', closeOut]]); };
 
 const MODE_NAMES = { classico: 'Clássica', espectral: 'Espectral', galeria: 'Galeria', detalhe: 'Detalhe', morph: 'Morph', foco: 'Foco' };
 const MODO_FIM = / · (Clássica|Espectral|Galeria|Detalhe|Morph|Foco)$/;

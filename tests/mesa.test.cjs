@@ -17,7 +17,7 @@ test('O melhor par: nunca o Depois antes do Antes, e olho fechado ou foto tremid
   const r=PairMatch.melhores([a],[pisca,treme,velha,boa],'Frente');assert.equal(r[0].d.id,'boa');assert.ok(!r.some(q=>q.d.id==='velha'));
 });
 test('Nunca passa por cima do que ele já ajustou: só completa o que falta, e refazer pede confirmação',()=>{
-  const t=pedaco('async function completa','async function montaUma');assert.match(t,/\.filter\(p => !jaTem\(c, p\.nome\)\)/);assert.match(pedaco("$('folderMais').onclick",'const MODE_NAMES'),/Refazer troca as comparações automáticas[\s\S]*completa\(c, true\)/);assert.match(t,/await T\.fecha\(async \(\) => \{ if \(primeira\) await abreSemEspera/,'abre direto na página, por baixo da espera');
+  const t=pedaco('async function completa','async function montaUma');assert.match(t,/: !jaTem\(c, p\.nome\)/);assert.match(t,/\.filter\(falta\)/);assert.match(pedaco("$('folderMais').onclick",'const MODE_NAMES'),/troca as comparações automáticas[\s\S]*completa\(c, true\)/);assert.match(t,/await T\.fecha\(async \(\) => \{ if \(primeira\) await abreSemEspera/,'abre direto na página, por baixo da espera');
 });
 test('Nomes das comparações na tela',()=>{const r=PhotoDates.comparisonLabel;assert.deepEqual(['Frente · 1x','Frente · 1x → 2x','45° direita · 2x','Frente · 1x · Espectral'].map(r),['1×','1× → 2×','2×','1×']);assert.equal(r('Frente · 1x').includes('x'),false)});
 
@@ -73,11 +73,11 @@ test('Os arquivos novos entram na página e na cópia sem internet',()=>{for(con
 test('A linha de trabalho vai na cópia sem internet e usa as mesmas contas do motor',()=>{assert.match(sw,/const F=\[[^\]]*"leitor\.js"/);const l=ler('leitor.js');assert.match(l,/importScripts\('partes\.js', 'feixe\.js'\)/);assert.match(l,/PrismaFeixe\.contas\[tipo\]/)});
 
 // ---- recorte e montagem ao mesmo tempo
-async function monta({quebra=[],para=null,prontas=[]}={}){
+async function monta({quebra=[],para=null,prontas=[],antigas=[],refaz=false}={}){
   const L=[],T={parou:false},dorme=ms=>new Promise(r=>setTimeout(r,ms)),fotos=['A1','D1','D2','A2','a1','d1'].map(id=>({id,mask:prontas.includes(id),pt:1,zoomMetaVersion:1})),F=Object.fromEntries(fotos.map(f=>[f.id,f])),pares=[['F1','A1','D1'],['F12','A1','D2'],['F2','A2','D2'],['P1','a1','d1']].map(([nome,a,d])=>({nome,a:F[a],d:F[d]}));
-  let conta=null;const A={};const c={angles:[]};const amb={Pj:{},Est:{},curComp:null,compList:()=>fotos,precisaRosto:()=>false,planoDe:()=>pares,jaTem:()=>false,ultimaDe:()=>null,primeiraDe:()=>null,combinacoes:()=>[],Mesa:{abre(){},rec:null},fotoLida:s=>!!s.mask,trabalho:E=>{conta=Andamento.novo(E);Object.assign(T,{etapa:(n,q,s)=>{conta.etapa(n,q,s);L.push('etapa '+n+' '+q)},feito:q=>conta.feito(q),parcial:q=>conta.parcial(q),preve:(n,q)=>conta.preve(n,q),nota(){},parar(){},fecha:async f=>{A.fim=conta.valor();await f()}});return T},
+  let conta=null;const A={};const c={angles:antigas};const amb={Pj:{},Est:{},curComp:null,compList:()=>fotos,precisaRosto:()=>false,planoDe:()=>pares,jaTem:(c,n)=>(c.angles||[]).some(a=>a.name===n),semModo:a=>a.name,ultimaDe:()=>null,primeiraDe:()=>null,combinacoes:c=>(c.angles||[]).map(a=>({nome:a.name,base:a})),Mesa:{abre(){},rec:null},fotoLida:s=>!!s.mask,trabalho:E=>{conta=Andamento.novo(E);Object.assign(T,{etapa:(n,q,s)=>{conta.etapa(n,q,s);L.push('etapa '+n+' '+q)},feito:q=>conta.feito(q),parcial:q=>conta.parcial(q),preve:(n,q)=>conta.preve(n,q),nota(){},parar(){},fecha:async f=>{A.fim=conta.valor();await f()}});return T},
     leFoto:async s=>{L.push('lê '+s.id);await dorme(20);if(quebra.includes(s.id))return false;s.mask=true;if(para===s.id)T.parou=true;return true},montaUma:async(c,p,diz)=>{L.push('monta '+p.nome);diz('x');await dorme(5);L.push('pronta '+p.nome);return {nome:p.nome}},nomeCurto:n=>n,MODOS_FOTO:[1,2],touchProj(){},saveComp(){},clearItems(){},linked:true,abreSemEspera:async(c,r)=>{A.abriu=r.nome},openFolder(){},closeOut(){},openPick(){},overlay:(a,t)=>{A.aviso=t},setStatus:t=>{A.status=t},pausa:dorme,window:{},console:{error(){}},leZoom(){},leRosto(){}};
-  const f=new Function(...Object.keys(amb),pedaco('async function completa','// monta um par e deixa')+';return completa')(...Object.values(amb));await f(c);return {L,A}}
+  const f=new Function(...Object.keys(amb),pedaco('async function completa','// monta um par e deixa')+';return completa')(...Object.values(amb));await f(c,refaz);return {L,A,c}}
 test('Enquanto uma foto é recortada, as comparações que já têm as duas fotos vão sendo montadas',async()=>{
   const {L,A}=await monta(),i=x=>L.indexOf(x);assert.ok(i('monta F1')>i('lê D1')&&i('monta F1')<i('lê d1'),L.join(' · '));assert.deepEqual(L.filter(x=>/^pronta/.test(x)),['pronta F1','pronta F12','pronta F2','pronta P1']);assert.equal(A.abriu,'F1');assert.equal(A.status,undefined,'deu tudo certo: sem aviso');
   assert.ok(i('etapa Montando as comparações 1')>i('lê d1'),'a etapa só muda quando o recorte acaba, com o que ainda falta: '+L.join(' · '));
@@ -122,7 +122,7 @@ test('O anel nunca pisca para se conferir: três leituras vazias antes de trocar
 });
 // ---- nada pisca (conferido quadro a quadro na gravação da tela, no motor do Safari)
 test('De fora, a página já aparece com a imagem, a comparação e o modo no lugar',()=>{
-  const t=pedaco('  async abre(c, rec, modo) {','  marcaModo(ly) {'),i=x=>{const k=t.indexOf(x);assert.ok(k>=0,x);return k};
+  const t=pedaco('  async abre(c, rec, modo) {','  marcaModo(ly) {').replace(/\s\/\/ .*$/gm,''),i=x=>{const k=t.indexOf(x);assert.ok(k>=0,x);return k};
   assert.ok(i('await Capa.prepara(')<i("show('edit')"),'abre a imagem antes de mostrar a tela');assert.ok(i("show('edit')")<i('Capa.poe(im)')&&i('Capa.poe(im)')<i('await quadroPintado()')&&i('await quadroPintado()')<i('await this.carrega('),'pinta antes do trabalho pesado');
   assert.ok(i("classList.add('ja')")<i("show('edit')"),'sem deslizar até o tamanho certo');assert.match(ler('mesa.css'),/#app\.ja,#app\.ja \*\{transition:none!important\}/);assert.match(t,/\? 3500 : 500\)/,'com imagem na tela a espera só entra se demorar de verdade');
 });
@@ -136,4 +136,15 @@ test('Aviso curto não acompanha a troca de tela',()=>{const f=new Function('$',
 test('Na seleção a barra de baixo só existe quando há algo marcado, e um botão só marca tudo',()=>{
   assert.ok(!html.includes('id="exAll"')&&!html.includes('id="manageProjects"'));const t=pedaco('function exCounts()',"$('exClear').onclick");assert.match(t,/\$\('exBulk'\)\.hidden = auto \|\| !marcados/);assert.match(t,/\$\('exBar'\)\.hidden = \$\('exBulk'\)\.hidden && \$\('exGoRow'\)\.hidden/);
   for(const [a,b] of [['function itemMenu(','function rememberDraft('],['function comboMenu(','const porFonte =']]){const m=pedaco(a,b);assert.ok(m.indexOf("'Selecionar vários'")<m.indexOf("'Deletar'"),'apagar vem por último')}
+});
+test('Nenhum comentário engole código: o que vem depois de // é só texto',()=>{
+  for(const f of ['index.html','espera.js','andamento.js','feixe.js','leitor.js','editor-actions.js','import-tools.js','sw.js'])ler(f).split('\n').forEach((l,n)=>{const m=/(?:^|[^:"'`\\])\/\/ (.*)$/.exec(l);if(m)assert.ok(!/;\s*(?:if \(|await |return\b|const |let |for \(|try \{)/.test(m[1])&&!/\bawait [a-zA-Z.$]+\(/.test(m[1]),f+':'+(n+1)+' '+m[1].slice(0,120))});
+});
+test('Refazer não apaga nada antes da hora: a antiga só sai quando a nova está pronta, e a que ele montou à mão fica',async()=>{
+  const todas=['A1','D1','D2','A2','a1','d1'],antigas=()=>[{name:'F1'},{name:'F12',mao:1},{name:'F2'},{name:'P1'},{name:'Frente (2)',mao:1}];
+  const n=await monta({prontas:todas,antigas:antigas()});assert.ok(!n.L.some(x=>/^monta/.test(x)),'sem refazer, o que existe não é tocado');
+  const q=await monta({prontas:todas,antigas:antigas(),refaz:true});assert.deepEqual(q.L.filter(x=>/^monta/.test(x)),['monta F1','monta F2','monta P1']);assert.equal(q.c.angles.length,5,'quem troca é a montagem pronta, não o começo');
+  const t=pedaco('async function montaUma(','// abre a montagem por baixo da espera');assert.ok(t.indexOf('semModo(a) !== p.nome')>t.indexOf('Mesa.poeMini(rec'),'troca depois das miniaturas');
+  const feito={},amb={liga(){},Mesa:{novo:(c,nome,a,d,q)=>({name:nome,...q}),carrega:async()=>!feito.falha,rec:1,poeMini(){},reduz(){}},MODE_NAMES:{},MODOS_FOTO:['classico'],opts:{},animT:1,anelPronto(){},limpa(){},tf:{A:{},D:{}},pausa(){},semModo:a=>a.name,cloneValue:x=>x,saveComp(){}},f=new Function(...Object.keys(amb),t+';return montaUma')(...Object.values(amb));
+  const c={angles:antigas()};await f(c,{nome:'F1',a:{},d:{}},()=>{},true);assert.deepEqual(c.angles.map(a=>a.name),['F12','F2','P1','Frente (2)','F1']);feito.falha=true;await f(c,{nome:'F2',a:{},d:{}},()=>{},true);assert.equal(c.angles.length,5,'se a nova falha, a antiga fica');
 });
