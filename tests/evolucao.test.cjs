@@ -18,7 +18,7 @@ test('Arco se fechando: a luz para em cada estrela e a ponta dela dá a volta at
 test('Evolução está nos modos, pede as fotos do meio e guarda no caso',()=>{
   for(const t of ['data-m="evolucao"','id="lyE"','id="fxEvo"','id="fileEvo"',"case 'evolucao': return layout","meio: Fx.modo === 'evolucao' ? evoPoe : null"])assert.ok(html.includes(t),t);
   assert.match(html,/evo:\{par:null,ids:\(edit\.opts\.evo\.ids\|\|\[\]\)\.map\(m\)/);assert.match(motor,/if\(c\.evo\)this\.fila\(prepara\);else for\(const k of 'AD'\)prepara\(k\)/);
-  assert.ok(html.indexOf('evoPronta = new Map')>0&&/function fxSolta\(\) \{[^\n]*evoPronta\.clear\(\)/.test(html));
+  assert.ok(html.indexOf('evoPronta = new Map')>0&&/function fxSolta\(guarda\) \{[\s\S]{0,420}?\n  evoPronta\.clear\(\)/.test(html)&&/function fxDescarta\(\) \{[^\n]*evoPronta\.clear\(\)/.test(html));
 });
 test('Aro completo: a luz anda de estrela em estrela com o topo do disco junto, e só no Depois dá a volta e volta ao centro',()=>{
   for(const esp of [false,true])for(const rol of [0,.14,-.14]){const f=filme(4,[],esp);f.c={...X.CENAS.orbita,evo:{...X.CENAS.orbita.evo},tempo:{...X.CENAS.orbita.tempo},rol,pv:[.6,770,700,740]};f.tempos(f.c);const M=f.c.tempo.mudas,p=f.marcas();

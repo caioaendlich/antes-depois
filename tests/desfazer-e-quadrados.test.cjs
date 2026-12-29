@@ -3,8 +3,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),X=require('../feixe.js');
 const pedaco=(a,b)=>{const i=html.indexOf(a);assert.ok(i>0,a);return html.slice(i,html.indexOf(b,i))};
 test('Desfazer e refazer aparecem no editor, no Foco do vídeo e no Ajustar do vídeo',()=>{
-  assert.equal((html.match(/class="ebtn desf"/g)||[]).length,3);assert.equal((html.match(/class="ebtn ref"/g)||[]).length,3);
-  assert.ok(pedaco('id="etools"','id="eUndo"').length>0);assert.ok(pedaco('id="fxAj" hidden','id="fxAjLado"').includes('desf'));assert.ok(pedaco('id="fxFocos"','id="fxAj" hidden').includes('desf'));
+  // desde 29/12/2026 há um par só, por cima da prévia, que serve para a foto e para o vídeo
+  assert.equal((html.match(/class="ebtn desf"/g)||[]).length,1);assert.equal((html.match(/class="ebtn ref"/g)||[]).length,1);
+  assert.ok(pedaco('id="view"','id="halves"').includes('id="histFoto"'));assert.match(html,/video: \(\) => !\$\('feixe'\)\.hidden && !!Fx\.f/);
 });
 const cria=()=>{const ev={},doc={querySelectorAll:()=>[],addEventListener(){}} ,t0=()=>({s:1,dx:0,dy:0,r:0,por:{x:1}});
   const S={tf:{A:t0(),D:t0()},opts:{layout:'foco'},agora:0};

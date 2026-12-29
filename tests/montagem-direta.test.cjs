@@ -40,13 +40,13 @@ test('Mesmo recorte durante a pinça e no repouso, sem reutilizar após ajuste d
   ctx.opts.neckCut.A=0.2;it._cutVer++;assert.throws(()=>ctx.bustSource(it,'A'),stop);
 });
 
-test('Um painel por vez. Sair do pincel devolve o gesto a Mover. Ao trocar o par, volta a Fotos',()=>{
-  const elements={mountOutput:{hidden:true},mountControls:{hidden:true}};
+test('Um painel por vez. Sair do pincel devolve o gesto a Mover. Na escolha à mão os painéis somem',()=>{
+  const novo=o=>({dataset:{},...o}),elements={mountOutput:novo({hidden:true}),mountControls:novo({hidden:true})};
   const buttons=['framePanel','toolsPanel','lookPanel','photosPanel'].map(id=>({
     getAttribute:k=>k==='aria-controls'?id:buttons.find(b=>b.id===id).expanded,
     id,setAttribute(k,v){this.expanded=v}
   }));
-  const ctx={$:id=>elements[id]??={},document:{querySelectorAll:()=>buttons},tool:'move',setTool:t=>ctx.tool=t,render(){},picking:false};
+  const nada=()=>{},ctx={$:id=>elements[id]??=novo({}),document:{querySelectorAll:q=>/editSections/.test(q)?buttons:[],querySelector:()=>({})},tool:'move',setTool:t=>ctx.tool=t,render(){},picking:false,opts:{layout:'espectral'},Fx:{},Mesa:{ocupada:()=>false,fotos(){}},Capa:{segura(){},solta(){}},noVideo:()=>false,medeMesa(){},fxDescarta(){},syncStyleUI(){},fxEstiloUI(){},abreRetoque:t=>{ctx.tool=t}};
   trecho('const sectionButtons =','function updateSave()',ctx);
   const active=()=>buttons.filter(b=>!elements[b.id].hidden).map(b=>b.id);
   ctx.mountState(true);assert.deepEqual(active(),[]);
@@ -55,18 +55,17 @@ test('Um painel por vez. Sair do pincel devolve o gesto a Mover. Ao trocar o par
   buttons[0].onclick();assert.equal(ctx.tool,'move');assert.deepEqual(active(),['framePanel']);
   buttons[0].onclick();assert.deepEqual(active(),[]);
   ctx.picking=true;ctx.mountState(true);
-  assert.deepEqual(active(),['photosPanel']);assert.equal(elements.mountOutput.hidden,true);
+  assert.deepEqual(active(),[]);assert.equal(elements.mountOutput.hidden,true);assert.equal(elements.barra.hidden,true);
 });
 
-test('Só oferece automáticos possíveis e mantém o 1× para 2× e a revisão',()=>{
+test('Só oferece automáticos possíveis e mantém o 1× para 2×',()=>{
   const els={};
-  const ctx={$:id=>els[id]??={classList:{toggle(){}}},pickL:0,pickR:0,pickA:[{z:1}],pickD:[{z:2}],autoBusy:false,zoomOf:s=>s.z,curComp:{},baseAngle:()=>'Frente',ANGULO_CURTO:{Frente:'Frontal'},pkQuais:'este',document:{querySelectorAll:()=>[]}};
+  const ctx={$:id=>els[id]??={classList:{toggle(){}}},pickL:0,pickR:0,pickA:[{z:1}],pickD:[{z:2}],zoomOf:s=>s.z,shotPose:s=>s.pose,curComp:{},baseAngle:()=>'Frente',ANGLE_POSE:{Frente:'Frente'},ANGULO_CURTO:{Frente:'Frontal'}};
   trecho('function pkLabels()', 'function pkSave()',ctx);
   ctx.pkLabels();
   assert.equal(els.pkAuto.hidden,true);assert.equal(els.pkMixed.hidden,false);assert.equal(els.pkAuto2.hidden,true);
-  assert.equal(els.pkReview.disabled,false);
-  ctx.pickA.push({z:2});ctx.pickD.push({z:1});ctx.autoBusy=true;ctx.pkLabels();
-  for(const id of ['pkAuto','pkMixed','pkAuto2']){
-    assert.equal(els[id].hidden,false);assert.equal(els[id].disabled,true);
-  }
+  ctx.pickA.push({z:2});ctx.pickD.push({z:1});ctx.pkLabels();
+  for(const id of ['pkAuto','pkMixed','pkAuto2'])assert.equal(els[id].hidden,false);
+  ctx.pickD.forEach(s=>{s.yaw=60;s.pose='Perfil D'});ctx.pkLabels();   // foto de outro ângulo não conta
+  for(const id of ['pkAuto','pkMixed','pkAuto2'])assert.equal(els[id].hidden,true);
 });

@@ -22,7 +22,7 @@ test('Montagem antiga: ajuste legítimo continua; o que veio da Clássica e tira
 });
 test('O vídeo abre em qualquer composição na primeira vez, com a barra no início',()=>{
   assert.match(html,/parar: false, dias: \[\], aj: null \}/);assert.doesNotMatch(html,/: Fx\.dias\)\.some/);
-  assert.match(html,/hidden = false; fxProgresso\(0, 1\);\s+let fotos = null; try \{\s+fxBotoes\(\)/);
+  assert.match(html,/if \(!Fx\.lote\) telaVideo\(true\); fxProgresso\(0, 1\);/);
 });
 test('Aviso de erro some sozinho; foto presa abaixo dos ângulos; fundo sem faixa preta',()=>{
   assert.match(html,/some = setTimeout\(function \(\) \{ if \(aviso\)/);assert.match(html,/'--comparison-top', `\$\{headerHeight\}px`/);

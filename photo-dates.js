@@ -139,6 +139,13 @@
     return base + ' · ' + before + 'x' + (before === after ? '' : ' → ' + after + 'x');
   }
   function angleBase(name) { return (name || '').replace(/ · (?:Clássica|Espectral|Galeria|Detalhe|Morph|Foco)$/, '').replace(/ \(\d+\)$/, '').replace(/ · \d+x(?: → \d+x)?$/, ''); }
-  const api = { comparisonZoom, zoomPairs, angleName, angleBase, readExif, parseDate, sessions, split, suggest, compare, zoomGroup, selectorCompare };
+  // as três comparações da Montagem completa, na ordem em que aparecem: a mais usada primeiro
+  const COMPARACOES = [[1, 1], [1, 2], [2, 2]];
+  // o nome curto da comparação, para o seletor: 1×, 1× → 2×, 2×. Montagem feita à mão não tem zoom no nome
+  function comparisonLabel(name) {
+    const n = (name || '').replace(/ · (?:Clássica|Espectral|Galeria|Detalhe|Morph|Foco)$/, ''), rep = / \((\d+)\)$/.exec(n), z = / · (\d+)x(?: → (\d+)x)?$/.exec(n.replace(/ \(\d+\)$/, ''));
+    return (z ? z[1] + '×' + (z[2] ? ' → ' + z[2] + '×' : '') : 'À mão') + (rep ? ' (' + rep[1] + ')' : '');
+  }
+  const api = { comparisonZoom, zoomPairs, angleName, angleBase, COMPARACOES, comparisonLabel, readExif, parseDate, sessions, split, suggest, compare, zoomGroup, selectorCompare };
   if (typeof module !== 'undefined') module.exports = api; else root.PhotoDates = api;
 })(typeof window !== 'undefined' ? window : globalThis);

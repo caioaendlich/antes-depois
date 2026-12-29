@@ -141,6 +141,19 @@
     }
     return choices.sort((a,b) => a.priority-b.priority || a.score-b.score);
   }
-  const api = { eyeOpening, reviewPairs, features, cost, bestPair, grade, autoLayout, LAYOUT, POSE_YAW };
+  // Montagem completa (Caio, 29/12/2026 03:45): entre todas as duplas do ângulo, a mais parecida em giro, queixo, tamanho e luz,
+  // sem Depois mais velho que o Antes e fugindo de olho fechado e de foto tremida. _nit: nitidez do rosto, comparada só com as fotos do mesmo grupo.
+  const mediana = v => { const L = v.filter(Number.isFinite).sort((a, b) => a - b); return L.length ? L[L.length >> 1] : null; };
+  function defeitos(a, d, na, nd, perfil) {   // de perfil a medida do olho não vale
+    let p = 0; const ea = a.eyeOpening, ed = d.eyeOpening;
+    if (!perfil && Number.isFinite(ea) && Number.isFinite(ed)) { p += Math.min(4, .6 * Math.pow((ea - ed) / .05, 2)); if (Math.min(ea, ed) < .10) p += 5; }
+    for (const [s, m] of [[a, na], [d, nd]]) if (m && Number.isFinite(s._nit)) p += Math.min(5, Math.pow(Math.max(0, .75 - s._nit / m) / .16, 2));
+    return p;
+  }
+  function melhores(A, D, pose) {
+    const na = mediana(A.map(s => s._nit)), nd = mediana(D.map(s => s._nit)), inverte = r => Number.isFinite(r.a.capturedAt) && Number.isFinite(r.d.capturedAt) && r.a.capturedAt > r.d.capturedAt;
+    return bestPair(A, D, pose).ranked.filter(r => r.a.id !== r.d.id && Number.isFinite(r.score) && !inverte(r)).map(r => ({ ...r, nota: r.score + defeitos(r.a, r.d, na, nd, /^Perfil/.test(pose || '')) })).sort((x, y) => x.nota - y.nota);
+  }
+  const api = { eyeOpening, reviewPairs, melhores, features, cost, bestPair, grade, autoLayout, LAYOUT, POSE_YAW };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.PairMatch = api;
 })(typeof self !== 'undefined' ? self : this);
