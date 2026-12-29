@@ -4414,7 +4414,7 @@ async function fullNotice(ok, total) {
 async function sweepOrphans() {
   if (importing) return 0;
   const vivas = new Set((await DB.all('projects')).flatMap(p => (p.comps || []).flatMap(c => (c.angles || []).map(a => a.id))));
-  const n = await DB.sweep(id => { if (/^mini-/.test(id)) return !vivas.has(id.replace(/^mini-/, '').replace(/-[a-z]+$/, '')); if (!/^s[0-9a-z]{9,14}$/.test(id)) return false; const t = parseInt(id.slice(1, 9), 36); return t > 1.6e12 && t < Date.now() - 3600000; });
+  const n = await DB.sweep(id => { if (/^mini-/.test(id)) { const m = /^mini-angle([0-9a-z]{8})/.exec(id); return !(m && parseInt(m[1], 36) > Date.now() - 3600000) && !vivas.has(id.replace(/^mini-/, '').replace(/-[a-z]+$/, '')); } if (!/^s[0-9a-z]{9,14}$/.test(id)) return false; const t = parseInt(id.slice(1, 9), 36); return t > 1.6e12 && t < Date.now() - 3600000; });
   if (n && window.__plog) __plog('sobras de importação removidas: ' + n); return n;
 }
 async function storageNote() { try { const e = await navigator.storage?.estimate?.(); if (!e || !e.quota) return ''; const free = (e.quota - e.usage) / 1048576; return Math.round(e.usage / 1048576) + ' MB usados, ' + Math.round(free) + ' MB livres para o Prisma'; } catch (_) { return ''; } }
@@ -5528,6 +5528,10 @@ $('exSelMode').onclick = () => { const ex = explorer; if (!ex || explorerBusy) r
   const all = ex.visible && ex.visible.length && ex.visible.every(r => ex.selected.has(r.id)); if (all) ex.selected.clear(); else ex.visible.forEach(r => ex.selected.add(r.id));
   if (ex.kind === 'photos') paintTiles(ex); else renderExplorer(); };
 $('importPool').onclick = $('importMore').onclick = () => openPool(null);
+// Foto do mesmo dia das que o projeto já usa vai para o mesmo lado, sem perguntar. Dia novo, ou dia com Antes e Depois, continua perguntando
+function ladoDoDia(c, s) {
+  if (!s.captureDay) return 'U'; const L = new Set(projectPhotos(c).filter(x => x.captureDay === s.captureDay).map(x => ['A', 'D'].find(k => (c[k] || []).includes(x.id)) || 'U')); return L.size === 1 ? [...L][0] : 'U';
+}
 async function receivePool(files, tgt, comp) {
   const c = tgt === 'patient' ? null : (tgt || comp);
   if (!files.length || !Pj || (!c && tgt !== 'patient')) { __plog('importação: nada a fazer (' + files.length + ' fotos, projeto ' + (c ? 'sim' : 'não') + ')'); cancelImportWait(); return; }
@@ -5548,13 +5552,13 @@ async function receivePool(files, tgt, comp) {
     } else {
       // dentro do projeto: a foto entra no álbum e o projeto passa a usá-la; a que já estava no álbum só é ligada ao projeto
       const inC = new Set(projectPhotos(c).map(s => s.id)), novas = added.concat(reused.filter(s => !inC.has(s.id)));
-      const assignments = hadPhotos ? novas.map(s => ({id:s.id,side:'U'})) : PhotoDates.split(novas);
+      const assignments = hadPhotos ? novas.map(s => ({id:s.id,side:ladoDoDia(c, s)})) : PhotoDates.split(novas);
       c.U ||= [];
       for (const a of assignments) {
         const s = shotById(a.id); if (!reused.includes(s)) { s.kind = a.side; s.of = null; } if (!c[a.side].includes(a.id)) c[a.side].push(a.id); await DB.put('shots', s);
       }
-      await touchProj(); await saveComp(); const missing = assignments.filter(x => x.side === 'U').length; if (missing) classificar = novas;
-      aviso = (added.length === n ? n + (n === 1 ? ' foto nova' : ' fotos novas') : `${added.length} de ${n} fotos novas`) + (missing || added.length < 2 ? '' : ', separadas pela data') + ja + parou + (fora ? ` · ${fora} não ${fora === 1 ? 'entrou' : 'entraram'}` : '');
+      await touchProj(); await saveComp(); const sem = assignments.filter(x => x.side === 'U').map(x => x.id), missing = sem.length, lados = new Set(assignments.map(x => x.side)); if (missing) classificar = novas.filter(s => sem.includes(s.id));
+      aviso = (added.length === n ? n + (n === 1 ? ' foto nova' : ' fotos novas') : `${added.length} de ${n} fotos novas`) + (missing || !assignments.length ? '' : hadPhotos && lados.size === 1 ? (lados.has('A') ? ' no Antes' : ' no Depois') : added.length < 2 ? '' : ', separadas pela data') + ja + parou + (fora ? ` · ${fora} não ${fora === 1 ? 'entrou' : 'entraram'}` : '');
     }
   } catch (err) { console.error(err); aviso = 'Não foi possível concluir a importação: ' + (isFull(err) ? 'falta espaço no celular' : err.message); if (isFull(err)) added = Object.assign(added || [], { full: true }); }
   finally { importing = false; $('importPool').disabled = $('importMore').disabled = false; __plog('importação: terminou'); }
@@ -5586,7 +5590,7 @@ $('usePatient').onclick = openPatientPhotos;
 $('exUse').onclick = async () => {
   const ex = explorer; if (!ex || !ex.useFor || !ex.selected.size) return; const c = ex.useFor, have = new Set(projectPhotos(c).map(s => s.id));
   const pick = Pj.shots.filter(s => ex.selected.has(s.id) && !have.has(s.id)); if (!pick.length) { closeExplorer(); return; }
-  const assignments = have.size ? pick.map(s => ({ id: s.id, side: 'U' })) : PhotoDates.split(pick);
+  const assignments = have.size ? pick.map(s => ({ id: s.id, side: ladoDoDia(c, s) })) : PhotoDates.split(pick);
   c.U ||= []; for (const a of assignments) if (!c[a.side].includes(a.id)) c[a.side].push(a.id);
   await touchProj(); await saveComp(); closeExplorer(); openFolder(c);
   const missing = assignments.filter(x => x.side === 'U').length;
@@ -5839,7 +5843,7 @@ async function exAction(action) {
     if (explorer) {
       exCounts(); // Always unlock the existing controls, even if repainting fails.
       try { await renderExplorer(); }
-      catch(err) { $('exDescription').textContent='Não consegui atualizar a tela. Toque em Continuar montagem para voltar.'; exCounts(); }
+      catch(err) { $('exDescription').textContent='Não consegui atualizar a tela. Toque em Voltar e abra de novo.'; exCounts(); }
     }
   }
 }
@@ -5869,7 +5873,7 @@ async function classify(side) {
     const n = ex.selected.size, changed = assignIds(c, [...ex.selected], side);
     fixSelections(c); ex.touched = true;
     await commitProject([],changed);
-    ex.notice = side === 'R' ? `${n} fotos tiradas deste projeto ✓. Elas continuam nas fotos do paciente.` : `${changed.length} fotos em ${side==='A'?'Antes':side==='D'?'Depois':'Para classificar'} ✓. Toque em Pronto ou organize outro grupo.`;
+    const q = k => k + (k === 1 ? ' foto' : ' fotos'); ex.notice = side === 'R' ? q(n) + (n === 1 ? ' tirada' : ' tiradas') + ' deste projeto. O álbum do paciente continua igual.' : q(changed.length) + (side === 'A' ? ' no Antes' : side === 'D' ? ' no Depois' : ' sem Antes nem Depois') + '.';
     ex.selected.clear();
   });
 }
@@ -5880,7 +5884,7 @@ async function applyGroups(list) {
     const changed = []; for (const g of list) changed.push(...assignIds(c, g.ids, g.side));
     fixSelections(c); ex.touched = true;
     await commitProject([], changed);
-    ex.notice = `Projeto com ${c.A.length} antes e ${c.D.length} depois ✓. Toque em Pronto quando terminar.`;
+    ex.notice = `${c.A.length} no Antes e ${c.D.length} no Depois.`;
   });
 }
 $('exBefore').onclick = () => classify('A'); $('exAfter').onclick = () => classify('D'); $('exUnknown').onclick = () => classify('U');

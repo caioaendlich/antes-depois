@@ -148,3 +148,11 @@ test('Refazer não apaga nada antes da hora: a antiga só sai quando a nova est�
   const feito={},amb={liga(){},Mesa:{novo:(c,nome,a,d,q)=>({name:nome,...q}),carrega:async()=>!feito.falha,rec:1,poeMini(){},reduz(){}},MODE_NAMES:{},MODOS_FOTO:['classico'],opts:{},animT:1,anelPronto(){},limpa(){},tf:{A:{},D:{}},pausa(){},semModo:a=>a.name,cloneValue:x=>x,saveComp(){}},f=new Function(...Object.keys(amb),t+';return montaUma')(...Object.values(amb));
   const c={angles:antigas()};await f(c,{nome:'F1',a:{},d:{}},()=>{},true);assert.deepEqual(c.angles.map(a=>a.name),['F12','F2','P1','Frente (2)','F1']);feito.falha=true;await f(c,{nome:'F2',a:{},d:{}},()=>{},true);assert.equal(c.angles.length,5,'se a nova falha, a antiga fica');
 });
+test('A limpeza de sobras tira só miniatura velha sem dono: a que acabou de nascer fica',async()=>{
+  let regra=null;const id=(h,s)=>'angle'+(Date.now()-h*3600000).toString(36)+s,vivo=id(50,'aaaaa'),velho=id(50,'bbbbb'),novo=id(.1,'ccccc'),f=new Function('importing','DB','window','__plog',pedaco('async function sweepOrphans()','async function storageNote()')+';return sweepOrphans')(false,{all:async()=>[{comps:[{angles:[{id:vivo}]}]}],sweep:async t=>{regra=t;return 0}},{},()=>{});
+  await f();assert.equal(regra('mini-'+vivo+'-espectral'),false);assert.equal(regra('mini-'+velho+'-espectral'),true);assert.equal(regra('mini-'+novo+'-galeria'),false);assert.equal(regra('mini-antiga1-foco'),true);assert.equal(regra('bgimg-abc'),false);
+});
+test('Foto nova do mesmo dia das que o projeto já usa vai sozinha para o mesmo lado; na dúvida, pergunta',()=>{
+  const F=[{id:'a1',captureDay:'2026-10-02'},{id:'d1',captureDay:'2026-12-15'},{id:'x1',captureDay:'2026-11-01'},{id:'y1',captureDay:'2026-11-20'},{id:'y2',captureDay:'2026-11-20'}],c={A:['a1','y1'],D:['d1','y2'],U:['x1']},f=new Function('projectPhotos',pedaco('function ladoDoDia(','async function receivePool(')+';return ladoDoDia')(()=>F);
+  assert.equal(f(c,{captureDay:'2026-10-02'}),'A');assert.equal(f(c,{captureDay:'2026-12-15'}),'D');assert.equal(f(c,{captureDay:'2026-11-20'}),'U','antes e depois no mesmo dia');assert.equal(f(c,{captureDay:'2026-11-01'}),'U');assert.equal(f(c,{captureDay:'2026-12-28'}),'U','dia novo');assert.equal(f(c,{}),'U','sem data');
+});
