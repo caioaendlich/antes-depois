@@ -1,0 +1,15 @@
+Som dos vídeos do Prisma (29/12/2026)
+
+As quatro peças desta pasta foram feitas só com gravações de instrumentos da
+Versilian Community Sample Library (VCSL), da Versilian Studios, publicada em
+domínio público, licença CC0 1.0: github.com/sgossner/VCSL
+
+O órgão de tubos foi gravado por Simon Dalzell, da Ivy Audio (2015 e 2016).
+
+sopro.flac      prato suspenso, tambor de areia e gongo
+horizonte.flac  órgão de tubos nos registros suaves, gongo e prato (laço de 6 s)
+vidro.flac      taça de vidro, vibrafone com arco e órgão (lá e mi)
+flor.flac       vibrafone com arco, taças, órgão e gongo (o acorde completo, com fá sustenido)
+
+Nada aqui é som sintetizado. As gravações foram afinadas, filtradas, misturadas
+e colocadas numa sala.

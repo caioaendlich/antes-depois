@@ -469,6 +469,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
         <div id="morphTools" class="seg" role="group" aria-label="Rosto na foto do Morph" hidden><button id="morphA" type="button" aria-pressed="false">Antes</button><button id="morphD" type="button" aria-pressed="true">Depois</button></div>
         <div id="fxLinha" hidden><input type="range" id="fxTempo" min="0" max="1000" value="0" aria-label="Momento da animação"><button id="fxFoto" type="button" disabled>Salvar quadro</button></div>
       </div>
+      <button class="vbtn" id="fxSom" type="button" aria-pressed="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.7h2.9L9.8 4.4v11.2L5.9 12.3H3z"/><path class="onda" d="M12.6 7.4a3.7 3.7 0 0 1 0 5.2M14.9 5.2a6.9 6.9 0 0 1 0 9.6"/><path class="corta" d="M13 7.8l4.4 4.4M17.4 7.8L13 12.2"/></svg><span>Sem som</span></button>
       <button class="vbtn" id="vtog" type="button">9:16</button>
       <div class="halves" id="halves" hidden>
         <div class="half"><span class="htag">Antes</span><button class="hcam" id="camHA" type="button" aria-label="Fotografar antes">Câmera</button></div>
@@ -644,7 +645,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <dialog id="geraDlg" class="sheet" aria-labelledby="gTit">
   <div class="cbTopo"><h3 id="gTit">Gerar vários</h3><button class="btn small" id="gFechar" type="button">Fechar</button></div>
   <h4>Fotos</h4><div class="gLista" id="gFotos" role="group" aria-label="Fotos a gerar"></div>
-  <h4>Vídeos</h4><div class="gLista" id="gVideos" role="group" aria-label="Vídeos a gerar"></div>
+  <h4>Vídeos</h4><div class="gLista" id="gVideos" role="group" aria-label="Vídeos a gerar"></div><label class="check" id="gSomL" hidden><input type="checkbox" id="gSom"> Com som</label>
   <div id="gComoBox" hidden><h4>Os vídeos saem</h4><div class="seg" id="gComo" role="group" aria-label="Como os vídeos saem"><button type="button" data-k="cada" aria-pressed="true">Um por um</button><button type="button" data-k="bloco" aria-pressed="false">Num vídeo só</button><button type="button" data-k="partes" aria-pressed="false">Em partes</button></div></div>
   <div id="gCmpBox"><h4>Comparações</h4><div class="gLista" id="gCmps" role="group" aria-label="Comparações"></div></div>
   <div id="gAngBox"><h4>Ângulos</h4><div class="gLista" id="gAngs" role="group" aria-label="Ângulos"></div></div>
@@ -687,6 +688,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <script src="morph.js"></script>
 <script src="partes.js"></script>
 <script src="feixe.js"></script>
+<script src="som.js"></script>
 <script src="espera.js"></script>
 <script src="andamento.js"></script>
 <script>
@@ -2752,7 +2754,7 @@ function focoGuarda(f) { const L = [...focoLista()]; L[focoEsc()] = f; focoPoe(L
 const focoNovo = L => focoNoVideo() ? Fx.f.novoFoco() : PrismaFeixe.Foco.outro(focoPar()[0]._lm, L);
 // depois de escolher, somar, tirar ou trocar o jeito: desenha a foto, ou leva o vídeo até a parada daquele foco
 function focoFeito(tempos) {
-  if (focoNoVideo()) { const f = Fx.f; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); f.trava = null; f.mudaFoco(opts.foco); if (tempos) f.refazTempos(); fxMostra(f.parada()); } else render();
+  if (focoNoVideo()) { const f = Fx.f; fxPausa(); cancelAnimationFrame(Fx.assenta); f.trava = null; f.mudaFoco(opts.foco); if (tempos) f.refazTempos(); fxMostra(f.parada()); } else render();
   savePair();
 }
 function focoBarra() {
@@ -3341,7 +3343,7 @@ document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(fals
 let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
 // Versão mostrada na tela inicial: a desta página. node tests/assina.mjs 170 troca aqui e em sw.js
-const VERSAO = 169; $('appVer').textContent = 'Versão ' + VERSAO;
+const VERSAO = 170; $('appVer').textContent = 'Versão ' + VERSAO;
 const Uso = { q: null, le() { if (this.q) return this.q; try { this.q = JSON.parse(localStorage.getItem('prisma.uso') || '{}'); } catch (_) { this.q = {}; } return this.q; },
   soma(k) { const q = this.le(); q[k] = (q[k] || 0) + 1; clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem('prisma.uso', JSON.stringify(q)); } catch (_) {} }, 800); },
   texto() { return Object.entries(this.le()).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · '); } };
@@ -3471,8 +3473,9 @@ async function animQuadroAQuadro(ANIM, alvo) {
   }
   if (!cfg) return null;
   const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.mjs');
-  const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
-  let falha = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, corDoVideo(m)), error: e => { falha = e; } }); ve.configure(cfg);
+  const som = alvo.som && await PrismaSom.codec(), mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, ...(som ? { audio: PrismaSom.trilha(som) } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  let faixa = null; if (som) { faixa = new PrismaSom.Faixa(som); const L = N * PrismaSom.SR / FPS, lado = k => { const d = new Float32Array(L); d.set(alvo.som.getChannelData(k).subarray(0, L)); return d; }; faixa.poe(lado(0), lado(1)); await faixa.fecha(); faixa.larga(); }
+  let falha = null; const ve = new VideoEncoder({ output: (c, m) => { mux.addVideoChunk(c, corDoVideo(m)); faixa?.ate(mux, c.timestamp + 5e5); }, error: e => { falha = e; } }); ve.configure(cfg);
   for (let i = 0; i < N && !falha; i++) {
     await alvo.antes?.(n => (i + n) / FPS); alvo.desenha(i / FPS);
     const fr = new VideoFrame(tela, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: i % 210 === 0 }); fr.close();
@@ -3481,9 +3484,12 @@ async function animQuadroAQuadro(ANIM, alvo) {
     await cede();
   }
   if (falha) throw falha;
-  await ve.flush(); ve.close(); mux.finalize();
-  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', ext: 'mp4' };
+  await ve.flush(); ve.close(); faixa?.ate(mux, Infinity); mux.finalize();
+  const blob = new Blob([mux.target.buffer], { type: 'video/mp4' }); if (som) await somNoArquivo(blob, N / FPS, faixa, Muxer, ArrayBufferTarget);
+  return { blob, mime: 'video/mp4', ext: 'mp4', som: !!som };
 }
+// abre o arquivo e ouve antes de entregar: um vídeo que devia ter som nunca sai mudo sem aviso. Se o vídeo é longo, ouve só a faixa de som, à parte, para não pôr o arquivo inteiro duas vezes na memória
+async function somNoArquivo(blob, dura, faixa, Muxer, Alvo) { const q = await PrismaSom.confere(blob.size < 4e7 ? blob : faixa.sozinha(Muxer, Alvo), dura).catch(e => ({ ok: false, erro: e.message })); if (!q.ok) { console.warn('som no arquivo', q); throw new Error('o som não entrou no arquivo. Toque em “Com som” para salvar sem ele, ou tente de novo'); } }
 // ---------- Vídeo contínuo (Caio, 28/12/2026 01:31): várias animações num vídeo só. A lâmina de luz que abre uma apaga a anterior. Fracionado é o mesmo vídeo cortado onde a lâmina entra: cada parte termina no quadro em que a seguinte começa ----------
 async function codecDeVideo(w, h, FPS) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
@@ -3492,35 +3498,40 @@ async function codecDeVideo(w, h, FPS) {
 }
 async function ctCena(passo, i, ultima, velha) {   // deixa a animação i pronta; guarda antes o último quadro da anterior
   if (i) velha.getContext('2d').drawImage(Fx.f.out, 0, 0); if (!await passo.prepara() || !Fx.f) return null; const f = Fx.f; f.trava = null; f.ult = null; f.segue = !ultima;
-  const de = i ? f.entra() : 0, ate = f.fimContinuo(ultima), saiu = i ? f.saiu() : -9; return { de, ate, antes: q => f.adianta?.(q), poe: t => { if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); if (t < saiu) f.costura(velha, t); Fx.t = t; } };
+  const de = i ? f.entra() : 0, ate = f.fimContinuo(ultima), saiu = i ? f.saiu() : -9, som = await somMonta(f.roteiro(de, ate)); return { de, ate, som, antes: q => f.adianta?.(q), poe: t => { if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); if (t < saiu) f.costura(velha, t); Fx.t = t; } };
 }
 async function ctGrava(passos, como, conta) {
   const FPS = 60, cfg = await codecDeVideo(W, H, FPS); if (!cfg) throw new Error('Este aparelho não consegue gravar o vídeo.'); const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.mjs');
-  const novo = () => new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' }), bloco = como.bloco ? novo() : null, partes = [], inicio = [], velha = mkCanvas(W, H); let meta = null, falha = null, n = 0, feitas = 0;
-  const ve = new VideoEncoder({ error: e => { falha = e; }, output: (c, m) => { const q = corDoVideo(m); if (q?.decoderConfig) meta = q; if (bloco) bloco.addVideoChunk(c, q); if (como.partes) { let i = inicio.length - 1; while (i > 0 && c.timestamp < inicio[i]) i--; const p = partes[i]; if (!p.ja) { p.ja = true; p.mux.addVideoChunk(c, meta || q); } else p.mux.addVideoChunk(c, q); } } }); ve.configure(cfg);
+  const som = comSom() ? await PrismaSom.codec() : null, novo = () => new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, ...(som ? { audio: PrismaSom.trilha(som) } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' }), bloco = como.bloco ? novo() : null, fio = som && bloco ? new PrismaSom.Faixa(som) : null, partes = [], inicio = [], velha = mkCanvas(W, H); let meta = null, falha = null, n = 0, feitas = 0, resto = null;
+  // o som de cada animação entra no ponto dela, e o fim de uma ainda se ouve no começo da seguinte
+  const trecho = async (cena, N, i) => { const L = N * PrismaSom.SR / FPS, lados = [0, 1].map(k => { const d = new Float32Array(L), a = cena.som?.getChannelData(k); if (a) d.set(a.subarray(0, L)); if (resto) for (let j = 0; j < Math.min(L, resto[k].length); j++) d[j] += resto[k][j]; return d; }); resto = cena.som && cena.som.length > L ? [0, 1].map(k => cena.som.getChannelData(k).slice(L)) : null;
+    fio?.poe(...lados); if (como.partes) { const b = 480; for (const d of lados) for (let j = 0; j < b; j++) { d[j] *= j / b; d[L - 1 - j] *= j / b; } const q = partes[i].fio = new PrismaSom.Faixa(som); q.poe(...lados); await q.fecha(); q.larga(); } };
+  const ve = new VideoEncoder({ error: e => { falha = e; }, output: (c, m) => { const q = corDoVideo(m); if (q?.decoderConfig) meta = q; if (bloco) { bloco.addVideoChunk(c, q); fio?.ate(bloco, c.timestamp + 5e5); } if (como.partes) { let i = inicio.length - 1; while (i > 0 && c.timestamp < inicio[i]) i--; const p = partes[i]; if (!p.ja) { p.ja = true; p.mux.addVideoChunk(c, meta || q); } else p.mux.addVideoChunk(c, q); p.fio?.ate(p.mux, c.timestamp - inicio[i] + 5e5); } } }); ve.configure(cfg);
   try {
     for (let i = 0; i < passos.length; i++) {
       conta(i, 0); const cena = await ctCena(passos[i], i, i === passos.length - 1, velha); if (Fx.parar) throw new Error('Parado'); if (!cena) throw new Error('Não consegui montar ' + passos[i].nome + '.');
-      const N = Math.round((cena.ate - cena.de) * FPS); inicio.push(Math.round(n * 1e6 / FPS)); partes.push({ mux: como.partes ? novo() : null, modo: passos[i].modo });
+      const N = Math.round((cena.ate - cena.de) * FPS); inicio.push(Math.round(n * 1e6 / FPS)); partes.push({ mux: como.partes ? novo() : null, modo: passos[i].modo, dura: N / FPS }); if (som) await trecho(cena, N, i);
       for (let k = 0; k < N; k++, n++) {
         if (Fx.parar) throw new Error('Parado'); if (falha) throw falha; await cena.antes?.(q => cena.de + (k + q) / FPS); cena.poe(cena.de + k / FPS);
         const fr = new VideoFrame(Fx.f.out, { timestamp: Math.round(n * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: k % 210 === 0 }); fr.close();
         if (k % 6 === 0) conta(i, k / N); while (ve.encodeQueueSize > 3 && !falha) await new Promise(r => setTimeout(r, 5)); await cede();
       }
-      if (i < passos.length - 1) cena.poe(cena.ate); feitas++;
+      partes[i].capa = fxMini(); if (i < passos.length - 1) cena.poe(cena.ate); feitas++;
     }
-    await ve.flush(); if (falha) throw falha; const fecha = m => { m.finalize(); return new Blob([m.target.buffer], { type: 'video/mp4' }); };
-    return { bloco: bloco && fecha(bloco), partes: como.partes ? partes.map(p => ({ modo: p.modo, blob: fecha(p.mux) })) : [], dura: n / FPS };
-  } finally { try { ve.close(); } catch (_) {} freeCanvas(velha); }
+    await ve.flush(); if (falha) throw falha; await fio?.fecha(); const fecha = async (m, q, dura) => { q?.ate(m, Infinity); m.finalize(); const b = new Blob([m.target.buffer], { type: 'video/mp4' }); if (som) await somNoArquivo(b, dura, q, Muxer, ArrayBufferTarget); return b; }, P = []; if (como.partes) for (const p of partes) P.push({ modo: p.modo, capa: p.capa, blob: await fecha(p.mux, p.fio, p.dura) });
+    return { bloco: bloco && await fecha(bloco, fio, n / FPS), partes: P, capa: partes.at(-1).capa, dura: n / FPS, som: !!som };
+  } finally { try { ve.close(); } catch (_) {} fio?.larga(); partes.forEach(p => p.fio?.larga()); freeCanvas(velha); }
 }
 async function ctToca(passos, conta) {   // a mesma conta do vídeo, ao vivo. Entre uma e outra a tela espera no último quadro
   const velha = mkCanvas(W, H); try {
     for (let i = 0; i < passos.length && !Fx.parar; i++) {
       const cena = await ctCena(passos[i], i, i === passos.length - 1, velha); if (Fx.parar) break; if (!cena) throw new Error('Não consegui montar ' + passos[i].nome + '.'); fxAviso('');
-      await new Promise((ok, no) => { let t0 = null; const anda = q => { if (Fx.parar || !Fx.f) return ok(); if (t0 == null) t0 = q; const t = cena.de + (q - t0) / 1000; try { cena.poe(Math.min(t, cena.ate)); } catch (e) { return no(e); } conta(i, (t - cena.de) / (cena.ate - cena.de)); t < cena.ate ? requestAnimationFrame(anda) : ok(); }; requestAnimationFrame(anda); });
+      await new Promise((ok, no) => { let t0 = null; const anda = q => { if (Fx.parar || !Fx.f) return ok(); if (t0 == null) { t0 = q; if (cena.som) PrismaSom.toca(cena.som, 0, true); } const t = cena.de + (q - t0) / 1000; try { cena.poe(Math.min(t, cena.ate)); } catch (e) { return no(e); } conta(i, (t - cena.de) / (cena.ate - cena.de)); t < cena.ate ? requestAnimationFrame(anda) : ok(); }; requestAnimationFrame(anda); });
     }
-  } finally { freeCanvas(velha); }
+  } finally { freeCanvas(velha); window.PrismaSom?.para(); }
 }
+// o último quadro em tamanho pequeno: o vídeo pronto já aparece com a imagem dele. Sem isso, os vários e o que tem som, que esperam o toque, abririam num quadro preto
+function fxMini() { const c = mkCanvas(540, 960); try { c.getContext('2d').drawImage(Fx.f.out, 0, 0, 540, 960); return c.toDataURL('image/jpeg', .82); } catch (_) { return ''; } finally { freeCanvas(c); } }
 const nomeVideo = m => $('fxModo').querySelector('[data-m="' + m + '"]').textContent;
 // quanto dura cada animação dentro do vídeo contínuo
 const ctDura = m => { const C = PrismaFeixe.CENAS, q = C[m]; if (m === 'transversal') return 6.4; if (m === 'foco') return 6.1 + Math.max(0, (opts.foco?.lista?.length || 1) - 1) * 2.5; if (!q || m === 'evolucao') return 6; return Math.min(q.dura || 5.2, Math.max(...Object.values(q.tempo).flat()) + 1.4); };   // sem o segundo do fim, que só a última tem
@@ -3580,8 +3591,8 @@ const noVideo = () => !$('feixe').hidden;
 const botaoAjustar = () => document.querySelector('#editSections [aria-controls=framePanel]');   // enquanto o vídeo se prepara não há o que ajustar
 function telaVideo(on) {
   if (!on) botaoAjustar().disabled = false;
-  $('feixe').hidden = $('fxTela').hidden = $('fxLinha').hidden = $('fxVideo').hidden = !on; $('save').hidden = on; document.body.dataset.ver = on ? 'video' : 'foto';
-  document.querySelector('#mountControls .seg').hidden = on; $('verFoto').setAttribute('aria-pressed', String(!on)); $('verVideo').setAttribute('aria-pressed', String(on)); if (!on) $('fxTela').classList.remove('on'); sobreUI(); medeMesa();
+  $('feixe').hidden = $('fxTela').hidden = $('fxLinha').hidden = $('fxVideo').hidden = $('fxSom').hidden = !on; $('save').hidden = on; document.body.dataset.ver = on ? 'video' : 'foto';
+  document.querySelector('#mountControls .seg').hidden = on; $('verFoto').setAttribute('aria-pressed', String(!on)); $('verVideo').setAttribute('aria-pressed', String(on)); if (!on) { $('fxTela').classList.remove('on'); window.PrismaSom?.dorme(); } sobreUI(); medeMesa();
 }
 // comandos pequenos por cima da prévia, só nos modos que precisam deles
 function sobreUI() { const v = noVideo(), foco = v ? Fx.modo === 'foco' && !!Fx.f : opts.layout === 'foco'; $('focoTools').hidden = !foco; $('morphTools').hidden = v || opts.layout !== 'morph'; if (foco) focoUI(); }
@@ -3592,17 +3603,36 @@ function fxEstiloUI() {
 async function fxDepoisDoEstilo() { if (Fx.f && !Fx.gravando) { Fx.f.selo = fxSelo(); await fxMuda(Fx.modo, Fx.luz); } }
 function fxBotoes() {
   $('fxTela').dataset.modo = Fx.modo;   document.querySelectorAll('#fxModo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === Fx.modo); b.disabled = Fx.gravando; }); document.querySelectorAll('#fxLuz button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.l === Fx.luz); b.disabled = Fx.gravando; });
-  if (Fx.lote) return; evoTela(); sobreUI(); Hist.ui(); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxTempo'].forEach(id => { $(id).disabled = !pronto; }); botaoAjustar().disabled = noVideo() && !pronto;
+  if (Fx.lote) return; evoTela(); sobreUI(); Hist.ui(); const pronto = !!Fx.f && !Fx.gravando; ['fxFoto', 'fxVideo', 'fxTempo', 'fxSom'].forEach(id => { $(id).disabled = !pronto; }); botaoAjustar().disabled = noVideo() && !pronto;
 }
 function fxProgresso(t, duracao) {
   const faixa = $('fxTempo');
   faixa.value = Math.round(faixa.max * t / duracao);
   faixa.style.setProperty('--tempo', (100 * faixa.value / faixa.max) + '%');
 }
-function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { cancelAnimationFrame(Fx.raf); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); fxProgresso(Fx.t, f.dura); }
-function fxToca() { $('fxLinha').classList.remove('parado'); cancelAnimationFrame(Fx.raf); if (Fx.f) { cancelAnimationFrame(Fx.assenta); Fx.f.trava = null; Fx.f.ult = null; } if (!Fx.f || Fx.gravando) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) t0 = n; const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); }
+function fxMostra(t, leve) { const f = Fx.f; if (!f) return; if (f.perdida) { fxPausa(); fxAbrir(); return; } Fx.t = Math.max(0, Math.min(f.dura, t)); f.quadro(Fx.t, leve); fxProgresso(Fx.t, f.dura); }
+// ---------- Som do vídeo (Caio, 29/12/2026 09:40): um botão só. Ligado, ele toca na prévia e entra no arquivo; vale para todos os vídeos e fica guardado. As peças e o compasso estão em som.js ----------
+const Som = { on: false }; try { Som.on = localStorage.getItem('prisma.som') === '1'; } catch (_) {}
+const comSom = () => Som.on && !!window.PrismaSom;
+function somUI() { const b = $('fxSom'); b.setAttribute('aria-pressed', String(Som.on)); b.querySelector('span').textContent = Som.on ? 'Com som' : 'Sem som'; $('gSom').checked = Som.on; }
+const somMonta = r => comSom() ? PrismaSom.monta(r).catch(e => { console.warn('som', e); return null; }) : null;   // sem o som, o vídeo toca e sai do mesmo jeito
+async function somTroca(on) {
+  Som.on = on; try { localStorage.setItem('prisma.som', on ? '1' : '0'); } catch (_) {} somUI(); if (!on) { PrismaSom.dorme(); fxAviso(''); return; }
+  PrismaSom.acorda(); try { await PrismaSom.prepara(); fxAviso(await PrismaSom.codec() ? '' : 'Aqui o som só toca. Para sair no vídeo, o iPhone precisa do iOS 26.'); } catch (e) { console.warn('som', e); Som.on = false; somUI(); fxAviso('Não consegui abrir o som. Abra o Prisma com internet uma vez.'); }
+}
+$('fxSom').onclick = async () => { const on = !Som.on; if (Fx.gravando) return; await somTroca(on); if (on && Som.on && Fx.f && !Fx.aj && !Fx.gravando) fxToca(); };
+$('gSom').onchange = () => somTroca($('gSom').checked);
+for (const t of ['touchend', 'click']) document.addEventListener(t, e => { if (comSom() && (noVideo() || e.target.closest?.('#verVideo,#gVer'))) PrismaSom.acorda(); }, { capture: true, passive: true });   // o aparelho só libera o som depois de um toque. Fora do vídeo o Prisma não mexe no som de ninguém
+document.addEventListener('visibilitychange', () => { if (document.hidden) window.PrismaSom?.dorme(); });
+somUI();
+function fxPausa() { Fx.toque = (Fx.toque || 0) + 1; cancelAnimationFrame(Fx.raf); window.PrismaSom?.para(); }
+function fxToca() {
+  $('fxLinha').classList.remove('parado'); fxPausa(); if (Fx.f) { cancelAnimationFrame(Fx.assenta); Fx.f.trava = null; Fx.f.ult = null; } if (!Fx.f || Fx.gravando) return;
+  const vez = Fx.toque, vai = som => { if (vez !== Fx.toque) return; let t0 = null; const passo = n => { if (!Fx.f || Fx.gravando) return; if (t0 == null) { t0 = n; if (som) PrismaSom.toca(som); } const t = (n - t0) / 1000; fxMostra(t, t < Fx.f.dura); if (Fx.f && t < Fx.f.dura) Fx.raf = requestAnimationFrame(passo); }; Fx.raf = requestAnimationFrame(passo); };
+  comSom() ? somMonta(Fx.f.roteiro()).then(vai) : vai(null);   // a imagem espera o som ficar pronto, para os dois saírem juntos
+}
 async function fxAbrir(tocar = true, junto = null) {   // junto: a espera de quem chamou, para não haver duas em seguida
-  const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); if (Fx.guarda && !Fx.f && !Fx.lote && !Fx.guarda.f.perdida && Fx.guarda.marca === fxMarca()) { try { return await fxRetoma(vez, tocar, junto); } catch (e) { console.warn('feixe guardado', e); if (vez !== Fx.abre) return false; } }
+  const vez = ++Fx.abre; fxPausa(); if (Fx.guarda && !Fx.f && !Fx.lote && !Fx.guarda.f.perdida && Fx.guarda.marca === fxMarca()) { try { return await fxRetoma(vez, tocar, junto); } catch (e) { console.warn('feixe guardado', e); if (vez !== Fx.abre) return false; } }
   fxSolta(); Fx.marca = fxMarca(); if (!Fx.lote) telaVideo(true); fxProgresso(0, 1);
   const esp = Fx.lote ? null : junto || esperaCurta('Preparando o vídeo', Adiante.pega() ? 450 : 0), de = junto ? .4 : 0; let fotos = null, n = 0; const anda = () => esp?.valor(de + (1 - de) * Math.min(.95, ++n / 7)); try {
     esp?.texto('Preparando o vídeo'); fxBotoes(); fxAviso(''); if (esp) await quadroPintado(); if (vez !== Fx.abre) return false;
@@ -3644,11 +3674,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) fxDes
 // de volta à foto, no mesmo modo em que o vídeo estava
 const FOTO_DO_MODO = { transversal: 'galeria', classica: 'classico', espectral: 'espectral', detalhe: 'detalhe', morph: 'morph', foco: 'foco' };
 function fxFechar() {
-  if (Fx.gravando || !noVideo()) return; Fx.abre++; cancelAnimationFrame(Fx.raf); fxAviso(''); Capa.segura(); if (Fx.aj?.mexeu) fxGuardaAjuste(Fx.modo, Fx.aj.v); if (Fx.aj?.pele) { fxPeleGuarda(); savePair(); } const ly = FOTO_DO_MODO[Fx.modo]; fxSolta(true); mountPanel(null); telaVideo(false);
+  if (Fx.gravando || !noVideo()) return; Fx.abre++; fxPausa(); fxAviso(''); Capa.segura(); if (Fx.aj?.mexeu) fxGuardaAjuste(Fx.modo, Fx.aj.v); if (Fx.aj?.pele) { fxPeleGuarda(); savePair(); } const ly = FOTO_DO_MODO[Fx.modo]; fxSolta(true); mountPanel(null); telaVideo(false);
   animT = 1; if (ly && ly !== opts.layout) Mesa.modo(ly); else render(); updateSave(); Capa.solta();
 }
 async function fxMuda(modo, luz) {
-  if (Fx.gravando) return; Mesa.lembra(FOTO_DO_MODO[modo]); Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); if (!Est.trabalho) await fxAbrir(); return; } const f = Fx.f, vez = Fx.vez = (Fx.vez || 0) + 1; cancelAnimationFrame(Fx.raf); Capa.segura(); fxBotoes(); fxProgresso(0, 1); fxAviso('');
+  if (Fx.gravando) return; Mesa.lembra(FOTO_DO_MODO[modo]); Fx.modo = modo; Fx.luz = luz; if (!Fx.f) { fxBotoes(); if (!Est.trabalho) await fxAbrir(); return; } const f = Fx.f, vez = Fx.vez = (Fx.vez || 0) + 1; fxPausa(); Capa.segura(); fxBotoes(); fxProgresso(0, 1); fxAviso('');
   const le = modo === 'evolucao' && evoLista().some(e => !evoPronta.has(e.id)), esp = le ? esperaCurta('Lendo as fotos do meio', 250) : null; await new Promise(r => setTimeout(r, 30)); if (Fx.f !== f || Fx.vez !== vez) { esp?.fecha(); return; }
   try { fxLupas(f.fotos, modo); f.foco = opts.foco; if (modo === 'evolucao') { let n = 0; const total = evoLista().length; await evoPoe(f, t => { esp?.nota(t); esp?.valor(n++ / total); }); if (Fx.f !== f || Fx.modo !== modo) return; } f.dias = evoDias(); f.datas = fxDatasDe(); f.selo = fxSelo(); f.olhar = fxOlhar(); f.monta(evoCena(modo), luz, fxAjuste(modo)); fxMostra(0); fxBotoes(); await esp?.fecha(); if (Fx.f !== f || Fx.vez !== vez) return; Capa.solta(); fxToca(); }
   catch (e) { console.warn('feixe', e); fxAviso('Não consegui montar esta composição.'); Capa.solta(); } finally { esp?.fecha(); if (Fx.vez === vez) Capa.solta(); }
@@ -3707,7 +3737,7 @@ function evoGrade() {
   $('evoVazio').hidden = !!L.length; $('evoAng').hidden = evoTodos || iguais.length === todas.length;
 }
 async function evoImporta(fs) {
-  if (!fs.length) return; cancelAnimationFrame(Fx.raf);
+  if (!fs.length) return; fxPausa();
   try {
     if (Pj && curComp) { const T = trabalho([{ nome: 'Guardando as fotos', n: fs.length, s: .3 }, { nome: 'Lendo as datas', n: fs.length, s: .03 }, { nome: 'Preparando as fotos', n: fs.length, s: .35 }]); let ad = []; try { ad = await importToProject(fs, 'D', null); } finally { await T.fecha(); } const novas = [...ad, ...(ad.reused || [])]; ad.forEach(r => curComp.D.push(r.id)); await saveComp(); evoGuarda([...evoIds(), ...novas.map(r => r.id)]); if (ad.skipped?.length) Fx.evoErro = 'Não entrou: ' + ad.skipped.join('; '); }
     else for (const f of fs.slice(0, EVO_MAX - evoSoltas.length)) {
@@ -3743,7 +3773,7 @@ const fxAjK = () => Fx.aj.k === 'AD' ? ['A', 'D'] : [Fx.aj.k], fxAjPts = new Map
 const fxPeleBase = s => ({ L: { ...Fx.f.fotos[s].lupa }, o: opts.lupa?.[s] ? { ...opts.lupa[s] } : null, z: lupaZoomOf(s), g: opts.lupaR?.[s] || 0 });
 const fxTemPele = () => !!(Fx.f?.c.janelas && Fx.f.fotos.A.lupa && Fx.f.fotos.D.lupa);
 function fxAjEntra(k, alvo = 'rosto') {
-  const f = Fx.f; if (!f || Fx.gravando || Fx.lote || Fx.aj) return; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); f.trava = null; const tem = fxTemPele();
+  const f = Fx.f; if (!f || Fx.gravando || Fx.lote || Fx.aj) return; fxPausa(); cancelAnimationFrame(Fx.assenta); f.trava = null; const tem = fxTemPele();
   Fx.aj = { k: k || 'D', v: fxAjuste(Fx.modo), alvo: tem ? alvo : 'rosto', ks: { rosto: 'D', pele: 'AD' }, base: tem ? { A: fxPeleBase('A'), D: fxPeleBase('D') } : null }; mountPanel(null); painelTopo('fxAj'); Hist.antes(true); fxAjMostra();
 }
 function fxAjAlvo(v, k) { const J = Fx.aj; if (!J || v === J.alvo || v === 'pele' && !J.base) return; J.ks[J.alvo] = J.k; J.alvo = v; J.k = J.ks[v]; if (k && J.k !== 'AD') J.k = k; }
@@ -3801,7 +3831,7 @@ const fxPonto = e => { const q = Fx.f.out.getBoundingClientRect(); return { x: (
 const fxAreas = t => { const f = Fx.f, esp = f.esp, C = f.cena(t), b = PrismaFeixe.Foco.base(f.R.A.lm); return [{ luzes: f.luzes(0).map((l, i) => { const x = C.x + (l.x - C.x) * C.z + C.dx, y = C.y + (l.y - C.y) * C.z + C.dy; return { ...l, x: esp ? W - x : x, y, rx: l.rx * C.z, ry: l.ry * C.z, ang: esp ? -l.ang : l.ang, v: i ? -1 : 1 }; }), l: f.c.esc * C.z, giro: (esp ? -1 : 1) * (Math.atan2(b.ex[1], b.ex[0]) + f.K.A.g) }]; };
 const fxFocoLigado = () => Fx.f && !Fx.gravando && Fx.modo === 'foco';
 // prende a câmera onde ela está e vai para o instante do foco; o dedo passa a contar dali
-function fxFocoPrende() { const f = Fx.f; cancelAnimationFrame(Fx.raf); cancelAnimationFrame(Fx.assenta); if (!f.trava || f.trava.k) { const C = f.cena(fxFocoT()); f.trava = { x: C.x, y: C.y, r: C.r, k: 0 }; } if (Math.abs(Fx.t - fxFocoT()) > .01) { f.ult = null; fxMostra(fxFocoT()); return true; } return false; }
+function fxFocoPrende() { const f = Fx.f; fxPausa(); cancelAnimationFrame(Fx.assenta); if (!f.trava || f.trava.k) { const C = f.cena(fxFocoT()); f.trava = { x: C.x, y: C.y, r: C.r, k: 0 }; } if (Math.abs(Fx.t - fxFocoT()) > .01) { f.ult = null; fxMostra(fxFocoT()); return true; } return false; }
 function fxFocoSolta() { const f = Fx.f; if (!f?.trava) return; const t0 = performance.now(), passo = n => { if (Fx.f !== f || !f.trava || fxLuzDrag) return; const u = Math.min(1, Math.max(0, n - t0) / 380); f.trava.k = u * u * (3 - 2 * u); if (u >= 1) f.trava = null; f.ult = null; if (Math.abs(Fx.t - fxFocoT()) < .01) fxMostra(fxFocoT()); if (f.trava) Fx.assenta = requestAnimationFrame(passo); }; Fx.assenta = requestAnimationFrame(passo); }
 function fxFocoMuda(n) { focoGuarda(n); Fx.f.mudaFoco(opts.foco); }
 $('fxTela').addEventListener('pointerdown', e => {
@@ -3824,7 +3854,7 @@ $('fxTela').addEventListener('pointermove', e => {
 const fxSoltaDedo = e => { if (!fxDedos.delete(e.pointerId)) return; if (fxDedos.size || !fxLuzDrag) return; fxLuzDrag = null; if (Fx.moveu) { fxFocoSolta(); savePair(); } };
 $('fxTela').addEventListener('pointerup', fxSoltaDedo); $('fxTela').addEventListener('pointercancel', e => { fxSoltaDedo(e); Fx.moveu = false; });
 $('fxTela').addEventListener('wheel', e => { if (!fxFocoLigado()) return; e.preventDefault(); fxFocoPrende(); const f = focoAtual(); fxFocoMuda({ ...f, r: f.r * (e.deltaY < 0 ? 1.03 : 0.97) }); fxMostra(fxFocoT()); clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { fxFocoSolta(); savePair(); }, 250); }, { passive: false });
-$('fxTempo').oninput = () => { $('fxLinha').classList.add('parado'); cancelAnimationFrame(Fx.raf); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
+$('fxTempo').oninput = () => { $('fxLinha').classList.add('parado'); fxPausa(); if (Fx.f) fxMostra(Fx.f.dura * $('fxTempo').value / 1000, true); }; $('fxTempo').onchange = () => { if (Fx.f && !Fx.gravando) fxMostra(Fx.f.dura * $('fxTempo').value / 1000); };
 document.querySelectorAll('#fxModo button').forEach(b => b.onclick = () => fxMuda(b.dataset.m, Fx.luz)); document.querySelectorAll('#fxLuz button').forEach(b => b.onclick = () => fxMuda(Fx.modo, b.dataset.l));
 $('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = fxDatasDe(); fxMostra(Fx.t); };
 $('fxSelo').onchange = () => { try { localStorage.setItem('prisma.fxSelo', $('fxSelo').checked ? '1' : '0'); } catch (_) {} if (Fx.f) { Fx.f.selo = fxSelo(); fxMostra(Fx.t); } };
@@ -3835,19 +3865,19 @@ try { $('fxOlhar').checked = localStorage.getItem('prisma.fxOlhar') !== '0'; } c
 $('fxOlhar').onchange = () => { try { localStorage.setItem('prisma.fxOlhar', $('fxOlhar').checked ? '1' : '0'); } catch (_) {} };
 const fxNome = ext => { const d = new Date(), pad = x => String(x).padStart(2, '0'); return (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'feixe-' + Fx.modo + '-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext; };
 $('fxFoto').onclick = async () => {   // salva o instante que está na tela
-  if (!Fx.f || Fx.gravando) return; cancelAnimationFrame(Fx.raf); Fx.f.ult = null; fxMostra(Fx.t); const blob = await new Promise(r => Fx.f.out.toBlob(r, 'image/jpeg', .95)); entrega([new File([blob], fxNome('jpg'), { type: 'image/jpeg' })]);
+  if (!Fx.f || Fx.gravando) return; fxPausa(); Fx.f.ult = null; fxMostra(Fx.t); const blob = await new Promise(r => Fx.f.out.toBlob(r, 'image/jpeg', .95)); entrega([new File([blob], fxNome('jpg'), { type: 'image/jpeg' })]);
 };
 // a espera com os anéis é só enfeite: se falhar, o vídeo segue
 function fxEspera(texto, em) { try { return window.PrismaEspera?.nova(texto, em && { em }) || null; } catch (e) { console.warn('espera', e); return null; } }
 async function fxGravar(deixa) {   // deixa: a espera continua na tela, para quem chamou desfazer já com o resultado por baixo
-  cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); const f = Fx.f; f.trava = null; f.ult = null; await keepAwake(true);
+  fxPausa(); Fx.gravando = true; recordingAnim = true; fxBotoes(); const f = Fx.f; f.trava = null; f.ult = null; await keepAwake(true);
   const esp = Fx.espera || fxEspera('Gerando o vídeo'); if (!Fx.lote) { Fx.parar = false; esp?.nota?.(nomeVideo(Fx.modo)); esp?.parar?.(() => { Fx.parar = true; esp.texto('Parando'); }); } esp?.zera();
-  try { return await animQuadroAQuadro(f.dura, { cv: f.out, antes: q => f.adianta?.(q), desenha: t => { if (Fx.parar) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; esp?.valor(t / f.dura); }, aviso: () => {} }); }
+  try { const som = await somMonta(f.roteiro()); return await animQuadroAQuadro(f.dura, { cv: f.out, som, antes: q => f.adianta?.(q), desenha: t => { if (Fx.parar) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; esp?.valor(t / f.dura); }, aviso: () => {} }); }
   finally { Fx.gravando = false; recordingAnim = false; if (!Fx.lote) { fxMostra(f.dura); if (!working && !queue.length && !importing) keepAwake(false); } if (deixa) Fx.aberta = esp; else if (!Fx.espera) esp?.fecha(); fxBotoes(); }
 }
 $('fxVideo').onclick = async () => {
   if (!Fx.f || Fx.gravando) return; let r = null, erro = null; try { r = await fxGravar(true); } catch (e) { erro = e; } const esp = Fx.aberta; Fx.aberta = null; updateSave();
-  try { const capa = r && Fx.f && await new Promise(ok => Fx.f.out.toBlob(ok, 'image/jpeg', .95)); if (r) await entrega([new File([r.blob], fxNome(r.ext), { type: r.mime })], capa && new File([capa], fxNome('jpg').replace('feixe-', 'capa-'), { type: 'image/jpeg' })); else if (!Fx.parar) overlay(null, erro ? 'O vídeo não saiu: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.', [['Fechar', closeOut]]); }
+  try { const capa = r && Fx.f && await new Promise(ok => Fx.f.out.toBlob(ok, 'image/jpeg', .95)); if (r) await entrega([Object.assign(new File([r.blob], fxNome(r.ext), { type: r.mime }), { som: r.som })], capa && new File([capa], fxNome('jpg').replace('feixe-', 'capa-'), { type: 'image/jpeg' })); else if (!Fx.parar) overlay(null, erro ? 'O vídeo não saiu: ' + erro.message : 'Este navegador não grava o vídeo quadro a quadro.', [['Fechar', closeOut]]); }
   finally { esp?.fecha(); Fx.parar = false; }
 };
 $('vtog').onclick = () => { const v = $('view'), full = v.classList.toggle('full'); $('vtog').textContent = full ? '3:4' : '9:16'; medeMesa(); };
@@ -4822,7 +4852,7 @@ const Mesa = {
     const f = [shotById(fonte.selA), shotById(fonte.selD)], falta = !f.every(fotoLida); let ok = false;
     try {
       const u = await this.mini(fonte, ly); if (this.troca !== vez) return false;
-      if (dentro) { Capa.segura(); if (video) { Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); fxBotoes(); } await Capa.mostra(u); }
+      if (dentro) { Capa.segura(); if (video) { Fx.abre++; fxPausa(); fxSolta(); fxBotoes(); } await Capa.mostra(u); }
       else {   // de fora: imagem, ângulo, comparação e modo já estão no lugar quando a página aparece, e só depois começa o trabalho pesado
         const im = await Capa.prepara(u || (fonte.mini ? '' : fonte.out)); if (this.troca !== vez) return false; Capa.limpa(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c0d0f'; ctx.fillRect(0, 0, W, H); if (picking) closePick(); telaVideo(false); clearItems(); linked = true; pairShots = []; curComp = c; c.angle = fonte.name; this.rec = fonte; opts.layout = ly; $('app').classList.add('proj');
         $('app').classList.add('ja'); show('edit'); mountState(true); this.barra(); this.marcaModo(ly); medeMesa(); Capa.poe(im); $('view').getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => $('app').classList.remove('ja'))); if (!Est.trabalho) await quadroPintado(); if (this.troca !== vez) return false;   // ja: nasce no tamanho e no estado certos, sem deslizar até eles
@@ -5141,7 +5171,7 @@ function pickIndexForAngle(list, id, pose) {
 }
 function openPick(c) {
   if (!Pj || !c) return;
-  if (noVideo()) { Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); telaVideo(false); } else fxDescarta();
+  if (noVideo()) { Fx.abre++; fxPausa(); fxSolta(); telaVideo(false); } else fxDescarta();
   if (linked) { savePair(); Mesa.guarda(); clearItems(); linked = false; }
   Mesa.rec = null; Mesa.troca = 0; Mesa.vez++; Capa.limpa(); curComp = c; c.angle ||= 'Frente'; c.U ||= []; c.angles ||= [];
   pickA = compList(c, 'A'); pickD = compList(c, 'D');
@@ -5352,7 +5382,7 @@ function localDay(t) { const d = new Date(t); return `${d.getFullYear()}-${pad2(
 function dateLabel(c) { return (c.date || localDay(c.t)).split('-').reverse().join('/'); }
 function openFolder(c) {
   if (!c || !Pj) return;
-  if (noVideo()) { Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); telaVideo(false); } else fxDescarta();
+  if (noVideo()) { Fx.abre++; fxPausa(); fxSolta(); telaVideo(false); } else fxDescarta();
   if (screen === 'edit') { rememberDraft(); Mesa.guarda(); saveComp(); }
   if (linked) { clearItems(); linked = false; }
   Mesa.rec = null; Mesa.troca = 0; Mesa.vez++; Capa.limpa(); closePick(); $('app').classList.remove('proj'); curComp = c;
@@ -5408,7 +5438,7 @@ function gConta() {
   const n = gAlvos().length, f = n * G.fotos.size, juntos = G.como !== 'cada' && G.videos.length * n > 1, v = juntos && G.como === 'bloco' ? 1 : n * G.videos.length, q = (k, um, mais) => k + ' ' + (k === 1 ? um : mais);
   document.querySelectorAll('#gFotos button').forEach(b => b.setAttribute('aria-pressed', String(G.fotos.has(b.dataset.k)))); document.querySelectorAll('#gVideos button').forEach(b => { const i = G.videos.indexOf(b.dataset.k); b.setAttribute('aria-pressed', String(i >= 0)); b.querySelector('i').textContent = juntos && i >= 0 ? i + 1 : ''; });
   document.querySelectorAll('#gCmps button').forEach(b => b.setAttribute('aria-pressed', String(G.cmps.has(b.dataset.k)))); document.querySelectorAll('#gAngs button').forEach(b => b.setAttribute('aria-pressed', String(G.angs.has(b.dataset.k)))); document.querySelectorAll('#gComo button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === G.como)));
-  $('gComoBox').hidden = G.videos.length * n < 2; const s = juntos ? Math.round(n * G.videos.reduce((a, m) => a + ctDura(m) + .5, 0)) : 0, demais = !juntos && v > LIMITE_VIDEOS;
+  $('gSomL').hidden = !G.videos.length || !window.PrismaSom; $('gComoBox').hidden = G.videos.length * n < 2; const s = juntos ? Math.round(n * G.videos.reduce((a, m) => a + ctDura(m) + .5, 0)) : 0, demais = !juntos && v > LIMITE_VIDEOS;
   $('gNota').textContent = !n ? 'Nenhuma montagem com esse ângulo e essa comparação.' : demais ? 'São ' + v + ' vídeos. Gere até ' + LIMITE_VIDEOS + ' por vez, para o celular não ficar sem memória.' : juntos ? 'Na ordem dos números. Cerca de ' + s + ' s' + (G.como === 'partes' ? ', cortado entre uma animação e outra para os stories.' : '.') : '';
   $('gOk').textContent = f || v ? 'Gerar ' + [f && q(f, 'foto', 'fotos'), v && (juntos && G.como === 'partes' ? q(v, 'parte', 'partes') : q(v, 'vídeo', 'vídeos'))].filter(Boolean).join(' e ') : 'Gerar'; $('gOk').disabled = !n || !(f || v) || demais; $('gVer').hidden = !juntos || !n;
 }
@@ -5428,7 +5458,7 @@ $('gVer').onclick = () => { $('geraDlg').close(); gVe(gAlvos(), [...G.videos]); 
 async function gVolta(c, rec, ly, video) { fxSolta(); telaVideo(false); if (rec) { Mesa.rec = null; await Mesa.carrega(c, rec, ly); Mesa.barra(); } else { opts.layout = ly; setLayout(ly); } render(); updateSave(); if (video) { Fx.modo = video; await fxAbrir(); } }
 async function gera(alvos, fotos, videos, como) {
   if (Est.trabalho || !alvos.length) return; const c = linked ? curComp : null, rec = Mesa.rec, ly0 = opts.layout, video0 = noVideo() ? Fx.modo : null, F = [], V = [], fora = [], nF = alvos.length * fotos.length, nV = alvos.length * videos.length, junto = como !== 'cada' && nV > 1; let erro = null;
-  if (c) { savePair(); Mesa.guarda(); } if (video0) { Fx.abre++; cancelAnimationFrame(Fx.raf); }
+  if (c) { savePair(); Mesa.guarda(); } if (video0) { Fx.abre++; fxPausa(); }
   const T = trabalho([{ nome: 'Gerando as fotos', n: nF, s: .8 }, { nome: junto ? 'Montando o vídeo contínuo' : 'Gerando os vídeos', n: nV, s: 16 }]); T.parar(() => { Fx.parar = true; }); Fx.parar = false; Fx.lote = true; await T.coberta; fxSolta();
   Fx.espera = { valor: q => T.parcial(q), texto() {}, zera() {}, nota() {}, fecha() {} }; const nome = g => g ? nomeCurto(g.nome) + ' · ' : '';
   try {
@@ -5440,10 +5470,10 @@ async function gera(alvos, fotos, videos, como) {
       T.etapa(junto ? 'Montando o vídeo contínuo' : 'Gerando os vídeos', nV); await keepAwake(true);
       if (junto) {
         const passos = ctPassos(c, alvos, videos); Fx.gravando = recordingAnim = true; let feito = 0; const r = await ctGrava(passos, { bloco: como === 'bloco', partes: como === 'partes' }, (i, k) => { while (feito < i) { T.feito(); feito++; } T.nota(passos[i].nome + ' · ' + (i + 1) + ' de ' + passos.length); T.parcial(k); });
-        const raiz = (c ? nomeDoArquivo(c, alvos.length > 1 ? 'varios-angulos' : alvos[0]?.nome || curComp.angle) : 'antes-depois') + '_continuo'; if (r.bloco) V.push(new File([r.bloco], raiz + '.mp4', { type: 'video/mp4' })); r.partes.forEach((q, i) => V.push(new File([q.blob], raiz + '_parte-' + (i + 1) + '-de-' + r.partes.length + '_' + q.modo + '.mp4', { type: 'video/mp4' })));
+        const raiz = (c ? nomeDoArquivo(c, alvos.length > 1 ? 'varios-angulos' : alvos[0]?.nome || curComp.angle) : 'antes-depois') + '_continuo'; if (r.bloco) V.push(new File([r.bloco], raiz + '.mp4', { type: 'video/mp4' })); r.partes.forEach((q, i) => V.push(new File([q.blob], raiz + '_parte-' + (i + 1) + '-de-' + r.partes.length + '_' + q.modo + '.mp4', { type: 'video/mp4' }))); V.forEach((f, i) => { f.som = r.som; f.capa = r.partes[i]?.capa || r.capa; });
       } else for (const g of alvos) for (const [fonte, L] of g ? porFonte(g, videos, m => m === 'transversal' ? modoDe(g.base) : LAYOUT_DO_FEIXE[m] || modoDe(g.base)) : [[null, videos]]) {
         if (T.parou) break; T.nota(nome(g) + nomeVideo(L[0])); T.parcial(0); fxSolta(); Fx.modo = L[0]; if (fonte && !await Mesa.carrega(c, fonte) || !await fxAbrir(false)) { L.forEach(m => fora.push(nome(g) + nomeVideo(m))); erro ||= Fx.erro; T.feito(L.length); continue; }
-        for (const m of L) { if (T.parou) break; T.nota(nome(g) + nomeVideo(m)); try { if (Fx.modo !== m) await fxMonta(m); const q = await fxGravar(); if (q) V.push(new File([q.blob], (c ? nomeDoArquivo(c, fonte.name) : 'antes-depois') + '_video-' + m + '.' + q.ext, { type: q.mime })); else fora.push(nome(g) + nomeVideo(m)); } catch (e) { if (!T.parou) { console.warn('vídeo', e); erro = e; fora.push(nome(g) + nomeVideo(m)); } } T.feito(); }
+        for (const m of L) { if (T.parou) break; T.nota(nome(g) + nomeVideo(m)); try { if (Fx.modo !== m) await fxMonta(m); const q = await fxGravar(); if (q) V.push(Object.assign(new File([q.blob], (c ? nomeDoArquivo(c, fonte.name) : 'antes-depois') + '_video-' + m + '.' + q.ext, { type: q.mime }), { som: q.som, capa: fxMini() })); else fora.push(nome(g) + nomeVideo(m)); } catch (e) { if (!T.parou) { console.warn('vídeo', e); erro = e; fora.push(nome(g) + nomeVideo(m)); } } T.feito(); }
       }
     }
   } catch (e) { if (!T.parou) { console.error(e); erro = e; window.__plog?.('gerar: ' + (e.message || e)); } }
@@ -5454,7 +5484,7 @@ async function gera(alvos, fotos, videos, como) {
 // ver o vídeo contínuo antes de gerar, na própria prévia
 async function gVe(alvos, videos) {
   if (Est.trabalho || Fx.vendo) return; const c = linked ? curComp : null, rec = Mesa.rec, ly = opts.layout, volta = noVideo() ? Fx.modo : videos[0]; if (c) { savePair(); Mesa.guarda(); }
-  Fx.abre++; cancelAnimationFrame(Fx.raf); fxSolta(); telaVideo(true); Fx.vendo = recordingAnim = true; Fx.parar = false; $('app').dataset.vendo = '1'; const passos = ctPassos(c, alvos, videos); let erro = null;
+  Fx.abre++; fxPausa(); fxSolta(); telaVideo(true); Fx.vendo = recordingAnim = true; Fx.parar = false; $('app').dataset.vendo = '1'; const passos = ctPassos(c, alvos, videos); let erro = null;
   try { await ctToca(passos, (i, k) => { fxProgresso(i + Math.min(1, k), passos.length); }); } catch (e) { if (!Fx.parar) { console.warn('contínuo', e); erro = e; } } finally { Fx.vendo = recordingAnim = Fx.parar = false; delete $('app').dataset.vendo; }
   Capa.segura(); await gVolta(c, rec, ly, volta); Capa.solta(); if (erro) setStatus('Não consegui mostrar: ' + erro.message, false);
 }
@@ -5469,8 +5499,8 @@ async function entrega(arquivos, capa) {   // capa: o último quadro do vídeo, 
 async function mostraPronto(L, nota, capa) {
   const V = L.filter(f => /^video/.test(f.type)), F = L.filter(f => !/^video/.test(f.type)), urls = L.map(f => URL.createObjectURL(f)), box = $('outPecas'), q = (n, um, mais) => n + ' ' + (n === 1 ? um : mais), fecha = () => { box.replaceChildren(); box.hidden = true; box.className = ''; closeOut(); urls.forEach(u => URL.revokeObjectURL(u)); };
   const salva = A => async b => { const r = await shareFiles(A); if (r === false) A.forEach(f => download(f, f.name)); if (r !== null) { b.textContent = 'Enviado'; setTimeout(() => { if (b.isConnected) b.textContent = b.dataset.t; }, 2500); } }, botao = (A, um, mais, cls) => [A.length === 1 ? 'Salvar ' + um : 'Salvar ' + (A.length === 2 ? 'os 2 ' : 'os ' + A.length + ' ') + mais, salva(A), cls];
-  const texto = [F.length && q(F.length, 'foto', 'fotos'), V.length && q(V.length, 'vídeo', 'vídeos')].filter(Boolean).join(' e ') + (L.length === 1 ? (F.length ? ' pronta' : ' pronto') : F.length && !V.length ? ' prontas' : ' prontos');
-  const pecas = L.map((f, i) => { const v = /^video/.test(f.type), e = document.createElement(v ? 'video' : 'img'); if (v) { e.muted = e.playsInline = true; e.loop = L.length === 1; e.autoplay = L.length === 1; e.controls = L.length === 1; e.preload = 'metadata'; if (capa && L.length === 1) { urls.push(URL.createObjectURL(capa)); e.poster = urls.at(-1); } if (L.length > 1) e.onclick = () => e.paused ? e.play() : e.pause(); } else e.alt = ''; e.src = urls[i] + (v && L.length > 1 ? '#t=3' : ''); return e; });
+  const texto = [F.length && q(F.length, 'foto', 'fotos'), V.length && q(V.length, 'vídeo', 'vídeos')].filter(Boolean).join(' e ') + (L.length === 1 ? (F.length ? ' pronta' : ' pronto') : F.length && !V.length ? ' prontas' : ' prontos') + (V.length && V.every(f => f.som) ? ', com som' : '');
+  const pecas = L.map((f, i) => { const v = /^video/.test(f.type), e = document.createElement(v ? 'video' : 'img'); if (v) { e.playsInline = true; e.muted = !f.som; e.loop = e.autoplay = L.length === 1 && !f.som; e.controls = L.length === 1; e.preload = 'metadata'; if (f.capa && (L.length > 1 || f.som)) e.poster = f.capa; if (f.som) e.onplay = () => box.querySelectorAll('video').forEach(x => { if (x !== e) x.pause(); }); if (capa && L.length === 1) { urls.push(URL.createObjectURL(capa)); e.poster = urls.at(-1); } if (L.length > 1) e.onclick = () => e.paused ? e.play() : e.pause(); } else e.alt = ''; e.src = urls[i] + (v && L.length > 1 && !f.capa ? '#t=3' : ''); return e; });
   await Promise.race([Promise.all(pecas.map(e => e.decode ? e.decode().catch(() => {}) : 0)), pausa(1500)]);
   overlay(null, texto + '. ' + nota + (V.length ? 'Salve agora: o Prisma não guarda vídeo, mas gera de novo quando você quiser.' : ''), [
     ...(mediaPortal && V.length === 1 ? [['Usar no Media Studio', () => { parent.postMessage({ type: 'prisma:disco', file: new File([V[0]], 'Prisma.mp4', { type: V[0].type }) }, location.origin); fecha(); }, 'primary']] : []),

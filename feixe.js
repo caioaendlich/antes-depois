@@ -616,6 +616,12 @@ class Filme{
   saiu(){const N=this.G.N,fim=Math.max(...[[0,0],[W,0],[0,H],[W,H]].map(p=>p[0]*N[0]+p[1]*N[1]))-this.G.U0-COST[0];for(let t=-this.t0;t<4;t+=1/60)if(estado(t+this.t0,this.c).b>fim)return t;return 2}
   // o primeiro instante em que a borda aparece na tela: antes disso a costura seria só espera
   entra(){const N=this.G.N,ini=Math.min(...[[0,0],[W,0],[0,H],[W,H]].map(p=>p[0]*N[0]+p[1]*N[1]))-this.G.U0-COST[1];for(let t=-this.t0;t<2;t+=1/60)if(estado(t+this.t0,this.c).b>ini)return Math.max(-this.t0,t-1/60);return -this.t0}
+  // o que o filme conta para o som (som.js): quando a luz cruza a tela e por onde vai, e o instante de cada acontecimento. de e ate: o trecho que vai tocar dentro do vídeo contínuo; os tempos saem contados a partir de de
+  roteiro(de=0,ate=this.dura){
+    const c=this.c,G=this.G,N=G.N,deitada=Math.abs(N[0])>.35*Math.hypot(...N.slice(0,2)),b=t=>estado(t+this.t0,c).b,meio=(W*N[0]+H*N[1])/2-G.U0,fora=this.saiu(),pan=[];let centro=0;while(centro<2&&b(de+centro)<meio)centro+=1/120;
+    for(let t=de;t<fora+.1;t+=.1){const x=deitada?(b(t)+G.U0-H/2*N[1])/N[0]:W/2;pan.push([t-de,CLR(((this.esp?W-x:x)/W-.5)*1.1,-.6,.6)])}
+    const tira=v=>Array.isArray(v)?v.map(tira):Number.isFinite(v)?v-de:v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,q])=>[k,k==='para'?q:tira(q)])):v,{olha,...T}=c.tempo||{},ultima=!this.segue;
+    return {dura:ate-de,ultima,luz:{centro,pan},T:c.tempo?tira(T):null,olha:olha&&ultima?tira(olha):null,evo:!!c.evo,foco:!!c.foco,morph:!!c.morph&&!c.foco&&!c.evo,chega:!!c.perto,perto:c.foto||!c.perto?null:[c.perto.t0-this.t0-de,c.perto.t0+c.perto.dura-this.t0-de]}}
   /* desenha o instante t (0 = primeiro quadro do vídeo) e devolve a tela */
   pousa(tv){   // Espectral: os rostos sobem depois que a luz passou. Devolve quanto já subiram
     const c=this.c,k=bate(tv,...c.tempo.sobe);if(k!==c.subiu){c.subiu=k;for(const q of 'AD')c.olho[q]=[c.pousa[q][0],c.pousa[q][1]+c.sobe*(1-k)]}return k}
