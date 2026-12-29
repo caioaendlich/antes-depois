@@ -1627,14 +1627,20 @@ function resetModel(error) {
   for (const pending of wwait.values()) pending.rej(error);
   wwait.clear();
 }
+// O motor de recorte segura mais de 300 MB. Sem foto para ler ele sai da memória, e volta sozinho quando chega outra: sobra folga para montar e gravar (29/12/2026)
+let folga = 0;
+function motorDescansa(ms = 6000) {
+  clearTimeout(folga); if (!worker) return; const ocupado = () => working || queue.length || wwait.size || importing;
+  if (!ms) { if (!wwait.size) resetModel(new Error('O recorte descansou.')); return; } folga = setTimeout(() => ocupado() || Est.trabalho ? motorDescansa() : motorDescansa(0), ms);
+}
 function ligaWorker() {
-  if (worker) return worker;
+  clearTimeout(folga); if (worker) return worker;
   worker = new Worker('aiw.js');
   worker.onmessage = e => { const d = e.data;
     if (d.type === 'prog') setStatus('Preparando recorte ' + Math.round(d.p * 100) + '%', true);
     else if (d.type === 'ready') { session = true; sessionOk?.(true); }
     else if (d.type === 'out' || d.type === 'err') { const w = wwait.get(d.id);
-      if (w) { wwait.delete(d.id); d.type === 'out' ? w.res(d.data) : w.rej(new Error(d.msg)); } else if (d.type === 'err') sessionNo?.(new Error(d.msg)); } };
+      if (w) { wwait.delete(d.id); d.type === 'out' ? w.res(d.data) : w.rej(new Error(d.msg)); } else if (d.type === 'err') sessionNo?.(new Error(d.msg)); if (!wwait.size) motorDescansa(); } };
   worker.onerror = () => { const error = new Error('O processamento do recorte foi interrompido. Toque em Tentar recorte novamente.'), no = sessionNo; resetModel(error); no?.(error); };
   return worker;
 }
@@ -1657,7 +1663,7 @@ function lerPartes(it) {
 // a foto só vai para o arquivo depois da leitura de cabelo, pele e roupa; antes dela a camisa ainda aparece no pescoço
 async function comPartes(...its) { for (const it of its) for (let k = 0; k < 3 && !it.partes && it.src?.width; k++) await Promise.resolve(lerPartes(it)).catch(() => {}); }
 function loadModel() {
-  if (sessionP) return sessionP;
+  clearTimeout(folga); if (sessionP) return sessionP;
   sessionP = new Promise((res, rej) => {
     sessionOk = res; sessionNo = rej; try { ligaWorker(); } catch (e) { rej(new Error('Não consegui iniciar o recorte.')); return; }
     setStatus('Preparando recorte…', true);
@@ -3615,7 +3621,7 @@ const Adiante = {
   agenda() { clearTimeout(this.t); if (this.l && this.m !== fxMarca()) this.larga(); this.t = setTimeout(() => this.le(), 1400); },
   async le() {
     if (!PrismaFeixe.Filme.le || !this.livre()) return; const m = fxMarca(); if (this.m === m || Fx.guarda?.marca === m) return; const f = {};
-    try { for (const s of ['A', 'D']) f[s] = await fxFoto(s); if (!this.livre() || fxMarca() !== m) return; const l = this.l = PrismaFeixe.Filme.le(f); this.m = m; await Promise.all([l.A, l.D]); }
+    try { for (const s of ['A', 'D']) f[s] = await fxFoto(s); if (!this.livre() || fxMarca() !== m) return; const l = this.l = PrismaFeixe.Filme.le(f, true); this.m = m; await Promise.all([l.A, l.D]); }
     catch (_) { if (this.m === m) this.larga(); } finally { for (const q of Object.values(f)) if (q.copia) freeCanvas(q.copia); }
   },
   pega() { return this.l && this.m === fxMarca() ? this.l : null; }
@@ -4907,7 +4913,7 @@ async function completa(c, refaz, escolhidos) {
     const ler = [...new Set(plano.flatMap(p => [p.a, p.d]))].filter(s => !fotoLida(s)), vistas = new Set(); let faltam = plano.length, recortou = !ler.length, avisa = null; const novidade = () => new Promise(r => { avisa = r; }), segue = () => { avisa?.(); avisa = null; };
     T.preve('Montando as comparações', Math.min(2, plano.length)); T.etapa('Recortando as fotos', ler.length);
     const montando = () => { recortou = true; T.etapa('Montando as comparações', faltam); segue(); }, baixa = () => { faltam--; if (recortou) T.feito(); }; if (recortou) montando();
-    const recorte = (async () => { try { for (const s of ler) { if (T.parou) break; if (!await leFoto(s)) fora.push(s.id); vistas.add(s); T.feito(); segue(); } } finally { if (!recortou) montando(); } })();
+    const recorte = (async () => { try { for (const s of ler) { if (T.parou) break; if (!await leFoto(s)) fora.push(s.id); vistas.add(s); T.feito(); segue(); } } finally { if (!recortou) montando(); motorDescansa(0); } })();   // tudo lido: o motor já pode sair
     try {
       for (const p of plano) {
         while (!recortou && ![p.a, p.d].every(s => fotoLida(s) || vistas.has(s))) await novidade(); if (!fotoLida(p.a) || !fotoLida(p.d)) { baixa(); continue; } if (T.parou && feitas.length) break; let n = 0;

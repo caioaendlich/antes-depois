@@ -462,8 +462,8 @@ const COST=[120,330];   // a borda da costura vai à frente da lâmina, senão o
 class Filme{
   /* fotos: {A, D} como em cabeca(). modo: transversal | classica | espectral | detalhe | morph | foco. foco: {x, y, r} ou {lista, i, modo}. luz: lado | cima. datas: ['AAAA-MM-DD', ...] */
   // começa a ler as duas fotos e devolve já. Quem tem as fotos paradas na tela pode chamar antes, e entregar o resultado em lidas quando o vídeo for pedido
-  static le(fotos){const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),giro=(ga+gd)/2,vista=Math.abs(giro)<15?'frente':Math.abs(giro)<50?'45':'perfil',esp=vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;
-    const A=leCabeca(fotos.A,esp),D=(async()=>{if(!Obra.L)await A.catch(()=>{});await respira();return leCabeca(fotos.D,esp)})();for(const p of [A,D])p.catch(()=>{});return {giro,vista,esp,A,D}}
+  static le(fotos,calma=false){const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),giro=(ga+gd)/2,vista=Math.abs(giro)<15?'frente':Math.abs(giro)<50?'45':'perfil',esp=vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;
+    const A=leCabeca(fotos.A,esp),D=(async()=>{if(calma||!Obra.L)await A.catch(()=>{});await respira();return leCabeca(fotos.D,esp)})();for(const p of [A,D])p.catch(()=>{});return {giro,vista,esp,A,D}}
   static async cria({fotos,lidas=null,meio=null,dias=[],foco=null,modo='transversal',luz='lado',datas=[],selo=[],olhar=false,ajuste=null,aviso=()=>{}}){
     const f=new Filme();f.fotos=fotos;f.foco=foco;f.R={};
     try{const L=lidas||Filme.le(fotos);f.giro=L.giro;f.vista=L.vista;f.esp=L.esp;aviso('Lendo as fotos');for(const k of 'AD'){f.R[k]=await L[k];aviso('Lendo as fotos')}
