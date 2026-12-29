@@ -427,10 +427,9 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
   <div class="row3"><button class="btn primary" id="pNew" type="button">＋ Projeto</button><button class="btn" id="pAdd" type="button">＋ Fotos</button><button class="btn" id="managePhotos" type="button">Álbum</button></div>
   <div class="pmore">
     <span class="lbl">Paciente</span>
-    <div class="row4">
+    <div class="row3">
       <button class="btn small" id="pBackup" type="button">Backup</button>
-      <button class="btn small" id="pShare" type="button">Originais</button>
-      <button class="btn small" id="manageProjects" type="button">Selecionar</button>
+      <button class="btn small" id="pShare" type="button">Salvar originais</button>
       <button class="btn small" id="pDel" type="button">Deletar</button>
     </div>
   </div>
@@ -438,6 +437,7 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 
 <section id="projectFolder" class="scr" hidden>
   <div class="folderHead"><h2 id="folderTitle"></h2><button class="btn small" id="folderMais" type="button" aria-label="Mais opções do projeto">⋯</button></div>
+  <p id="folderNota" class="note" hidden></p>
   <button class="btn primary big" id="completa" type="button"><b>Montagem completa</b><small></small></button>
   <div class="row3" id="folderAlbum"><button class="btn" id="folderMao" type="button">Escolher à mão</button><button class="btn" id="folderAdd" type="button">＋ Fotos</button><button class="btn" id="folderPatient" type="button">Álbum</button></div>
   <div id="folderAngles"></div>
@@ -667,9 +667,9 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 <div class="exScroll" id="exScroll"><p class="note" id="exDescription"></p>
 <div id="exSessions"></div><div class="exGrid" id="exGrid"></div></div>
 <div class="exBar" id="exBar">
-<div class="exRow" id="exBulk"><span id="exCount" aria-live="polite"></span><button class="btn small" id="exAll">Todos</button><button class="btn small" id="exClear">Limpar</button><button class="btn small primary" id="exUse" hidden>Usar neste projeto</button><button class="btn small" id="exDownload">Salvar na galeria</button><button class="btn small danger" id="exDelete">Deletar</button><button class="btn small" id="exMore" type="button" aria-label="Mais ações">⋯</button></div>
+<div class="exRow" id="exBulk"><span id="exCount" aria-live="polite"></span><button class="btn small" id="exClear">Limpar</button><button class="btn small primary" id="exUse" hidden>Usar neste projeto</button><button class="btn small" id="exDownload">Salvar na galeria</button><button class="btn small danger" id="exDelete">Deletar</button><button class="btn small" id="exMore" type="button" aria-label="Mais ações">⋯</button></div>
 <div class="exRow" id="exGoRow" hidden><span id="exSummary"></span><button class="btn primary" id="exGo" type="button">Pronto</button></div>
-<div class="exRow" id="exClassify"><button class="btn" id="exBefore">Antes</button><button class="btn" id="exAfter">Depois</button><button class="btn" id="exUnknown">Classificar</button></div>
+<div class="exRow" id="exClassify"><button class="btn" id="exBefore">Antes</button><button class="btn" id="exAfter">Depois</button><button class="btn" id="exUnknown">Nenhum</button></div>
 </div></div></section>
 <span class="chip" id="statusChip" role="status"><span id="status"></span></span>
 <canvas id="brushLoupe" width="240" height="240" aria-label="Lupa de precisão" hidden style="position:fixed;width:120px;height:120px;border:2px solid #e8ebf3;border-radius:50%;z-index:60;pointer-events:none;background:#222;box-shadow:0 2px 12px #0008"></canvas>
@@ -3427,6 +3427,8 @@ function quadroSRGB() {
   try { const q = document.createElement('canvas'); q.width = cv.width; q.height = cv.height; const g = q.getContext('2d', { colorSpace: 'srgb' }); if (!g) return cv; g.drawImage(cv, 0, 0); return q; }
   catch (_) { return cv; }
 }
+// deixa o aparelho atender o resto entre um quadro e outro. O setTimeout do Safari segura 4 ms cada vez; por aqui não segura
+const cede = (() => { if (typeof MessageChannel === 'undefined') return () => new Promise(r => setTimeout(r, 0)); const c = new MessageChannel(), L = []; c.port1.onmessage = () => L.shift()?.(); return () => new Promise(r => { L.push(r); c.port2.postMessage(0); }); })();
 async function animQuadroAQuadro(ANIM, alvo) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
   const FPS = 60, N = Math.round(ANIM * FPS), tela = alvo.cv, w = tela.width, h = tela.height;   // Caio 06/12/2026: 60 quadros por segundo
@@ -3440,11 +3442,11 @@ async function animQuadroAQuadro(ANIM, alvo) {
   const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
   let falha = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, corDoVideo(m)), error: e => { falha = e; } }); ve.configure(cfg);
   for (let i = 0; i < N && !falha; i++) {
-    alvo.desenha(i / FPS);
+    await alvo.antes?.(n => (i + n) / FPS); alvo.desenha(i / FPS);
     const fr = new VideoFrame(tela, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: i % 210 === 0 }); fr.close();
     if (i % 6 === 0) alvo.aviso('Gerando o vídeo… ' + Math.round(100 * i / N) + '%');
     while (ve.encodeQueueSize > 3 && !falha) await new Promise(r => setTimeout(r, 5));
-    await new Promise(r => setTimeout(r, 0));
+    await cede();
   }
   if (falha) throw falha;
   await ve.flush(); ve.close(); mux.finalize();
@@ -3458,7 +3460,7 @@ async function codecDeVideo(w, h, FPS) {
 }
 async function ctCena(passo, i, ultima, velha) {   // deixa a animação i pronta; guarda antes o último quadro da anterior
   if (i) velha.getContext('2d').drawImage(Fx.f.out, 0, 0); if (!await passo.prepara() || !Fx.f) return null; const f = Fx.f; f.trava = null; f.ult = null; f.segue = !ultima;
-  const de = i ? f.entra() : 0, ate = f.fimContinuo(ultima), saiu = i ? f.saiu() : -9; return { de, ate, poe: t => { if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); if (t < saiu) f.costura(velha, t); Fx.t = t; } };
+  const de = i ? f.entra() : 0, ate = f.fimContinuo(ultima), saiu = i ? f.saiu() : -9; return { de, ate, antes: q => f.adianta?.(q), poe: t => { if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); if (t < saiu) f.costura(velha, t); Fx.t = t; } };
 }
 async function ctGrava(passos, como, conta) {
   const FPS = 60, cfg = await codecDeVideo(W, H, FPS); if (!cfg) throw new Error('Este aparelho não consegue gravar o vídeo.'); const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.mjs');
@@ -3469,9 +3471,9 @@ async function ctGrava(passos, como, conta) {
       conta(i, 0); const cena = await ctCena(passos[i], i, i === passos.length - 1, velha); if (Fx.parar) throw new Error('Parado'); if (!cena) throw new Error('Não consegui montar ' + passos[i].nome + '.');
       const N = Math.round((cena.ate - cena.de) * FPS); inicio.push(Math.round(n * 1e6 / FPS)); partes.push({ mux: como.partes ? novo() : null, modo: passos[i].modo });
       for (let k = 0; k < N; k++, n++) {
-        if (Fx.parar) throw new Error('Parado'); if (falha) throw falha; cena.poe(cena.de + k / FPS);
+        if (Fx.parar) throw new Error('Parado'); if (falha) throw falha; await cena.antes?.(q => cena.de + (k + q) / FPS); cena.poe(cena.de + k / FPS);
         const fr = new VideoFrame(Fx.f.out, { timestamp: Math.round(n * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(fr, { keyFrame: k % 210 === 0 }); fr.close();
-        if (k % 6 === 0) conta(i, k / N); while (ve.encodeQueueSize > 3 && !falha) await new Promise(r => setTimeout(r, 5)); await new Promise(r => setTimeout(r, 0));
+        if (k % 6 === 0) conta(i, k / N); while (ve.encodeQueueSize > 3 && !falha) await new Promise(r => setTimeout(r, 5)); await cede();
       }
       if (i < passos.length - 1) cena.poe(cena.ate); feitas++;
     }
@@ -3568,15 +3570,29 @@ function fxToca() { $('fxLinha').classList.remove('parado'); cancelAnimationFram
 async function fxAbrir(tocar = true, junto = null) {   // junto: a espera de quem chamou, para não haver duas em seguida
   const vez = ++Fx.abre; cancelAnimationFrame(Fx.raf); if (Fx.guarda && !Fx.f && !Fx.lote && !Fx.guarda.f.perdida && Fx.guarda.marca === fxMarca()) { try { return await fxRetoma(vez, tocar, junto); } catch (e) { console.warn('feixe guardado', e); if (vez !== Fx.abre) return false; } }
   fxSolta(); Fx.marca = fxMarca(); if (!Fx.lote) telaVideo(true); fxProgresso(0, 1);
-  const esp = Fx.lote ? null : junto || esperaCurta('Preparando o vídeo', 0), de = junto ? .4 : 0; let fotos = null, n = 0; const anda = () => esp?.valor(de + (1 - de) * Math.min(.95, ++n / 7)); try {
+  const esp = Fx.lote ? null : junto || esperaCurta('Preparando o vídeo', Adiante.pega()?.pronta ? 450 : 0), de = junto ? .4 : 0; let fotos = null, n = 0; const anda = () => esp?.valor(de + (1 - de) * Math.min(.95, ++n / 7)); try {
     esp?.texto('Preparando o vídeo'); fxBotoes(); fxAviso(''); if (esp) await quadroPintado(); if (vez !== Fx.abre) return false;
     fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); anda(); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]]));
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
-    const f = await PrismaFeixe.Filme.cria({ fotos, modo: evoCena(Fx.modo), luz: Fx.luz, foco: opts.foco, datas: fxDatasDe(), dias: evoDias(), meio: Fx.modo === 'evolucao' ? evoPoe : null, selo: fxSelo(), olhar: fxOlhar(), ajuste: fxAjuste(Fx.modo), aviso: t => { if (vez !== Fx.abre) return; anda(); esp?.nota(t); } });
+    const f = await PrismaFeixe.Filme.cria({ fotos, lidas: Adiante.pega(), modo: evoCena(Fx.modo), luz: Fx.luz, foco: opts.foco, datas: fxDatasDe(), dias: evoDias(), meio: Fx.modo === 'evolucao' ? evoPoe : null, selo: fxSelo(), olhar: fxOlhar(), ajuste: fxAjuste(Fx.modo), aviso: t => { if (vez !== Fx.abre) return; anda(); esp?.nota(t); } });
     if (vez !== Fx.abre) { f.fecha(); return false; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; if (!Fx.lote) { $('fxTela').replaceChildren(f.out); fxMostra(0); requestAnimationFrame(() => $('fxTela').classList.add('on')); } fxBotoes(); await esp?.fecha(); if (vez !== Fx.abre) return false; if (tocar) fxToca(); return true;
   } catch (e) { if (vez !== Fx.abre) return false; console.warn('feixe', e); Fx.erro = e; if (!Fx.lote) fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); return false; }
   finally { esp?.fecha(); }
 }
+// Com a montagem parada na tela, as duas fotos já vão sendo lidas para o vídeo, fora da linha principal. Quando o Vídeo é tocado, quase só falta desenhar
+const Adiante = {
+  t: 0, m: '', l: null,
+  livre: () => screen === 'edit' && !picking && !noVideo() && !Est.trabalho && !Mesa.troca && !recordingAnim && !document.hidden && !stroke && !Hist.dedos.size && parPronto(),
+  larga() { this.l = null; this.m = ''; },
+  agenda() { clearTimeout(this.t); if (this.l && this.m !== fxMarca()) this.larga(); this.t = setTimeout(() => this.le(), 1400); },
+  async le() {
+    if (!PrismaFeixe.Filme.le || !this.livre()) return; const m = fxMarca(); if (this.m === m || Fx.guarda?.marca === m) return; const f = {};
+    try { for (const s of ['A', 'D']) f[s] = await fxFoto(s); if (!this.livre() || fxMarca() !== m) return; const l = this.l = PrismaFeixe.Filme.le(f); this.m = m; await Promise.all([l.A, l.D]); l.pronta = true; }
+    catch (_) { if (this.m === m) this.larga(); } finally { for (const q of Object.values(f)) if (q.copia) freeCanvas(q.copia); }
+  },
+  pega() { return this.l && this.m === fxMarca() ? this.l : null; }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) Adiante.larga(); });
 // o que, se mudar, obriga a ler as fotos de novo para o vídeo
 const marcaFoto = it => it && [it.shot?.id ?? it.id, it._pint || 0, it.retouch, it.skin, it.blood, it.headwear, it.recolor], fxMarca = () => JSON.stringify([curComp?.id || 0, opts.neckCut || 0, ...['A', 'D'].map(s => marcaFoto(items[s][sel[s]]))]);
 // Alternar entre foto e vídeo da mesma montagem não refaz tudo: o filme espera guardado um pouco. Se a foto mudou, ou o app precisa da memória, ele é descartado
@@ -3792,7 +3808,7 @@ function fxEspera(texto, em) { try { return window.PrismaEspera?.nova(texto, em 
 async function fxGravar() {
   cancelAnimationFrame(Fx.raf); Fx.gravando = true; recordingAnim = true; fxBotoes(); const f = Fx.f; f.trava = null; f.ult = null; await keepAwake(true);
   const esp = Fx.espera || fxEspera('Gerando o vídeo'); if (!Fx.lote) { Fx.parar = false; esp?.nota?.(nomeVideo(Fx.modo)); esp?.parar?.(() => { Fx.parar = true; esp.texto('Parando'); }); } esp?.zera();
-  try { return await animQuadroAQuadro(f.dura, { cv: f.out, desenha: t => { if (Fx.parar) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; esp?.valor(t / f.dura); }, aviso: () => {} }); }
+  try { return await animQuadroAQuadro(f.dura, { cv: f.out, antes: q => f.adianta?.(q), desenha: t => { if (Fx.parar) throw new Error('Parado'); if (f.perdida) throw new Error('O aparelho interrompeu a luz. Mantenha o Prisma aberto e tente de novo.'); f.quadro(t); Fx.t = t; esp?.valor(t / f.dura); }, aviso: () => {} }); }
   finally { Fx.gravando = false; recordingAnim = false; if (!Fx.lote) { fxMostra(f.dura); if (!working && !queue.length && !importing) keepAwake(false); } if (!Fx.espera) esp?.fecha(); fxBotoes(); }
 }
 $('fxVideo').onclick = async () => {
@@ -4511,7 +4527,7 @@ async function runDet() {
 }
 function show(s) {
   if (window.__plog && s !== screen) __plog('tela ' + s);
-  if (s === 'edit') mountState(false);
+  if (s === 'edit') mountState(false); else Adiante.larga();
   screen = s;
   $('home').hidden = s !== 'home'; $('proj').hidden = s !== 'proj'; $('app').hidden = s !== 'edit';
   $('projectFolder').hidden = s !== 'folder';
@@ -4534,7 +4550,7 @@ async function renderHome() {
   const order = pSortGet(); $('pSort').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.o === order)));
   const az = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
   let ps = []; try { ps = (await DB.all('projects')).sort(order === 'az' ? (a, b) => az.compare((a.name || '').trim(), (b.name || '').trim()) : (a, b) => (b.u || 0) - (a.u || 0)); } catch (e) { window.__plog && __plog('o banco de fotos não abriu: ' + (e && (e.name + ' ' + e.message) || e), true); setStatus('Armazenamento indisponível', false); }
-  poeContinua(ps); const box = $('projList'); box.innerHTML = ''; $('pSort').parentElement.hidden = !ps.length;
+  poeContinua(ps); const box = $('projList'); box.innerHTML = ''; $('pSort').parentElement.hidden = ps.length < 5;   // com poucos pacientes não há o que ordenar
   if (!ps.length) { box.innerHTML = '<p class="note">Nenhum paciente ainda.</p>'; return; }
   const raw = ($('pSearch').value || '').trim(), q = raw ? slug(raw).replace(/-/g, ' ').trim() : ''; // slug('') devolve 'paciente': sem esta checagem a lista ficava vazia
   if (q) ps = ps.filter(p => slug(p.name).replace(/-/g, ' ').includes(q));
@@ -4586,7 +4602,7 @@ function renderProj() {
     const capa = c.out || c.angles?.find(a => a.out)?.out, th = capa ? '<span class="cth2 one"><img alt="" src="' + capa + '"></span>' : '<span class="cth2">' + (a ? '<img alt="" src="' + a.thumb + '">' : '<span></span>') + (d ? '<img alt="" src="' + d.thumb + '">' : '<span></span>') + '</span>';
     b.innerHTML = th + '<span><b></b><small></small></span><i>›</i>';
     b.querySelector('b').textContent = (c.proto === 'lt' || (c.proto == null && c.lt) ? 'Light Touch · ' : c.proto === 'neon' ? 'NEON · ' : c.proto === 'bodyhd' ? 'Body HD · ' : 'Projeto ') + dateLabel(c) + (comps.filter(other => dateLabel(other) === dateLabel(c)).length > 1 ? ' · ' + new Date(c.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '');
-    b.querySelector('small').textContent = c.A.length + ' antes · ' + c.D.length + ' depois' + ((c.U || []).length ? ' · ' + c.U.length + ' para classificar' : '') + ' · ' + contaDe({ comps: [c] });
+    const nf = projectPhotos(c).length; b.querySelector('small').textContent = contaDe({ comps: [c] }) + ' · ' + nf + (nf === 1 ? ' foto' : ' fotos') + ((c.U || []).length ? ' · ' + c.U.length + ' sem Antes ou Depois' : '');
     const menu = () => itemMenu('projects', null, c.id, 'Projeto ' + dateLabel(c));
     bindCard(b, () => openFolder(c), menu);
     box.appendChild(cardRow(b, menu));
@@ -4639,7 +4655,7 @@ const Guarda = {
   marca: () => JSON.stringify([Mesa.rec?.id, opts, tf, ...['A', 'D'].map(s => marcaFoto(items[s][sel[s]]))]),
   livre: () => linked && !!Mesa.rec && !picking && screen === 'edit' && !Est.trabalho && !Mesa.troca && !recordingAnim && !Hist.dedos.size && parPronto(),
   zera() { this.m = this.livre() ? this.marca() : ''; },
-  pede(ms = 700) { clearTimeout(this.t); this.t = setTimeout(() => this.ja(), ms); },
+  pede(ms = 700) { clearTimeout(this.t); this.t = setTimeout(() => this.ja(), ms); Adiante.agenda(); },
   ja() { clearTimeout(this.t); if (!this.livre()) return; const m = this.marca(); if (m === this.m) return; const abriu = !this.m; this.m = m; if (!abriu) savePair(); }
 };
 for (const t of ['pointerup', 'change', 'click']) window.addEventListener(t, () => Guarda.pede(), { capture: true, passive: true });
@@ -4656,7 +4672,7 @@ function trabalho(etapas) {
   // etapa que dura um piscar não chega a aparecer: cada nome fica na tela o bastante para ser lido
   let nome = '', desde = 0; const mostra = () => { const t = A.texto, n = performance.now(); if (t !== nome && (!nome || n - desde > 700)) { nome = t; desde = n; E?.texto(t); } if (t === nome) E?.nota?.(A.detalhe); E?.valor(A.valor()); }, bate = () => { if (vivo) { mostra(); setTimeout(bate, 110); } };
   Est.mudo++; $('app').inert = $('top').inert = true; $('statusChip').classList.remove('on'); window.__ocupado = true; keepAwake(true);
-  const T = Est.trabalho = { A, etapa: (n, q, s) => { A.etapa(n, q, s); mostra(); }, feito: q => A.feito(q), parcial: q => A.parcial(q), nota: t => A.nota(t), parou: false, espera: E,
+  const T = Est.trabalho = { A, etapa: (n, q, s) => { A.etapa(n, q, s); mostra(); }, feito: q => A.feito(q), parcial: q => A.parcial(q), preve: (n, q) => A.preve(n, q), nota: t => { if (!T.parou) A.nota(t); }, parou: false, espera: E,
     parar(fn) { E?.parar?.(() => { if (T.parou) return; T.parou = true; A.nota('Parando'); mostra(); fn?.(); }); },
     // arruma a tela de baixo primeiro e só então a espera se desfaz
     async fecha(arruma) {
@@ -4728,7 +4744,7 @@ const Mesa = {
   chave: (r, ly) => r.id + '-' + ly,
   async mini(r, ly) { const k = this.chave(r, ly); if (this.minis.has(k)) return this.minis.get(k); const q = await DB.get('blobs', 'mini-' + k).catch(() => null); if (q?.url) this.minis.set(k, q.url); return q?.url || null; },
   reduz() { const w = 405, h = 720, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, w, h); const u = c.toDataURL('image/jpeg', .84); freeCanvas(c); return u; },
-  async poeMini(r, ly, u) { const k = this.chave(r, ly); this.minis.set(k, u); if (this.minis.size > 160) this.minis.delete(this.minis.keys().next().value); if (ly === 'classico' || !r.out) { r.out = u; r.mini = 1; if (curComp && (!curComp.out || baseAngle(r.name) === 'Frente')) curComp.out = u; } await DB.put('blobs', { id: 'mini-' + k, url: u }).catch(() => {}); },
+  async poeMini(r, ly, u) { const k = this.chave(r, ly); this.minis.set(k, u); if (this.minis.size > 160) this.minis.delete(this.minis.keys().next().value); if (ly === 'classico' || !r.out) { r.out = u; r.outLy = ly; r.mini = 1; if (curComp && (!curComp.out || baseAngle(r.name) === 'Frente')) curComp.out = u; } await DB.put('blobs', { id: 'mini-' + k, url: u }).catch(() => {}); },
   // a miniatura do modo aberto acompanha o que foi ajustado
   guarda(ja) { const r = this.rec; if (!r || !linked || picking || !parPronto() || noVideo() || tool !== 'move' || opts.layout === 'morph' && animT < 1 || !this.suja && !ja) return; this.suja = false; this.poeMini(r, opts.layout, this.reduz()).then(() => saveComp()); },
   novo(c, nome, a, d, q = {}) { return { id: newId('angle'), name: nome, t: Date.now(), selA: a.id, selD: d.id, tf: q.tf || null, edit: { opts: { ...estiloDe(c.edit?.opts), layout: 'classico', nova: 1 }, backgroundRemoved: q.fundo !== true }, out: '', mini: 1, auto: !q.tf }; },
@@ -4739,7 +4755,7 @@ const Mesa = {
     try {
       if (!linked && !picking && (items.A.length || items.D.length)) { freeStash = { A: items.A, D: items.D, sel: { ...sel }, tf: { A: { ...tf.A }, D: { ...tf.D } } }; ['A', 'D'].forEach(s => { items[s].forEach(release); items[s] = []; }); }
       const tem = linked ? { A: items.A[0], D: items.D[0] } : {}, agora = linked && tem.A && tem.D ? snapshotEdit() : null;
-      queue.length = 0; curComp = c; this.rec = rec; c.angle = rec.name; c.selA = a.id; c.selD = d.id; c.tf = withAutoBase(cloneValue(rec.tf), rec.auto); c.edit = cloneValue(rec.edit); if (picking) closePick(); linked = true; pairShots = [[a, d]]; fxDescarta();
+      queue.length = 0; curComp = c; this.rec = rec; c.angle = rec.name; c.selA = a.id; c.selD = d.id; c.tf = withAutoBase(cloneValue(rec.tf), rec.auto); c.edit = cloneValue(rec.edit); if (picking) closePick(); linked = true; pairShots = [[a, d]]; fxDescarta(); Adiante.larga();
       const novo = {}, usa = {}; for (const [s, f] of [['A', a], ['D', d]]) { const v = tem[s]; usa[s] = !!(v && v.shot === f && v.cut && v.status !== 'erro' && marcaDaEdicao(agora, s, f.id) === marcaDaEdicao(c.edit, s, f.id)); novo[s] = usa[s] ? v : itemFromShot(f, s, true); }
       for (const s of ['A', 'D']) { items[s].forEach(it => { if (it !== novo.A && it !== novo.D) release(it); }); items[s] = [novo[s]]; sel[s] = 0; }
       if (tool !== 'move') setTool('move'); restoreFinish(c.edit); pairTf = [c.tf || (!rec.auto && d.adj?.tf) || null]; loadPairTf(0); animT = 1; if (ly) setLayout(ly); setActive('A'); $('app').classList.add('proj');
@@ -4769,7 +4785,7 @@ const Mesa = {
       c.angle = fonte.name; this.rec = fonte; opts.layout = ly; this.barra(); this.marcaModo(ly);
       const esp = this.esp = esperaCurta(falta ? 'Recortando as fotos' : video ? 'Preparando o vídeo' : 'Abrindo a montagem', video ? 0 : falta ? 60 : 900);
       try { if (video) await quadroPintado(); ok = await this.carrega(c, fonte, ly, q => esp.valor(video ? q * .4 : q)); if (this.troca !== vez) return false; if (ok) { await anelPronto(); await focoPronto(); render(); } } finally { if (!(ok && video && this.troca === vez)) await esp.fecha(); }
-      if (this.troca !== vez) return false; this.troca = 0; this.suja = !u && ok; Guarda.zera(); this.barra(); if (ok) this.lembraOnde(); if (painel === 'photosPanel') this.fotos();
+      if (this.troca !== vez) return false; this.troca = 0; this.suja = !u && ok; Guarda.zera(); Adiante.agenda(); this.barra(); if (ok) this.lembraOnde(); if (painel === 'photosPanel') this.fotos();
       if (ok && video) { Fx.modo = Fx.modo || modoDoFeixe(ly); await fxAbrir(true, esp); } else if (!ok) { telaVideo(false); render(); }
       return ok;
     } catch (e) { console.error(e); window.__plog?.('abrir montagem: ' + (e.message || e)); setStatus('Não consegui abrir esta montagem: ' + (e.message || 'erro'), false); return false; }
@@ -4832,6 +4848,7 @@ function planoDe(c, bases = ORDEM_ANGULOS) {
   return P;
 }
 const ultimaDe = c => { try { const u = JSON.parse(localStorage.getItem('prisma.ultimo') || 'null'); return u?.c === c.id && (c.angles || []).find(a => a.id === u.a) || null; } catch (_) { return null; } };   // onde ele parou neste projeto
+const primeiraDe = c => { const k = g => { const i = ORDEM_ANGULOS.indexOf(baseAngle(g.nome)); return (i < 0 ? 9 : i) * 10 + ordemDaComparacao(PhotoDates.comparisonLabel(g.nome)); }; return combinacoes(c).slice().sort((x, y) => k(x) - k(y))[0]?.base; };
 const jaTem = (c, nome) => combinacoes(c).some(g => g.nome === nome);
 async function completa(c, refaz, escolhidos) {
   if (!c || !Pj || Est.trabalho) return; curComp = c; const fotos = [...compList(c, 'A'), ...compList(c, 'D')], semZoom = fotos.filter(s => s.zoomMetaVersion !== 1), semRosto = fotos.filter(precisaRosto);
@@ -4844,13 +4861,20 @@ async function completa(c, refaz, escolhidos) {
     for (const s of semZoom) { await leZoom(s); T.feito(); if (T.parou) break; }
     T.etapa('Procurando os rostos', semRosto.length); for (const s of semRosto) { if (T.parou) break; await leRosto(s); T.feito(); }
     T.etapa('Escolhendo os melhores pares', 1); await pausa(30); const plano = T.parou ? [] : (escolhidos || planoDe(c)).filter(p => !jaTem(c, p.nome)); T.feito();
-    const ler = [...new Set(plano.flatMap(p => [p.a, p.d]))].filter(s => !fotoLida(s)); T.etapa('Recortando as fotos', ler.length);
-    for (const s of ler) { if (T.parou) break; if (!await leFoto(s)) fora.push(s.id); T.feito(); }
-    const pode = plano.filter(p => fotoLida(p.a) && fotoLida(p.d)); T.etapa('Montando as comparações', pode.length);
-    for (const p of pode) { if (T.parou && feitas.length) break; let n = 0; const r = await montaUma(c, p, t => { T.nota(nomeCurto(p.nome) + ' · ' + t); T.parcial(n++ / MODOS_FOTO.length); }).catch(e => { console.error(e); erro = e; return null; }); if (r) feitas.push(r); else fora.push(p.nome); T.feito(); if (T.parou) break; }
+    // O recorte roda numa linha de trabalho à parte. Enquanto uma foto é recortada, as comparações que já têm as duas fotos vão sendo montadas: no fim sobra pouco
+    const ler = [...new Set(plano.flatMap(p => [p.a, p.d]))].filter(s => !fotoLida(s)), vistas = new Set(); let faltam = plano.length, recortou = !ler.length, avisa = null; const novidade = () => new Promise(r => { avisa = r; }), segue = () => { avisa?.(); avisa = null; };
+    T.preve('Montando as comparações', Math.min(2, plano.length)); T.etapa('Recortando as fotos', ler.length);
+    const montando = () => { recortou = true; T.etapa('Montando as comparações', faltam); segue(); }, baixa = () => { faltam--; if (recortou) T.feito(); }; if (recortou) montando();
+    const recorte = (async () => { try { for (const s of ler) { if (T.parou) break; if (!await leFoto(s)) fora.push(s.id); vistas.add(s); T.feito(); segue(); } } finally { if (!recortou) montando(); } })();
+    try {
+      for (const p of plano) {
+        while (!recortou && ![p.a, p.d].every(s => fotoLida(s) || vistas.has(s))) await novidade(); if (!fotoLida(p.a) || !fotoLida(p.d)) { baixa(); continue; } if (T.parou && feitas.length) break; let n = 0;
+        const r = await montaUma(c, p, t => { if (recortou) { T.nota(nomeCurto(p.nome) + ' · ' + t); T.parcial(n / MODOS_FOTO.length); } n++; }).catch(e => { console.error(e); erro = e; return null; }); if (r) feitas.push(r); else fora.push(p.nome); baixa(); if (T.parou) break;
+      }
+    } finally { await recorte; }
     if (feitas.length) { await touchProj(); await saveComp(); }
   } catch (e) { console.error(e); erro = e; window.__plog?.('montagem completa: ' + (e.message || e)); }
-  const primeira = feitas[0] || combinacoes(c)[0]?.base; clearItems(); linked = false; Mesa.rec = null;
+  const primeira = feitas[0] || ultimaDe(c) || primeiraDe(c); clearItems(); linked = false; Mesa.rec = null;
   await T.fecha(async () => { if (primeira) await abreSemEspera(c, primeira); else openFolder(c); });
   if (!feitas.length && !primeira) { overlay(null, erro ? 'A montagem parou: ' + (erro.message || 'erro') + '. Toque de novo para continuar de onde parou.' : T.parou ? 'Você parou antes da primeira montagem ficar pronta.' : 'Não encontrei Antes e Depois do mesmo ângulo com o rosto visível. Escolha as fotos à mão.', [...(erro || T.parou ? [] : [['Escolher à mão', () => { closeOut(); openPick(c); }, 'primary']]), ['Fechar', closeOut]]); return; }
   // deu tudo certo: a própria montagem na tela já diz. O aviso é para o que ele não veria
@@ -4910,7 +4934,8 @@ async function buildBackup() {
   for (const s of order) {
     let name = fileName(s); while (entries.some(e => e.name === name)) name = name.replace(/(_\d+)?\.jpg$/, m => '_' + (parseInt((m.match(/\d+/) || ['1'])[0]) + 1) + '.jpg');
     entries.push({ name, data: new Uint8Array(await s.blob.arrayBuffer()) });
-    meta.shots.push({ id: s.id, kind: s.kind, of: s.of || null, w: s.w, h: s.h, pyr: s.pyr || null, pose: s.pose, yaw: s.yaw, t: s.t, capturedAt: s.capturedAt, captureDay: s.captureDay, captureSubsecond: s.captureSubsecond, captureOffset: s.captureOffset, captureSource: s.captureSource, mime: s.blob.type, originalName: s.originalName, adj: s.adj || null, edge: s.edge, file: name });
+    meta.shots.push({ id: s.id, kind: s.kind, of: s.of || null, w: s.w, h: s.h, pyr: s.pyr || null, pose: s.pose, yaw: s.yaw, t: s.t, capturedAt: s.capturedAt, captureDay: s.captureDay, captureSubsecond: s.captureSubsecond, captureOffset: s.captureOffset, captureSource: s.captureSource, mime: s.blob.type, originalName: s.originalName, adj: s.adj || null, edge: s.edge, file: name,
+      poseManual: s.poseManual, focal35: s.focal35, digitalZoom: s.digitalZoom, zoomMetaVersion: s.zoomMetaVersion, eyeOpening: s.eyeOpening, _lum: s._lum, _nit: s._nit });   // o que já foi lido da foto volta junto: ângulo corrigido à mão, zoom e rosto
   }
   entries.unshift({ name: 'projeto.json', data: enc.encode(JSON.stringify(meta)) });
   const d = new Date(), zname = 'prisma_' + slug(Pj.rec.name) + '_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.zip';
@@ -4964,7 +4989,7 @@ async function restorePackage({files,meta}) {
     const m = id => map[id] || null;
     const remapEdit = edit => edit ? {...edit,...(edit.opts?.evo ? {opts:{...edit.opts,evo:{par:null,ids:(edit.opts.evo.ids||[]).map(m).filter(Boolean)}}} : {}),A:edit.A ? {...edit.A,id:m(edit.A.id)} : null,D:edit.D ? {...edit.D,id:m(edit.D.id)} : null} : undefined;
     const remapDraft = a => ({...a,selA:m(a.selA),selD:m(a.selD),edit:remapEdit(a.edit)});
-    if (meta.project.comps) rec.comps = meta.project.comps.map(c => ({...remapDraft(c),id:newId('c'),A:c.A.map(m).filter(Boolean),D:c.D.map(m).filter(Boolean),U:(c.U||[]).map(m).filter(Boolean),angles:(c.angles||[]).map(remapDraft),drafts:Object.fromEntries(Object.entries(c.drafts||{}).map(([key,a])=>[key,remapDraft(a)]))}));
+    if (meta.project.comps) rec.comps = meta.project.comps.map(c => ({...remapDraft(c),id:newId('c'),A:c.A.map(m).filter(Boolean),D:c.D.map(m).filter(Boolean),U:(c.U||[]).map(m).filter(Boolean),angles:(c.angles||[]).map(a => ({...remapDraft(a),id:newId('angle')})),drafts:Object.fromEntries(Object.entries(c.drafts||{}).map(([key,a])=>[key,remapDraft(a)]))}));
     rec.nA = shots.filter(s => s.kind === 'A').length; rec.nP = shots.filter(s => s.kind === 'D' && s.of).length; rec.cover = shots.find(s => s.kind === 'A')?.thumb || null;
     await DB.commitProject(rec,shots,[]); return pid;
 }
@@ -4976,9 +5001,9 @@ $('fileZip').onchange = async e => {
     setStatus('Restaurando…', true);
     const packages = backupPackages(await f.arrayBuffer()); let pid;
     for (const entry of packages) { pid = await restorePackage(entry); restored++; }
-    setStatus(`${restored} backup(s) restaurado(s)`, false);
+    setStatus(restored === 1 ? 'Backup restaurado' : restored + ' backups restaurados', false);
     if (restored === 1) await openProject(pid); else { show('home'); await renderHome(); }
-  } catch (err) { setStatus(`${restored ? restored + ' backup(s) restaurado(s). ' : ''}${err.message || 'Não consegui restaurar'}`, false); await renderHome(); }
+  } catch (err) { setStatus(`${restored ? restored + (restored === 1 ? ' backup restaurado. ' : ' backups restaurados. ') : ''}${err.message || 'Não consegui restaurar'}`, false); await renderHome(); }
   finally { $('home').inert = $('top').inert = false; }
 };
 
@@ -5052,7 +5077,7 @@ function pickPhoto(side,i) {
 });
 const ANGULO_CURTO = { 'Perfil esquerdo': '90° esq.', '45° esquerda': '45° esq.', Frente: 'Frontal', '45° direita': '45° dir.', 'Perfil direito': '90° dir.' };
 function pkLabels() {
-  const lab = (L, i) => L[i] ? (i + 1) + ' de ' + L.length + (L[i].pose && L[i].pose !== '—' ? ' · ' + L[i].pose : '') : L.length ? 'Escolha uma foto deste ângulo' : '';
+  const lab = (L, i) => L[i] ? (i + 1) + ' de ' + L.length + (L[i].pose && L[i].pose !== '—' ? ' · ' + (ANGULO_CURTO[Object.keys(ANGLE_POSE).find(k => ANGLE_POSE[k] === L[i].pose)] || L[i].pose) : '') : L.length ? 'Escolha uma foto deste ângulo' : '';
   $('pkLl').textContent = lab(pickA, pickL); $('pkRl').textContent = lab(pickD, pickR);
   const pose = ANGLE_POSE[baseAngle(curComp?.angle)], tem = (L, z) => L.some(s => zoomOf(s) === z && (!pose || s.yaw == null || shotPose(s) === pose)); let algum = false;
   $('pickBox').classList.toggle('semPar', !pickA.length || !pickD.length);
@@ -5290,6 +5315,7 @@ function renderFolder() {
   if (!curComp) return;
   const c = curComp, box = $('folderAngles'), G = combinacoes(c), fotos = projectPhotos(c), falta = planoDe(c).filter(p => !G.some(g => g.nome === p.nome)).length, lidas = fotos.every(s => !precisaRosto(s)), b = $('completa'), semFotos = !fotos.length, u = (c.U || []).length;
   $('folderTitle').textContent = 'Projeto ' + dateLabel(c); $('folderMais').hidden = semFotos && !G.length;
+  const nA = compList(c, 'A').length, nD = compList(c, 'D').length; $('folderNota').hidden = !(nA + nD); $('folderNota').textContent = [nA && nA + (nA === 1 ? ' foto do Antes' : ' fotos do Antes'), nD && nD + (nD === 1 ? ' foto do Depois' : ' fotos do Depois')].filter(Boolean).join(' · ');   // a separação pela data, à vista
   b.dataset.faz = semFotos ? (Pj.shots.length ? 'album' : 'fotos') : G.length && lidas && !falta ? 'abre' : 'monta';
   b.querySelector('b').textContent = { fotos: '＋ Fotos do antes e do depois', album: 'Usar fotos do álbum', abre: 'Abrir a montagem', monta: 'Montagem completa' }[b.dataset.faz];
   b.querySelector('small').textContent = semFotos ? (Pj.shots.length ? Pj.shots.length + ' fotos deste paciente' : 'O Prisma separa pelas datas') : u && !(c.A.length && c.D.length) ? u + (u === 1 ? ' foto para dizer se é Antes ou Depois' : ' fotos para dizer se são Antes ou Depois') : b.dataset.faz === 'abre' ? G.length + (G.length === 1 ? ' comparação pronta' : ' comparações prontas') : G.length && lidas ? 'Faltam ' + falta + ' de ' + (falta + G.length) + ' comparações' : 'Os melhores pares de cada ângulo, em 1×, 1× → 2× e 2×';
@@ -5321,7 +5347,7 @@ const fonteDoModo = (g, ly) => g.itens.find(a => a !== g.base && modoDe(a) === l
 const nomeLivre = (c, nome) => { const m = MODO_FIM.exec(nome), fim = m ? m[0] : '', raiz = nome.slice(0, nome.length - fim.length).replace(/ \(\d+\)$/, ''), usados = new Set((c.angles || []).map(a => a.name.replace(MODO_FIM, ''))); let n = 2; while (usados.has(raiz + ' (' + n + ')')) n++; return raiz + ' (' + n + ')' + fim; };
 function comboMenu(c, g) {
   const ids = g.itens.map(a => a.id), marca = async () => { closeOut(); await openExplorer('angles', c); ids.forEach(id => explorer.selected.add(id)); };
-  overlay(null, nomeCurto(g.nome), [['Deletar', async () => { await marca(); exCounts(); await $('exDelete').onclick(); closeExplorer(); }, 'danger'], ['Selecionar vários', async () => { await marca(); renderExplorer(); }], ['Cancelar', closeOut]]);
+  overlay(null, nomeCurto(g.nome), [['Salvar foto', () => { closeOut(); return entregaComparacoes(c, [g.base]); }, 'primary'], ['Selecionar vários', async () => { await marca(); renderExplorer(); }], ['Deletar', async () => { await marca(); exCounts(); await $('exDelete').onclick(); closeExplorer(); }, 'danger'], ['Cancelar', closeOut]]);
 }
 const porFonte = (g, modos, ly) => { const M = new Map(); for (const m of modos) { const f = fonteDoModo(g, ly(m)); M.has(f) ? M.get(f).push(m) : M.set(f, [m]); } return [...M]; };
 const LAYOUT_DO_FEIXE = { transversal: 'classico', classica: 'classico', espectral: 'espectral', detalhe: 'detalhe', morph: 'morph', foco: 'foco' };
@@ -5423,11 +5449,11 @@ function cardRow(card, menu) {
 }
 function itemMenu(kind, comp, id, title) {
   overlay(null, title, [
+    ['Selecionar vários', async () => { closeOut(); await openExplorer(kind, comp); explorer.selected.add(id); renderExplorer(); }],
     ['Deletar', async () => {
       closeOut(); await openExplorer(kind, comp); explorer.selected.add(id); exCounts();
       await $('exDelete').onclick(); closeExplorer();
     }, 'danger'],
-    ['Selecionar vários', async () => { closeOut(); await openExplorer(kind, comp); explorer.selected.add(id); renderExplorer(); }],
     ['Cancelar', closeOut]
   ]);
 }
@@ -5482,7 +5508,6 @@ $('folderAdd').onclick = () => addPhotos(curComp);
 $('folderPatient').onclick = () => { if (curComp) openExplorer('photos', curComp, { scope: 'patient', view: 'auto' }); };
 $('exAdd').onclick = () => { const ex = explorer; if (!ex) return; addPhotos(ex.comp || 'patient'); };   // sempre para o álbum; aberto de um projeto, o projeto já passa a usar
 $('exSelMode').onclick = () => { const ex = explorer; if (!ex || explorerBusy) return;
-  if (ex.view === 'auto' && ex.comp) { ex.view = 'grid'; ex.notice = ''; ex.selected.clear(); renderExplorer(); $('exScroll').scrollTop = 0; return; }
   const all = ex.visible && ex.visible.length && ex.visible.every(r => ex.selected.has(r.id)); if (all) ex.selected.clear(); else ex.visible.forEach(r => ex.selected.add(r.id));
   if (ex.kind === 'photos') paintTiles(ex); else renderExplorer(); };
 $('importPool').onclick = $('importMore').onclick = () => openPool(null);
@@ -5501,7 +5526,7 @@ async function receivePool(files, tgt, comp) {
     const reused = added.reused || [], ja = reused.length ? ` · ${reused.length} já ${reused.length === 1 ? 'estava' : 'estavam'} no álbum` : '', parou = added.stopped ? ' · você parou antes do fim' : '', fora = added.skipped?.length || 0;
     if (!c) {   // só no álbum do paciente
       for (const s of added) { s.kind = 'U'; s.of = null; await DB.put('shots', s); }
-      await touchProj(); aviso = `${added.length} de ${n} fotos novas no álbum` + ja + parou;
+      await touchProj(); aviso = (added.length === n ? n + (n === 1 ? ' foto nova' : ' fotos novas') : `${added.length} de ${n} fotos novas`) + ' no álbum' + ja + parou;
       if (explorer) explorer.notice = added.length + ' fotos novas no álbum' + ja + '. Os projetos usam as fotos daqui: abra o projeto e marque Antes ou Depois.';
     } else {
       // dentro do projeto: a foto entra no álbum e o projeto passa a usá-la; a que já estava no álbum só é ligada ao projeto
@@ -5512,7 +5537,7 @@ async function receivePool(files, tgt, comp) {
         const s = shotById(a.id); if (!reused.includes(s)) { s.kind = a.side; s.of = null; } if (!c[a.side].includes(a.id)) c[a.side].push(a.id); await DB.put('shots', s);
       }
       await touchProj(); await saveComp(); const missing = assignments.filter(x => x.side === 'U').length; if (missing) classificar = novas;
-      aviso = `${added.length} de ${n} fotos novas` + ja + parou + (missing ? '' : added.length ? ' · Antes e Depois separados pela data' : '') + (fora ? ` · ${fora} não ${fora === 1 ? 'entrou' : 'entraram'}` : '');
+      aviso = (added.length === n ? n + (n === 1 ? ' foto nova' : ' fotos novas') : `${added.length} de ${n} fotos novas`) + (missing || added.length < 2 ? '' : ', separadas pela data') + ja + parou + (fora ? ` · ${fora} não ${fora === 1 ? 'entrou' : 'entraram'}` : '');
     }
   } catch (err) { console.error(err); aviso = 'Não foi possível concluir a importação: ' + (isFull(err) ? 'falta espaço no celular' : err.message); if (isFull(err)) added = Object.assign(added || [], { full: true }); }
   finally { importing = false; $('importPool').disabled = $('importMore').disabled = false; __plog('importação: terminou'); }
@@ -5534,7 +5559,7 @@ async function receivePool(files, tgt, comp) {
     explorer.scope = 'patient';
     explorer.view = 'auto';
     explorer.onlyIds = classificar.map(s => s.id);
-    explorer.notice = 'Fotos separadas por data. Toque em Antes ou Depois no grupo que quer usar, ou em Autoclassificar tudo.';
+    explorer.notice = 'Fotos separadas por data. Toque em Antes ou Depois no grupo que quer usar, ou em Separar Antes e Depois pela data.';
     await renderExplorer();
   }
 }
@@ -5550,7 +5575,7 @@ $('exUse').onclick = async () => {
   const missing = assignments.filter(x => x.side === 'U').length;
   setStatus(pick.length + (pick.length === 1 ? ' foto do paciente' : ' fotos do paciente') + ' no projeto' + (missing ? ' · ' + missing + ' para classificar' : ' · separadas pela data de captura'), false);
   if (missing) { const ids = assignments.filter(x => x.side === 'U').map(x => x.id); await openExplorer('photos', c, { view: 'auto', scope: 'comp', onlyIds: ids });
-    explorer.notice = 'Toque em Antes ou Depois no grupo que quer usar, ou em Autoclassificar tudo.'; await renderExplorer(); }
+    explorer.notice = 'Toque em Antes ou Depois no grupo que quer usar, ou em Separar Antes e Depois pela data.'; await renderExplorer(); }
 };
 $('poolManage').onclick = openPatientPhotos;
 function exButton(text, action, parent, cls = '') {
@@ -5581,7 +5606,7 @@ async function renderExplorer() {
   let rows = [];
   const photos = ex.kind === 'photos', grouped = photos && !!ex.comp;
   if (ex.kind === 'patients') rows = (await DB.all('projects')).map(p => ({id:p.id, title:p.name, note:dateLabel(p), image:p.cover, value:p}));
-  if (ex.kind === 'projects') rows = (Pj.rec.comps || []).map(c => ({id:c.id, title:'Projeto ' + dateLabel(c), note:`${projectPhotos(c).length} fotos · ${(c.angles || []).length} ângulos`, image:c.out, value:c}));
+  if (ex.kind === 'projects') rows = (Pj.rec.comps || []).map(c => ({id:c.id, title:'Projeto ' + dateLabel(c), note:contaDe({comps:[c]}), image:c.out, value:c}));
   if (photos) {
     // Caio 19/11: as fotos ficam no paciente; o projeto só escolhe quais usa. Escopo "paciente" mostra tudo que já foi importado.
     if (grouped && !ex.scope) ex.scope = 'patient';   // abre sempre no álbum; "Usadas neste projeto" é só um filtro
@@ -5589,23 +5614,24 @@ async function renderExplorer() {
     rows = list.map(s => { const side = grouped ? sideIn(ex.comp, s.id) : (['A','D'].includes(s.kind) ? s.kind : 'U');
       return {id:s.id, side, title:SIDE_NAME[side], note:s.captureDay ? dayName(s.captureDay) + ' · captura' : 'Data de captura indisponível', image:s.thumb, value:s}; });
   }
-  if (ex.kind === 'angles') rows = (ex.comp.angles || []).map(a => ({id:a.id, title:a.name, note:dateLabel(ex.comp), image:a.out, value:a}));
+  if (ex.kind === 'angles') { const k = a => { const i = ORDEM_ANGULOS.indexOf(baseAngle(a.name)); return (i < 0 ? 9 : i) * 10 + ordemDaComparacao(PhotoDates.comparisonLabel(a.name)); };
+    rows = (ex.comp.angles || []).slice().sort((a, b) => k(a) - k(b)).map(a => ({id:a.id, title:nomeCurto(a.name), note:MODO_FIM.exec(a.name || '')?.[1] || '', image:a.out, value:a})); }
   if (explorer !== ex) return;
   ex.rows = rows;
   ex.selected = new Set([...ex.selected].filter(id => rows.some(r => r.id === id)));
   // Caio 19/11 21:36: a tela principal é a de grupos por data; foto por foto fica na aba de reclassificar
   if (!grouped) ex.view = 'grid'; else if (!ex.view) ex.view = 'auto';
   const auto = grouped && ex.view === 'auto';
-  $('exTitle').textContent = ({patients:'Pacientes',projects:'Projetos por data',photos:'Álbum do paciente',angles:'Montagens do projeto'})[ex.kind];
+  $('exTitle').textContent = ({patients:'Pacientes',projects:'Projetos',photos:'Álbum',angles:'Montagens'})[ex.kind];
   $('exDownload').textContent = ['photos','angles'].includes(ex.kind) ? 'Salvar na galeria' : 'Baixar backups';
   $('exDescription').textContent = ''; // Caio 06/12/2026: sem texto explicativo
   if (ex.notice) { setStatus(ex.notice); ex.notice = ''; }
   $('exTabs').hidden = !grouped;
   $('exAdd').hidden = !photos; $('exAdd').textContent = '＋ Adicionar';
-  $('exSelMode').hidden = !(photos || ex.kind === 'angles');
+  $('exSelMode').hidden = !rows.length || auto;
   $('exTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ex.view));
   const nP = Pj ? Pj.shots.length : 0, nC = grouped ? projectPhotos(ex.comp).length : 0;
-  $('exScope').hidden = !grouped;
+  $('exScope').hidden = !grouped || !(nC && nC < nP) && ex.scope !== 'comp';   // com o álbum inteiro no projeto os dois lados mostrariam o mesmo
   if (grouped) { const [bc, bp] = $('exScope').querySelectorAll('button'); bc.textContent = `Usadas neste projeto (${nC})`; bp.textContent = `Álbum inteiro (${nP})`;
     bc.setAttribute('aria-pressed', ex.scope === 'comp'); bp.setAttribute('aria-pressed', ex.scope === 'patient'); }
   $('exUse').hidden = !ex.useFor; $('exDelete').hidden = !!ex.useFor || photos; $('exDownload').hidden = photos; $('exMore').hidden = !photos;
@@ -5614,7 +5640,7 @@ async function renderExplorer() {
     b.className = 'btn small primary'; b.type = 'button'; b.style.marginTop = '8px'; b.textContent = 'Juntar ' + nd + (nd === 1 ? ' foto repetida' : ' fotos repetidas');
     b.onclick = () => overlay(null, 'Achei ' + nd + (nd === 1 ? ' cópia' : ' cópias') + ' de fotos que já estão no álbum (mesmo arquivo importado de novo). Fica uma de cada; projetos, montagens salvas e rascunhos passam a usar a que fica. As cópias saem do aparelho e isso não dá para desfazer.', [['Juntar', async () => { closeOut(); const n = await mergeDupes(); explorer && explorer.selected.clear(); setStatus(n + (n === 1 ? ' cópia juntada' : ' cópias juntadas') + ' · um álbum só', false); await renderExplorer(); }, 'primary'], ['Cancelar', closeOut]]);
     d.append(document.createElement('br'), b); } }
-  const filter = $('exFilter'); filter.hidden = !photos || auto;
+  const filter = $('exFilter'); filter.hidden = !photos || auto || rows.length <= 24 && !ex.filter;   // com poucas fotos as datas já separam a grade
   if (photos) {
     filter.replaceChildren(new Option('Todas as datas e grupos', ''));
     ['Antes','Depois','Para classificar'].concat(grouped && ex.scope === 'patient' ? ['Fora do projeto'] : []).forEach(k => filter.add(new Option(k, 'group:' + k)));
@@ -5636,7 +5662,7 @@ async function renderExplorer() {
     bindCard(label, () => {}, () => { if (!explorerBusy) itemMenu(ex.kind, ex.comp, r.id, r.title); }); grid.appendChild(label);
   });
   if (!visible.length && !auto) { const p = document.createElement('p'); p.textContent = 'Nenhum item aqui.'; grid.appendChild(p); }
-  $('exBulk').hidden = auto; $('exClassify').hidden = !grouped || auto; $('exGoRow').hidden = !grouped || !auto;
+  $('exGoRow').hidden = !grouped || !auto;
   if (grouped) { const c = ex.comp; $('exSummary').textContent = `${(c.A || []).length} antes · ${(c.D || []).length} depois no projeto`; $('exGo').disabled = !(c.A || []).length || !(c.D || []).length; }
   renderSessions(ex);
   exCounts();
@@ -5733,7 +5759,7 @@ function renderSessions(ex) {
   if (!days.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = ex.scope === 'comp' ? 'Este projeto ainda não usa nenhuma foto. Toque em Álbum inteiro e marque Antes ou Depois nas que quer usar.' : 'Este paciente ainda não tem fotos importadas.'; box.append(p); return; }
   const parts = days.flatMap(d => d.parts), hinted = parts.filter(x => x.hint);
   const head = document.createElement('div'); head.className = 'autoHead';
-  if (hinted.length) exButton('Autoclassificar tudo pela sugestão', () => applyGroups(hinted.map(x => ({ids:x.ids, side:x.hint}))), head, 'primary');
+  if (hinted.some(x => x.ids.some(id => sideIn(c, id) !== x.hint))) exButton('Separar Antes e Depois pela data', () => applyGroups(hinted.map(x => ({ids:x.ids, side:x.hint}))), head, 'primary');   // some quando já está separado
   box.append(head);
   const ROLE = {antes:'Grupo do antes', depois:'Grupo do depois', retorno:'Depois · retorno', meio:'Entre o antes e o depois', sessao:'Sessão', semdata:'Fotos sem data'};
   days.forEach(d => {
@@ -5743,8 +5769,8 @@ function renderSessions(ex) {
       const sides = new Set(part.ids.map(id => sideIn(c, id))), now = sides.size === 1 ? [...sides][0] : 'mix';
       const div = document.createElement('div'); div.className = 'autoPart';
       const meta = document.createElement('div'); meta.className = 'autoMeta';
-      const b = document.createElement('b'); b.textContent = ROLE[part.role] + ' · ' + part.ids.length + (part.ids.length === 1 ? ' foto' : ' fotos');
-      const sp = document.createElement('span'); sp.textContent = (part.from != null ? (part.from === part.to ? clock(part.from) : clock(part.from) + '–' + clock(part.to)) + ' · ' : '') + (now === 'mix' ? 'misturado' : now === 'X' ? 'fora do projeto' : SIDE_NAME[now].toLowerCase());
+      const b = document.createElement('b'); b.textContent = ROLE[part.role] + (d.parts.length > 1 ? ' · ' + part.ids.length + (part.ids.length === 1 ? ' foto' : ' fotos') : '');
+      const sp = document.createElement('span'); sp.textContent = [part.from != null && (part.from === part.to ? clock(part.from) : clock(part.from) + '–' + clock(part.to)), now === 'mix' && 'misturado', now === 'X' && 'fora do projeto'].filter(Boolean).join(' · ');   // o lado já está no botão aceso
       meta.append(b, sp);
       const th = document.createElement('div'); th.className = 'autoThumbs';
       part.ids.slice(0, 14).forEach(id => { const s = shotById(id); if (!s) return; const im = document.createElement('img'); im.src = s.thumb; im.alt = ''; im.loading = 'lazy'; th.append(im); });
@@ -5754,7 +5780,7 @@ function renderSessions(ex) {
         const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn'; bt.textContent = label; bt.disabled = explorerBusy;
         if (side !== 'see') bt.setAttribute('aria-pressed', side === 'U' ? now === 'U' || now === 'X' : now === side);
         bt.onclick = () => {
-          if (side === 'see') { ex.view = 'grid'; ex.onlyIds = part.ids.slice(); ex.filter = ''; ex.selected.clear(); ex.notice = 'Fotos do grupo ' + ROLE[part.role].toLowerCase() + ' de ' + dayName(d.day) + '. Marque as que quer mover e toque em Antes, Depois ou Classificar.'; renderExplorer(); $('exScroll').scrollTop = 0; return; }
+          if (side === 'see') { ex.view = 'grid'; ex.onlyIds = part.ids.slice(); ex.filter = ''; ex.selected.clear(); ex.notice = 'Fotos do grupo ' + ROLE[part.role].toLowerCase() + ' de ' + dayName(d.day) + '. Marque as que quer mover e toque em Antes, Depois ou Nenhum.'; renderExplorer(); $('exScroll').scrollTop = 0; return; }
           // tocar de novo no lado já escolhido desfaz
           applyGroups([{ids:part.ids, side: side !== 'U' && now === side ? 'U' : side}]);
         };
@@ -5767,14 +5793,15 @@ function renderSessions(ex) {
 }
 function exCounts() {
   if (!explorer) return;
-  $('exCount').textContent = `${explorer.selected.size} selecionado${explorer.selected.size === 1 ? '' : 's'}`;
-  { const ex = explorer, vis = ex.visible || []; $('exSelMode').textContent = ex.comp && ex.kind === 'photos' && ex.view === 'auto' ? 'Selecionar' : vis.length && vis.every(r => ex.selected.has(r.id)) ? 'Desmarcar' : 'Marcar todas'; }
+  // a barra de baixo só aparece quando há o que fazer com ela
+  const marcados = explorer.selected.size, auto = explorer.kind === 'photos' && !!explorer.comp && explorer.view === 'auto'; $('exCount').textContent = marcados + ' ' + ({patients:['paciente','pacientes'],projects:['projeto','projetos'],photos:['foto','fotos'],angles:['montagem','montagens']})[explorer.kind][marcados === 1 ? 0 : 1];
+  $('exBulk').hidden = auto || !marcados; $('exClassify').hidden = auto || !marcados || explorer.kind !== 'photos' || !explorer.comp; $('exBar').hidden = $('exBulk').hidden && $('exGoRow').hidden;
+  { const ex = explorer, vis = ex.visible || []; $('exSelMode').textContent = vis.length && vis.every(r => ex.selected.has(r.id)) ? 'Desmarcar' : ['photos', 'angles'].includes(ex.kind) ? 'Marcar todas' : 'Marcar todos'; }
   ['exDownload','exDelete','exBefore','exAfter','exUnknown','exUse','exMore'].forEach(id => $(id).disabled = explorerBusy || !explorer.selected.size);
   $('exGo').disabled = explorerBusy || !explorer.comp || !(explorer.comp.A || []).length || !(explorer.comp.D || []).length;
-  $('exAll').disabled = explorerBusy; $('exClear').disabled = explorerBusy; $('exClose').disabled = explorerBusy; $('exFilter').disabled = explorerBusy;
+  $('exClear').disabled = explorerBusy; $('exClose').disabled = explorerBusy; $('exFilter').disabled = explorerBusy;
   $('exGrid').inert = explorerBusy; $('exSessions').inert = explorerBusy;
 }
-$('exAll').onclick = () => { explorer.visible.forEach(r => explorer.selected.add(r.id)); if (explorer.kind === 'photos') paintTiles(explorer); else renderExplorer(); };
 $('exClear').onclick = () => { explorer.selected.clear(); if (explorer.kind === 'photos') paintTiles(explorer); else renderExplorer(); };
 async function exAction(action) {
   if (!explorer || explorerBusy) return;
@@ -5851,7 +5878,8 @@ function entregaComparacoes(c, lista) {
 }
 async function geraDaLista(c, lista) {
   const T = trabalho([{ nome: 'Gerando as fotos', n: lista.length, s: 1.8 }]), F = [], fora = []; T.parar();
-  try { for (const a of lista) { if (T.parou) break; const ly = modoDe(a); T.nota(nomeCurto(a.name) + ' · ' + MODE_NAMES[ly]); if (await Mesa.carrega(c, a, ly)) { animT = 1; await anelPronto(); const q = makeFile(nomeDoArquivo(c, a.name, ly)); F.push(new File([q.blob], q.name, { type: 'image/jpeg' })); } else if (a.out && !a.mini) F.push(angleFile(c, a)); else fora.push(nomeCurto(a.name)); T.feito(); } }
+  try { for (const a of lista) { if (T.parou) break; const ly = a.mini ? a.outLy || 'classico' : modoDe(a);   // sai o que a miniatura da lista mostra
+    T.nota(nomeCurto(a.name) + ' · ' + MODE_NAMES[ly]); if (await Mesa.carrega(c, a, ly)) { animT = 1; await anelPronto(); const q = makeFile(nomeDoArquivo(c, a.name, ly)); F.push(new File([q.blob], q.name, { type: 'image/jpeg' })); } else if (a.out && !a.mini) F.push(angleFile(c, a)); else fora.push(nomeCurto(a.name)); T.feito(); } }
   catch (e) { console.error(e); fora.push(e.message || 'erro'); }
   clearItems(); linked = false; Mesa.rec = null; await T.fecha(() => openFolder(c)); if (F.length) mostraPronto(F, fora.length ? 'Não saiu: ' + fora.join(', ') + '. ' : ''); else overlay(null, 'Nada foi gerado.', [['Fechar', closeOut]]);
 }
@@ -5942,7 +5970,6 @@ $('exDelete').onclick = () => {
   });
 };
 $('managePatients').onclick = () => openExplorer('patients');
-$('manageProjects').onclick = () => openExplorer('projects');
 $('managePhotos').onclick = () => openExplorer('photos');
 
 document.body.dataset.ver = 'foto'; show('home'); renderHome().then(() => { window.__pOk = 1; window.__plog && __plog('início ok'); }, e => window.__plog && __plog('o início falhou: ' + (e && e.message || e), true));

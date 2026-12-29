@@ -78,8 +78,9 @@ function relevo(P,w,h){
 }
 
 /* ---------- luz ---------- */
-function geometria(c){const al=c.lado*RAD,n3=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  const D=n3([Math.sin(al),c.alto,Math.abs(Math.cos(al))]),off=[...c.lamina,0];let N=n3(cr(off,D));if(N[0]*c.passa[0]+N[1]*c.passa[1]<0)N=N.map(v=>-v);let V=cr(D,N);if(V[0]*off[0]+V[1]*off[1]<0)V=V.map(v=>-v);
+const n3=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},direcao=c=>{const al=c.lado*RAD;return n3([Math.sin(al),c.alto,Math.abs(Math.cos(al))])};
+function geometria(c){const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const D=direcao(c),off=[...c.lamina,0];let N=n3(cr(off,D));if(N[0]*c.passa[0]+N[1]*c.passa[1]<0)N=N.map(v=>-v);let V=cr(D,N);if(V[0]*off[0]+V[1]*off[1]<0)V=V.map(v=>-v);
   const A=c.olho.A,B=c.olho.D;return {D,N,V,U0:A[0]*N[0]+A[1]*N[1],V0:((A[0]+B[0])*V[0]+(A[1]+B[1])*V[1])/2}}
 const NL=13,LAM=(()=>{const g=(x,c,s)=>Math.exp(-(((x-c)/s)**2)/2),L=[];for(let i=0;i<NL;i++)L.push(410+260*i/(NL-1));let R=L.map(x=>[g(x,618,38)+.10*g(x,425,15),g(x,543,34),g(x,458,24)]);const s=[0,1,2].map(k=>R.reduce((a,v)=>a+v[k],0));R=R.map(v=>{v=v.map((x,k)=>x/s[k]);const m=(v[0]+v[1]+v[2])/3;return v.map(x=>.8*x+.2*m)});return L.map((x,i)=>{let o=(1/x/x-1/558/558)*1e6;return {rgb:R[i],o:o<0?o*.75:o*1.15}})})();
 function estado(t,c){const x=CLR((t+.04)/2,0,1.25),b=c.ida[0]+(c.ida[1]-c.ida[0])*(.55*x+.45*x*x),w=(15+34*S(x*1.3))*c.largo,f=1-S((t-1.62-c.mais)/.45);
@@ -94,6 +95,11 @@ function lente(st,c,NU,raios,o){
         for(let i=0;i<nr;i++){const x=2*(i+.5)/nr-1,g=(cc+ww*x+k*(x*x-.33)+d*(1+.8*x)-UA)*esc,a=Math.floor(g);if(a<0||a>=NU-1)continue;const r=g-a,t=T[(i*pas)|0],m=t*(1-r),n=t*r,z=3*(l0+a);o[z]+=R*m;o[z+1]+=G*m;o[z+2]+=B*m;o[z+3]+=R*n;o[z+4]+=G*n;o[z+5]+=B*n}}}}
   return o;
 }
+// a luz de um instante: a lâmina fina e, a partir dela, três desenhos largos da mesma luz, um sobre o outro: parede, pele e ar
+function luzDe(t,c,NU,leve,P,T){
+  const e=estado(t,c);lente(e,c,NU,leve?420:900,P);const k=(NU-1)/(c.faixa[1]-c.faixa[0]),F=borra1(P,NU,NV,Math.hypot(c.pen/1.2,2.3)*k*1.05,T),q=4,w=NU/q,h=NV/q,ch=[0,1,2].map(()=>new Float32Array(w*h));
+  for(let y=0;y<NV;y++)for(let x=0;x<NU;x++){const i=3*(y*NU+x);if(P[i+1]){const j=(y>>2)*w+(x>>2);ch[0][j]+=P[i]/16;ch[1][j]+=P[i+1]/16;ch[2][j]+=P[i+2]/16}}
+  const o=new Float32Array(w*h*9);[14/1.2,55/1.2,85/1.2].forEach((sx,n)=>ch.forEach((a,cc)=>{const b=gauss1(a,w,h,sx*k/q);for(let i=0;i<b.length;i++)o[3*(n*w*h+i)+cc]=b[i]}));return {F,o}}
 function borra1(a,nu,nv,sg,tmp){   // só na horizontal, três canais
   const r=Math.max(1,Math.ceil(sg*2.6)),K=[];let s=0;for(let i=-r;i<=r;i++){const v=Math.exp(-i*i/2/sg/sg);K.push(v);s+=v}for(let i=0;i<K.length;i++)K[i]/=s;
   for(let y=0;y<nv;y++){let x0=nu,x1=-1;const l=y*nu*3;for(let x=0;x<nu;x++)if(a[l+3*x+1]){if(x<x0)x0=x;x1=x}if(x1<0){tmp.fill(0,l,l+3*nu);continue}tmp.fill(0,l,l+3*nu);
@@ -111,13 +117,18 @@ function giroDe(lm){return Math.atan2(lm[454][2]-lm[234][2],lm[454][0]-lm[234][0
 function vizinho(cr,ok,w,h,H0){   // cor média do que vale em volta: perto quando há, mais longe quando não há
   const m=new Float32Array(w*h);let n=0,md=[0,0,0];for(let i=0;i<m.length;i++)if(ok(i)){m[i]=1;n++;for(let c=0;c<3;c++)md[c]+=cr[c][i]}
   const s1=7*H0/1867,q1=gauss(m,w,h,s1),q2=gauss(m,w,h,s1*5);return cr.map((c,k)=>{const v=c.map((x,i)=>x*m[i]),a=gauss(v,w,h,s1),b=gauss(v,w,h,s1*5),f=md[k]/Math.max(n,1);return a.map((x,i)=>{const t=Math.min(1,q1[i]*25),l=q2[i]>2e-3?b[i]/q2[i]:f;return q1[i]>1e-4?x/q1[i]*t+l*(1-t):l})})}
-async function cabeca(e,esp){
-  const X=PrismaPartes,FW=e.src.width,FH=e.src.height,kf=Math.min(1,2000/FH,2000/FW),w=Math.round(FW*kf),h=Math.round(FH*kf),r={w,h};
+// o que só a linha principal consegue fazer: tirar os pontos das telas da foto
+function leitura(e,esp){
+  const FW=e.src.width,FH=e.src.height,kf=Math.min(1,2000/FH,2000/FW),w=Math.round(FW*kf),h=Math.round(FH*kf),km=Math.min(1,860/Math.max(w,h)),mw=Math.round(w*km),mh=Math.round(h*km);
+  return {w,h,km,mw,mh,lm:e.lm,face:e.face,partes:e.partes,alt:e.alt,vazado:e.vazado?{fio:e.vazado.fio}:null,sm:pontos(e.src,mw,mh,esp),ca:pontos(e.cut,mw,mh,esp),mais:e.plus?pontos(e.plus,mw,mh,esp):null,menos:e.minus?pontos(e.minus,mw,mh,esp):null,I:pontos(e.src,w,h,esp),C:pontos(e.cut,w,h,esp)}}
+const cabeca=(e,esp)=>cabecaDe(leitura(e,esp),esp);
+async function cabecaDe(e,esp){
+  const X=PrismaPartes,{w,h,km,mw,mh}=e,r={w,h};
   const lm=e.lm.slice(0,468).map(q=>[(esp?1-q[0]:q[0])*w,q[1]*h,q[2]*w]),o=meio(lm[33],lm[263]),l=dist(lm[152],o);Object.assign(r,{lm,o,l,q1:lm[152][1],eixo:Math.atan2(lm[152][0]-lm[168][0],lm[152][1]-lm[168][1])/RAD});
   // leitura das partes, no tamanho das máscaras
-  const km=Math.min(1,860/Math.max(w,h)),mw=Math.round(w*km),mh=Math.round(h*km),face=esp?{nose:[1-e.face.nose[0],e.face.nose[1]],chin:[1-e.face.chin[0],e.face.chin[1]],top:[1-e.face.top[0],e.face.top[1]]}:e.face;let pt=e.partes;
+  const face=esp?{nose:[1-e.face.nose[0],e.face.nose[1]],chin:[1-e.face.chin[0],e.face.chin[1]],top:[1-e.face.top[0],e.face.top[1]]}:e.face;let pt=e.partes;
   if(esp){pt=new Uint8Array(e.partes.length);const N=X.N;for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(let k=0;k<6;k++)pt[(y*N+x)*6+k]=e.partes[(y*N+N-1-x)*6+k]}
-  const sm=pontos(e.src,mw,mh,esp),cz=new Float32Array(mw*mh);for(let i=0;i<cz.length;i++)cz[i]=(sm[4*i]*.3+sm[4*i+1]*.59+sm[4*i+2]*.11)/255;
+  const sm=e.sm,cz=new Float32Array(mw*mh);for(let i=0;i<cz.length;i++)cz[i]=(sm[4*i]*.3+sm[4*i+1]*.59+sm[4*i+2]*.11)/255;
   const amp=X.amplia(pt,cz,mw,mh),colo=X.pescoco(pt,w,h,face),alt=e.alt??.23;let vis=Float32Array.from(X.mascara(amp,mw,mh,face,colo,alt),v=>v/255);const [,cab,corpo,rosto,roupa,outro]=amp;await respira();
   // pescoço: uma coluna só, na largura dele, que se dissolve por igual até o fim do segundo terço.
   // Onde a roupa entra nessa coluna (decote, gola), ela continua ali na sombra. Assim o desenho do pescoço não depende do corte da blusa.
@@ -125,13 +136,13 @@ async function cabeca(e,esp){
     r.gola=!bom;for(let i=0;i<mg.length;i++){const v=Math.max(vis[i],mg[i]/255);pano[i]=CLR((v-vis[i])/Math.max(v,.02)*1.4,0,1)*CLR(roupa[i]*1.8,0,1)*(bom?1:.86);vis[i]=v}
     const larga=media(pano,mw,mh,Math.max(1,Math.round(.028*lq))),suave=gauss(pano.map((v,i)=>Math.max(v,Math.min(bom?1:.86,larga[i]*2.6))),mw,mh,.012*lq);for(let i=0;i<pano.length;i++)pano[i]=suave[i]}   // passa um pouco da divisa, para a beira clara da gola não virar um risco
   // cabelo que a própria foto cortou (à esquerda ou em cima) se dissolve, em vez de acabar em linha reta
-  {const ca=pontos(e.cut,mw,mh,esp),fx0=Math.min(...lm.map(p=>p[0]))*km,fy0=Math.min(...lm.map(p=>p[1]))*km,beira=(n,alc,at,mul)=>{const t=new Float32Array(n);let s=0;for(let i=0;i<n;i++)if(at(i)>.35){t[i]=1;s++}if(s<n*.02||alc<4)return;const f=gauss(t,n,1,.12*lq).map(v=>Math.min(1,v*1.8));mul(f,alc)};
+  {const ca=e.ca,fx0=Math.min(...lm.map(p=>p[0]))*km,fy0=Math.min(...lm.map(p=>p[1]))*km,beira=(n,alc,at,mul)=>{const t=new Float32Array(n);let s=0;for(let i=0;i<n;i++)if(at(i)>.35){t[i]=1;s++}if(s<n*.02||alc<4)return;const f=gauss(t,n,1,.12*lq).map(v=>Math.min(1,v*1.8));mul(f,alc)};
     beira(mh,Math.min(.34*lq,.7*fx0),y=>ca[4*(y*mw+1)+3]/255*vis[y*mw+1],(f,q)=>{for(let y=0;y<mh;y++)if(f[y]>.01)for(let x=0;x<q*1.3&&x<mw;x++)vis[y*mw+x]*=1-f[y]*(1-S((x+q*.12*Math.sin(y/lq*5))/q))});
     beira(mw,Math.min(.2*lq,.7*fy0),x=>ca[4*(mw+x)+3]/255*vis[mw+x],(f,q)=>{for(let y=0;y<q*1.3&&y<mh;y++)for(let x=0;x<mw;x++)vis[y*mw+x]*=1-f[x]*(1-S((y+q*.12*Math.sin(x/lq*5))/q))})}
-  if(e.plus){const d=pontos(e.plus,mw,mh,esp);for(let i=0;i<vis.length;i++){vis[i]=Math.max(vis[i],d[4*i+3]/255)}}
+  if(e.mais){const d=e.mais;for(let i=0;i<vis.length;i++){vis[i]=Math.max(vis[i],d[4*i+3]/255)}}
   await respira();
   // recorte: a parede que aparece entre os cachos volta a ser fundo
-  const I=pontos(e.src,w,h,esp),C=pontos(e.cut,w,h,esp),mi=vazado(X.miolo(amp,mw,mh),e.vazado,mw,mh,esp),apag=e.minus?pontos(e.minus,mw,mh,esp):null,h2=h>>1,w2=w>>1,n2=w2*h2;
+  const {I,C}=e,mi=vazado(X.miolo(amp,mw,mh),e.vazado,mw,mh,esp),apag=e.menos,h2=h>>1,w2=w>>1,n2=w2*h2;
   const lI=new Float32Array(n2),cr=[0,1,2].map(()=>new Float32Array(n2)),a2=new Float32Array(n2);for(let y=0;y<h2;y++)for(let x=0;x<w2;x++){const i=y*w2+x,j=4*((y*2)*w+x*2),k=4*((y*2+1)*w+x*2+1);for(let c=0;c<3;c++)cr[c][i]=(I[j+c]+I[k+c])/510;lI[i]=.299*cr[0][i]+.587*cr[1][i]+.114*cr[2][i];a2[i]=(C[j+3]+C[k+3])/510}
   const M2=a=>muda(a,mw,mh,w2,h2),cab2=M2(cab),pele2=M2(corpo.map((v,i)=>Math.min(1,v+rosto[i]))),naoc=M2(roupa.map((v,i)=>Math.min(1,v+outro[i])));let W2=null,viz=null,P=null,vao=null;
   const mc=media(cab2.map(v=>v>.3?1:0),w2,h2,Math.round(15*h/1867)),e4=v=>Math.max(1,Math.round(v*h/1867));{
@@ -180,6 +191,23 @@ function normais(r,D){   // depende da direção da luz só na sombra própria
   const o=new Float32Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,X=(x+.5)/q-.5,Y=(y+.5)/q-.5;let zx=amostra(gx,gw,gh,X,Y),zy=amostra(gy,gw,gh,X,Y);if(x>0&&y>0&&x<w-1&&y<h-1){zx+=((po[i+1]-po[i-1])*2+po[i+1-w]-po[i-1-w]+po[i+1+w]-po[i-1+w])/8;zy+=((po[i+w]-po[i-w])*2+po[i+w-1]-po[i-w-1]+po[i+w+1]-po[i-w+1])/8}const L=Math.sqrt(zx*zx+zy*zy+1);o[4*i]=zx/L;o[4*i+1]=zy/L;o[4*i+2]=amostra(s2,gw,gh,X,Y);o[4*i+3]=1-S(amostra(bd,gw,gh,X,Y)/r.kg*(350/r.l)/26)}
   return {w,h,d:o};
 }
+
+/* ---------- linhas de trabalho (29/12/2026) ----------
+   Ler as duas fotos e calcular a luz de cada quadro são contas puras. Aqui elas rodam fora da linha principal, as duas ao mesmo tempo, e a tela não para.
+   Onde não der, ou se uma falhar, a mesma conta roda no lugar de sempre, com o mesmo resultado. Sem serviço por 20 s, as linhas fecham e a memória volta */
+const Obra={L:null,id:0,t:0,
+  abre(){if(this.L!==null)return this.L||null;try{if(typeof Worker!=='function'||typeof document==='undefined')return this.L=false,null;
+    this.L=[0,1].map(()=>{const q={w:new Worker('leitor.js'),n:0,E:new Map()};q.w.onmessage=({data:d})=>{const f=q.E.get(d.id);if(!f)return;q.E.delete(d.id);d.erro?f.no(new Error(d.erro)):f.ok(d.r)};q.w.onerror=e=>{e.preventDefault?.();this.cai()};return q})}catch(_){this.L=false}return this.L||null},
+  cai(){const L=this.L;this.L=false;for(const q of L||[]){q.w.terminate();for(const f of q.E.values())f.no(new Error('linha de trabalho parou'))}},
+  fecha(){for(const q of this.L||[])q.w.terminate();this.L=null},
+  faz(tipo,dados,leva=[],prazo=3e4){const L=this.abre();if(!L)return Promise.reject(new Error('sem linha de trabalho'));clearTimeout(this.t);const q=L[0].n<=L[1].n?L[0]:L[1],id=++this.id;q.n++;
+    return new Promise((ok,no)=>{q.E.set(id,{ok,no});q.w.postMessage({id,tipo,dados},leva);setTimeout(()=>{if(q.E.delete(id))no(new Error('demorou demais'))},prazo)}).finally(()=>{q.n--;if(this.L&&this.L.every(q=>!q.n)){clearTimeout(this.t);this.t=setTimeout(()=>this.fecha(),2e4)}})}};
+// tudo o que é memória dentro de um resultado, para passar de uma linha à outra sem copiar
+const memoria=(v,b=new Set())=>{if(ArrayBuffer.isView(v))b.add(v.buffer);else if(v&&typeof v==='object')for(const q of Object.values(v))memoria(q,b);return b};
+const contas={cabeca:async({p,esp,D})=>{const r=await cabecaDe(p,esp);if(D)r.nm=Object.assign(normais(r,D),{dir:D.join()});return r},luz:({t,c,NU})=>luzDe(t,c,NU,false,contas.P?.length===NU*NV*3?contas.P:(contas.P=new Float32Array(NU*NV*3)),new Float32Array(NU*NV*3))};
+async function leCabeca(e,esp){
+  if(Obra.abre())try{const p=leitura(e,esp),{partes,vazado,lm,face,...q}=p;return await Obra.faz('cabeca',{p,esp,D:direcao(CENAS.espectral)},[...memoria(q)])}catch(x){console.warn('leitura',x)}
+  return cabeca(e,esp)}
 
 /* ---------- enquadramento pela silhueta ---------- */
 const Q=4,FO=60,LW=W/Q+2*FO,LH=H/Q+2*FO;
@@ -379,7 +407,10 @@ class Desenho{
   compila(fs){const g=this.g,p=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,fs]]){const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))throw new Error('luz: '+g.getShaderInfoLog(x));g.attachShader(p,x)}g.bindAttribLocation(p,0,'p');g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error('luz: '+g.getProgramInfoLog(p));const u={},n=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=g.getActiveUniform(p,i),k=a.name.replace(/\[0\]$/,'');u[k]={l:g.getUniformLocation(p,a.name),t:a.type}}return {p,u}}
   textura(n,int,w,h,fmt,tipo,dados,mip){const g=this.g;let t=this.tx[n];if(!t)t=this.tx[n]=g.createTexture();g.activeTexture(g.TEXTURE15);g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage2D(g.TEXTURE_2D,0,int,w,h,0,fmt,tipo,dados);const L=g.LINEAR;g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,mip?g.LINEAR_MIPMAP_LINEAR:L);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,L);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);if(mip)g.generateMipmap(g.TEXTURE_2D);return t}
   alvo(n,w,h){const g=this.g;this.textura(n,g.RGBA16F,w,h,g.RGBA,g.HALF_FLOAT,null);const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,this.tx[n],0);if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)throw new Error('luz: quadro incompleto');this.fb[n]={f,w,h}}
-  foto(k,r,n){const g=this.g;this.textura('c'+k,g.SRGB8_ALPHA8,r.w,r.h,g.RGBA,g.UNSIGNED_BYTE,r.cor,true);this.textura('m'+k,g.RGBA8,r.mw,r.mh,g.RGBA,g.UNSIGNED_BYTE,r.mask);this.textura('n'+k,g.RGBA16F,n.w,n.h,g.RGBA,g.FLOAT,n.d)}
+  // a foto e o relevo dela ficam na placa. Trocar de modo só refaz o que mudou: o relevo depende da direção da luz, que é a mesma em quase todos
+  foto(k,r,D){const g=this.g,dir=D.join(),t=this.tx['n'+k],mesma=t&&t.de===r;if(mesma&&t.dir===dir)return;
+    if(!mesma){this.textura('c'+k,g.SRGB8_ALPHA8,r.w,r.h,g.RGBA,g.UNSIGNED_BYTE,r.cor,true);this.textura('m'+k,g.RGBA8,r.mw,r.mh,g.RGBA,g.UNSIGNED_BYTE,r.mask)}
+    const n=r.nm&&r.nm.dir===dir?r.nm:normais(r,D);this.textura('n'+k,g.RGBA16F,n.w,n.h,g.RGBA,g.FLOAT,n.d);r.nm=null;Object.assign(this.tx['n'+k],{de:r,dir})}
   usa(prog,onde,un,tx){const g=this.g,{p,u}=this.prog[prog],a=onde?this.fb[onde]:null;g.bindFramebuffer(g.FRAMEBUFFER,a?a.f:null);g.viewport(0,0,a?a.w:W,a?a.h:H);g.useProgram(p);let i=0;
     for(const [n,t] of Object.entries(tx))if(u[n]){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,this.tx[t]);g.uniform1i(u[n].l,i++)}
     for(const [n,v] of Object.entries(un)){const q=u[n];if(!q)continue;switch(q.t){case g.FLOAT:g.uniform1f(q.l,v);break;case g.INT:g.uniform1i(q.l,v);break;case g.FLOAT_VEC2:g.uniform2fv(q.l,v);break;case g.FLOAT_VEC3:g.uniform3fv(q.l,v);break;case g.FLOAT_VEC4:g.uniform4fv(q.l,v);break;case g.FLOAT_MAT3:g.uniformMatrix3fv(q.l,false,v)}}
@@ -430,16 +461,18 @@ const quin=(t,a,b)=>{t=CLR((t-a)/(b-a),0,1);return t*t*t*(10+t*(-15+6*t))};
 const COST=[120,330];   // a borda da costura vai à frente da lâmina, senão os dois rostos aparecem um por cima do outro
 class Filme{
   /* fotos: {A, D} como em cabeca(). modo: transversal | classica | espectral | detalhe | morph | foco. foco: {x, y, r} ou {lista, i, modo}. luz: lado | cima. datas: ['AAAA-MM-DD', ...] */
-  static async cria({fotos,meio=null,dias=[],foco=null,modo='transversal',luz='lado',datas=[],selo=[],olhar=false,ajuste=null,aviso=()=>{}}){
-    const f=new Filme();f.fotos=fotos;f.foco=foco;const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),g=(ga+gd)/2;f.giro=g;f.vista=Math.abs(g)<15?'frente':Math.abs(g)<50?'45':'perfil';
-    f.esp=f.vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;f.R={};
-    try{for(const k of 'AD'){aviso(k==='A'?'Lendo o Antes':'Lendo o Depois');f.R[k]=await cabeca(fotos[k],f.esp);await respira()}
+  // começa a ler as duas fotos e devolve já. Quem tem as fotos paradas na tela pode chamar antes, e entregar o resultado em lidas quando o vídeo for pedido
+  static le(fotos){const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),giro=(ga+gd)/2,vista=Math.abs(giro)<15?'frente':Math.abs(giro)<50?'45':'perfil',esp=vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;
+    const A=leCabeca(fotos.A,esp),D=(async()=>{if(!Obra.L)await A.catch(()=>{});await respira();return leCabeca(fotos.D,esp)})();for(const p of [A,D])p.catch(()=>{});return {giro,vista,esp,A,D}}
+  static async cria({fotos,lidas=null,meio=null,dias=[],foco=null,modo='transversal',luz='lado',datas=[],selo=[],olhar=false,ajuste=null,aviso=()=>{}}){
+    const f=new Filme();f.fotos=fotos;f.foco=foco;f.R={};
+    try{const L=lidas||Filme.le(fotos);f.giro=L.giro;f.vista=L.vista;f.esp=L.esp;aviso('Lendo as fotos');for(const k of 'AD'){f.R[k]=await L[k];aviso('Lendo as fotos')}
       // nível pela cruz do rosto (glabela ao queixo): de frente os dois vão à vertical; virado, o Depois acompanha o Antes
       const e={A:f.R.A.eixo,D:f.R.D.eixo},med=f.vista==='frente'?0:CLR(e.A,-4,4);f.nivel={A:e.A-med,D:e.D-med};f.sil={A:new Sil(f.R.A,f.nivel.A),D:new Sil(f.R.D,f.nivel.D)};
       f.gl=new Desenho();f.gl.perdeu=()=>{f.perdida=true};f.out=tela(W,H);f.o2=f.out.getContext('2d');f.datas=datas;f.selo=selo;f.dias=dias;f.olhar=olhar;f.guarda();if(typeof meio==='function')await meio(f,aviso);else if(meio?.length){f.meio=[];for(const q of meio)f.meio.push(await f.cabecaMeio(q))}aviso('Montando a luz');await respira();f.monta(modo,luz,ajuste||{})}catch(x){f.fecha();throw x}
     return f}
   /* Evolução: fotos do meio, na ordem das datas. Cada uma no formato de cabeca() */
-  async cabecaMeio(foto){const R=await cabeca(foto,this.esp),med=this.vista==='frente'?0:CLR(this.R0.A.eixo,-4,4),nivel=R.eixo-med;await respira();return {R,nivel,sil:new Sil(R,nivel)}}
+  async cabecaMeio(foto){const R=await leCabeca(foto,this.esp),med=this.vista==='frente'?0:CLR(this.R0.A.eixo,-4,4),nivel=R.eixo-med;await respira();return {R,nivel,sil:new Sil(R,nivel)}}
   // sobe todas as fotos para a placa e guarda o que cada uma precisa. Tocar é só trocar qual par está ligado
   fila(prepara){const g=this.gl,P=this.par=[{R:this.R0.A,nivel:this.nivel0.A,sil:this.sil0.A},...(this.meio||[]),{R:this.R0.D,nivel:this.nivel0.D,sil:this.sil0.D}].map(q=>({...q}));
     for(const q of P){this.R.A=q.R;this.nivel.A=q.nivel;for(const n of ['cA','mA','nA','zA'])delete g.tx[n];prepara('A');q.K=this.K.A;q.tx=['c','m','n','z'].map(n=>g.tx[n+'A']);for(const n of ['cD','mD','nD','zD'])delete g.tx[n]}
@@ -481,7 +514,7 @@ class Filme{
   rostoEm(x,y){if(this.c.morph||this.c.evo)return null;const o=this.c.foto&&this.c.perto?this.c.perto.olho:this.c.olho,d=k=>Math.hypot((this.esp?W-o[k][0]:o[k][0])-x,o[k][1]-y);return d('A')<=d('D')?'A':'D'}
   monta(modo,luz,aj){
     if(aj||!this.ajuste)this.ajusta(aj);this.aj={...this.ajuste};this.K=null;
-    this.guarda();this.desfila();
+    this.guarda();this.desfila();this.adiante=null;
     const nome=modo==='transversal'?(this.vista==='frente'?(luz==='cima'?'B-frontal':'A-frontal'):this.vista==='45'?'A-45':'A-perfil'):modo,lat=LATERAL[nome]&&this.esp,{A,D}=this.sil;
     const fr=this.vista==='frente',c=this.c=lat?enquadra(nome,D,A,fr,this.vista):enquadra(nome,A,D,fr,this.vista,(this.meio||[]).map(q=>q.sil));if(c.evo)this.tempos(c);if(c.foco)this.temposFoco(c);if(this.olhar&&OLHA[nome]){c.tempo.olha=OLHA[nome];c.dura=OLHA[nome][3]+1}this.modo=modo;this.luz=luz;this.nome=nome;
     if(this.vista==='frente'&&c.fundo===114&&!c.foto)c.fundo=204;
@@ -492,7 +525,7 @@ class Filme{
     this.K={};const prepara=k=>{const r=this.R[k],g=this.gl,q=this.K[k]={},vis=ORE_D.reduce((s,i)=>s+Math.abs(r.lm[i][0]-r.lm[1][0]),0)>ORE_E.reduce((s,i)=>s+Math.abs(r.lm[i][0]-r.lm[1][0]),0)?ORE_D:ORE_E;
       q.s=c.esc*this.aj[k].s/r.l;q.g=this.nv(k);const zs=c.esc*this.aj[k].s/90,at=i=>amostra(r.z,r.gw,r.gh,r.lm[i][0]*r.kg,r.lm[i][1]*r.kg)*zs,md=L=>L.reduce((s,i)=>s+at(i),0)/L.length,na=md([1,4,5]),or=md(this.vista==='frente'?[...ORE_D,...ORE_E]:vis);
       const fat=c.fundo&&or-na>1?CLR(c.fundo*(c.esc/(c.nome.includes('frontal')?380:394))/(or-na),.7,1.4):1;q.fat=fat;q.piv=-(na+or)/2*fat;
-      g.foto(k,r,normais(r,G.D));g.textura('z'+k,g.g.R16F,r.gw,r.gh,g.g.RED,g.g.FLOAT,r.z.map(v=>v*zs*fat));q.nuca=c.nuca||(r.cortado?120:0)};
+      g.foto(k,r,G.D);g.textura('z'+k,g.g.R16F,r.gw,r.gh,g.g.RED,g.g.FLOAT,r.z.map(v=>v*zs*fat));q.nuca=c.nuca||(r.cortado?120:0)};
     if(c.evo)this.fila(prepara);else for(const k of 'AD')prepara(k);
     if(c.janelas){if(this.vista==='frente')c.janelas.pele=[280,425,266];if(this.esp)c.janelas.pele=c.janelas.pele.map(i=>({280:50,352:123,425:205,266:36})[i]);c.janelas.caixas.forEach((j,i)=>this.janela(j,i))}
     this.sombra();this.NU=1600;this.P=new Float32Array(this.NU*NV*3);this.T=new Float32Array(this.P.length);this.fim=2.5+c.mais;this.dv=null;
@@ -548,10 +581,14 @@ class Filme{
     const c=this.c,r=this.R.A,K=this.K.A,{N,V,U0,V0}=this.G,g=this.nv('A'),s=c.esc*this.aj.A.s/r.l,P=r.lm.map(p=>{const x=(p[0]-r.o[0])*s,y=(p[1]-r.o[1])*s,X=c.olho.A[0]+Math.cos(g)*x-Math.sin(g)*y,Y=c.olho.A[1]+Math.sin(g)*x+Math.cos(g)*y,z=p[2]*.55*s;return [X*N[0]+Y*N[1]+z*N[2]+this.du.A-U0,(X*V[0]+Y*V[1]+z*V[2]-V0)/1050]});
     for(let t=.1;t<1.2;t+=1/60){const e=estado(t,c);let n=0;for(const [u,v] of P){const cc=e.b+46*(v*v-.25)+24*Math.sin(2.3*v+.4+.9*t);if(u<cc+e.w*1.6)n++}if(n>P.length*.13)return Math.round(t*60)/60}return .4}
   luzDo(t,leve){
-    const c=this.c,g=this.gl.g,NU=this.NU,e=estado(t,c),P=lente(e,c,NU,leve?420:900,this.P),k=(NU-1)/(c.faixa[1]-c.faixa[0]),F=borra1(P,NU,NV,Math.hypot(c.pen/1.2,2.3)*k*1.05,this.T);this.gl.textura('tP',g.RGB16F,NU,NV,g.RGB,g.FLOAT,F);
-    // três desenhos largos da mesma luz, um sobre o outro: parede, pele e ar
-    const q=4,w=NU/q,h=NV/q,ch=[0,1,2].map(()=>new Float32Array(w*h));for(let y=0;y<NV;y++)for(let x=0;x<NU;x++){const i=3*(y*NU+x);if(P[i+1]){const j=(y>>2)*w+(x>>2);ch[0][j]+=P[i]/16;ch[1][j]+=P[i+1]/16;ch[2][j]+=P[i+2]/16}}
-    const o=new Float32Array(w*h*9);[[14/1.2,1.6],[55/1.2,2.7],[85/1.2,4.3]].forEach(([sx],n)=>ch.forEach((a,cc)=>{const b=gauss1(a,w,h,sx*k/q);for(let i=0;i<b.length;i++)o[3*(n*w*h+i)+cc]=b[i]}));this.gl.textura('tB',g.RGB16F,w,h*3,g.RGB,g.FLOAT,o);return e}
+    const c=this.c,g=this.gl.g,NU=this.NU,q=4,p=leve?null:this.adiante?.get(t),{F,o}=p?.F?p:luzDe(t,c,NU,leve,this.P,this.T);this.gl.textura('tP',g.RGB16F,NU,NV,g.RGB,g.FLOAT,F);
+    this.gl.textura('tB',g.RGB16F,NU/q,NV/q*3,g.RGB,g.FLOAT,o);return estado(t,c)}
+  /* Na gravação, a luz dos próximos quadros vai sendo calculada nas linhas de trabalho enquanto este é desenhado. quando(n): o instante do quadro que vem n depois.
+     Sem elas, ou se uma falhar, luzDo faz a mesma conta na hora */
+  async adianta(quando){
+    const M=this.adiante||(this.adiante=new Map()),c=this.c,ja=quando(0)+this.t0,viva=t=>t<this.fim+.35&&su(t,this.fim-.12,this.fim+.3)<1;for(const t of M.keys())if(t<ja)M.delete(t);if(!viva(ja)||!Obra.abre())return;
+    const dados={ida:c.ida,largo:c.largo,mais:c.mais,atras:c.atras,ganha:c.ganha,faixa:c.faixa,pen:c.pen};for(let n=0;n<6;n++){const t=quando(n)+this.t0;if(!M.has(t)&&viva(t))M.set(t,Obra.faz('luz',{t,c:dados,NU:this.NU},[],4e3).catch(()=>null))}
+    const p=M.get(ja);if(p)M.set(ja,await p)}
   campo(u,leve){   // ao vivo o peso sai de uma tabela: a conta exata levava mais que um quadro e a mudança engasgava na tela (27/12/2026). O vídeo salvo usa a conta exata
     // deslocamento dos pontos do rosto entre as duas fotos, para o Morph
     const w=68,h=120,q=W/w,c=this.c,pos=k=>{const r=this.R[k],g=this.nv(k),s=c.esc*this.aj[k].s/r.l;return r.lm.map(p=>{const x=(p[0]-r.o[0])*s,y=(p[1]-r.o[1])*s;return [c.olho[k][0]+Math.cos(g)*x-Math.sin(g)*y,c.olho[k][1]+Math.sin(g)*x+Math.cos(g)*y]})},m=this.dv||(this.dv={a:pos('A'),b:pos('D'),o:new Float32Array(w*h*2)}),{a,b,o}=m;
@@ -615,9 +652,9 @@ class Filme{
     const esp=(s,x,y,e,dir)=>{let w=0;const m=[...s].map(q=>{const v=o.measureText(q).width+e;w+=v;return v});let X=dir?x-w+e:x;o.textAlign='left';[...s].forEach((q,i)=>{o.fillText(q,X,y);X+=m[i]})};
     const par=(i,[x,y],op)=>{if(op<=0)return;const dir=this.esp,X=dir?W-x:x;o.fillStyle=cor(.96*op);o.shadowColor='rgba(0,0,0,.35)';o.shadowBlur=14;o.font='300 46px Figtree, sans-serif';esp(i?'Depois':'Antes',X,y+46,0,dir);const d=dataDe(this.datas[i]);if(d){o.font='400 21px Figtree, sans-serif';esp(d,X+(dir?-2:2),y+84,2.2,dir)}o.shadowBlur=0};
     const s=1-su(t,PX.t0-.12,PX.t0+.18),e=su(t,PX.t0+PX.dura-.15,PX.t0+PX.dura+.25);par(0,c.rot[0],a0*s);par(1,c.rot[1],a0*s);par(0,PX.rot[0],e);par(1,PX.rot[1],e)}
-  fecha(){solta(this.costurado);this.costurado=null;if(this.par)this.desfila();Object.values(this.pele||{}).forEach(solta);this.pele=null;this.gl?.fecha();this.gl=null;solta(this.out);this.R=null;this.sil=null;this.P=this.T=null}
+  fecha(){solta(this.costurado);this.costurado=null;this.adiante=null;if(this.par)this.desfila();Object.values(this.pele||{}).forEach(solta);this.pele=null;this.gl?.fecha();this.gl=null;solta(this.out);this.R=null;this.sil=null;this.P=this.T=null}
 }
 function gauss1(a,w,h,sg){let r=(Math.sqrt(4*sg*sg+1)-1)/2;let o=a;for(const q of [Math.floor(r),Math.round(r),Math.ceil(r)]){if(q<1)continue;const t=new Float32Array(w*h);for(let y=0;y<h;y++){let s=0;const k=y*w,n=2*q+1;for(let x=-q;x<w;x++){if(x+q<w)s+=o[k+x+q];if(x-q-1>=0)s-=o[k+x-q-1];if(x>=0)t[k+x]=s/n}}o=t}return o}
-const api={Filme,W,H,BASE,CENAS,OLHA,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe,bate,seda};
+const api={Filme,Desenho,contas,memoria,W,H,BASE,CENAS,OLHA,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe,bate,seda};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrismaFeixe=api;
 })(typeof self!=='undefined'?self:globalThis);

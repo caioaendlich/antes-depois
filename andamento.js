@@ -9,6 +9,8 @@
     return {
       // começa a etapa com esse nome; as anteriores ficam feitas. n e s podem chegar só agora, quando já se sabe quanto falta
       etapa(nome, n, s) { const k = E.findIndex(e => e.nome === nome); if (k < 0) return; for (let j = 0; j < k; j++) E[j].feitos = E[j].n; i = k; if (n != null) E[k].n = Math.max(E[k].feitos, n | 0); if (s) E[k].s = s; nota = ''; parte = null; t0 = agora(); },
+      // quanto uma etapa que ainda vem deve ter, quando já dá para saber
+      preve(nome, n) { const e = E.find(q => q.nome === nome); if (e) e.n = Math.max(e.feitos, n | 0); },
       feito(q = 1) { const e = E[i]; e.feitos = Math.min(e.n, e.feitos + q); parte = null; t0 = agora(); },
       parcial(q) { parte = Math.max(0, Math.min(1, q)); },
       nota(t) { nota = t || ''; },

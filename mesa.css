@@ -103,8 +103,18 @@
 .scr{gap:12px}.pcard,.ccard{border-radius:14px!important}
 .ptools{display:flex!important;align-items:center;justify-content:space-between}.ptools[hidden]{display:none!important}.ptools #managePatients{flex:none;border:0;background:none;color:#c9cbd1;padding-inline:4px}
 #proj .row3 .btn{min-height:46px;border-radius:var(--raio)}#proj .pmore .btn{border:0;background:#ffffff0b;min-height:38px;font-size:12.5px}
+/* paciente: a capa em pé, com os rostos inteiros */
+.ccard{grid-template-columns:auto minmax(0,1fr) auto}.ccard .cth2.one{width:58px;height:76px;border-radius:10px}.ccard small{display:block;margin-top:3px;line-height:1.35}#proj .pmore .row3{margin-top:8px}
+/* álbum e seleção: a mesma grade para fotos, montagens, projetos e pacientes */
+#explorer .exGrid:not(.tiles){grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin-top:8px}
+#explorer .exCard{padding:0;gap:0;border:0;background:none;overflow:visible;border-radius:0}#explorer .exCard img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#0d0e10;transition:opacity .18s}
+#explorer .exCard input{appearance:none;-webkit-appearance:none;position:absolute;z-index:1;top:8px;right:8px;width:23px;height:23px;margin:0;border:1.6px solid #fff;border-radius:50%;background:#0004;box-shadow:0 1px 4px #0006;display:grid;place-items:center}#explorer .exCard input:checked{background:#eceef1;border-color:#eceef1}#explorer .exCard input:checked:after{content:"";width:5px;height:10px;margin-top:-2px;border:solid #111215;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#explorer .exCard:has(input:checked){border:0;padding:0}#explorer .exCard:has(input:checked) img{opacity:.72;outline:2px solid #eceef1;outline-offset:-2px}
+#explorer .exCard span{text-align:center;padding-top:7px}#explorer .exCard b{font-size:13px;font-weight:400}#explorer .exCard small{font-size:12px;margin-top:1px}#explorer .exCard small:empty{display:none}
+#explorer .exContent:has(.exBar[hidden]) .exScroll{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}#exBulk .btn,#exClassify .btn{min-height:44px;border-radius:var(--raio)}#exBulk #exCount{font-size:14px}
+@media(min-width:600px){#explorer .exGrid:not(.tiles){grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 /* projeto */
-#projectFolder .folderHead{display:flex;align-items:center;justify-content:space-between;gap:10px}#projectFolder .folderHead h2{margin:4px 0;font-size:19px;font-weight:500}#projectFolder .folderHead .btn{border:0;background:none;font-size:20px;min-width:44px;min-height:40px;margin:0;padding:0}
+#folderNota{margin:-4px 0 12px;font-size:13px;color:#9a9ea8}#projectFolder .folderHead{display:flex;align-items:center;justify-content:space-between;gap:10px}#projectFolder .folderHead h2{margin:4px 0;font-size:19px;font-weight:500}#projectFolder .folderHead .btn{border:0;background:none;font-size:20px;min-width:44px;min-height:40px;margin:0;padding:0}
 #completa{display:grid;gap:3px;justify-items:center;min-height:66px;padding:11px 14px;border-radius:18px;font:inherit;border:0}#completa b{font-size:17px;font-weight:600}#completa small{font-size:12.5px;font-weight:400;color:#3a3d45;line-height:1.3}#completa small:empty{display:none}
 #folderAlbum .btn{min-height:44px;font-size:13.5px;background:#ffffff0b;border-color:#ffffff14}
 .angGrupo{margin-top:16px}.angGrupo h3{margin:0 0 8px;font-size:14px;font-weight:500;color:#c9cbd1}.angLinha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}

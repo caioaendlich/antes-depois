@@ -48,7 +48,7 @@ test('O contador de uso guarda só nomes de botão: nada de paciente, foto ou da
 // ---- guardar sozinho e voltar ao vídeo sem refazer tudo
 test('Guarda pouco depois do toque e na hora em que o app sai da tela; sem mudança, não grava',()=>{
   const ev={},timers=[];let salvou=0;const S={opts:{a:1},rec:{id:'r'}};
-  const c={window:{addEventListener:(n,f)=>{ev[n]=f}},document:{hidden:false,addEventListener:(n,f)=>{ev['d_'+n]=f}},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){timers.length=0},JSON,opts:S.opts,tf:{A:{},D:{}},items:{A:[{}],D:[{}]},sel:{A:0,D:0},marcaFoto:()=>1,Mesa:{rec:S.rec,troca:0},linked:true,picking:false,screen:'edit',Est:{},recordingAnim:false,Hist:{dedos:new Set()},parPronto:()=>true,savePair:()=>{salvou++}};
+  const c={window:{addEventListener:(n,f)=>{ev[n]=f}},document:{hidden:false,addEventListener:(n,f)=>{ev['d_'+n]=f}},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){timers.length=0},JSON,opts:S.opts,tf:{A:{},D:{}},items:{A:[{}],D:[{}]},sel:{A:0,D:0},marcaFoto:()=>1,Mesa:{rec:S.rec,troca:0},linked:true,picking:false,screen:'edit',Est:{},recordingAnim:false,Adiante:{agenda(){}},Hist:{dedos:new Set()},parPronto:()=>true,savePair:()=>{salvou++}};
   vm.createContext(c);vm.runInContext(pedaco('const Guarda = {','function loadPairTf(')+';this.G=Guarda',c);c.G.zera();ev.pointerup();timers.at(-1)();assert.equal(salvou,0);S.opts.a=2;ev.pointerup();timers.at(-1)();assert.equal(salvou,1);
   S.opts.a=3;c.document.hidden=true;ev.d_visibilitychange();assert.equal(salvou,2);c.Est.trabalho={};S.opts.a=4;c.G.ja();assert.equal(salvou,2,'no meio de um trabalho não grava');
 });
@@ -70,3 +70,50 @@ test('Transversal, Morph, Foco e Evolução não mudaram, e desligar devolve o f
 
 // ---- pacote
 test('Os arquivos novos entram na página e na cópia sem internet',()=>{for(const f of ['andamento.js','mesa.css']){assert.match(sw,new RegExp('const F=\\[[^\\]]*"'+f.replace('.','\\.')+'"'));assert.ok(html.includes(f))}assert.ok(html.indexOf('href="mesa.css"')>html.indexOf('href="vao.css"'))});
+test('A linha de trabalho vai na cópia sem internet e usa as mesmas contas do motor',()=>{assert.match(sw,/const F=\[[^\]]*"leitor\.js"/);const l=ler('leitor.js');assert.match(l,/importScripts\('partes\.js', 'feixe\.js'\)/);assert.match(l,/PrismaFeixe\.contas\[tipo\]/)});
+
+// ---- recorte e montagem ao mesmo tempo
+async function monta({quebra=[],para=null,prontas=[]}={}){
+  const L=[],T={parou:false},dorme=ms=>new Promise(r=>setTimeout(r,ms)),fotos=['A1','D1','D2','A2','a1','d1'].map(id=>({id,mask:prontas.includes(id),pt:1,zoomMetaVersion:1})),F=Object.fromEntries(fotos.map(f=>[f.id,f])),pares=[['F1','A1','D1'],['F12','A1','D2'],['F2','A2','D2'],['P1','a1','d1']].map(([nome,a,d])=>({nome,a:F[a],d:F[d]}));
+  let conta=null;const A={};const c={angles:[]};const amb={Pj:{},Est:{},curComp:null,compList:()=>fotos,precisaRosto:()=>false,planoDe:()=>pares,jaTem:()=>false,ultimaDe:()=>null,primeiraDe:()=>null,combinacoes:()=>[],Mesa:{abre(){},rec:null},fotoLida:s=>!!s.mask,trabalho:E=>{conta=Andamento.novo(E);Object.assign(T,{etapa:(n,q,s)=>{conta.etapa(n,q,s);L.push('etapa '+n+' '+q)},feito:q=>conta.feito(q),parcial:q=>conta.parcial(q),preve:(n,q)=>conta.preve(n,q),nota(){},parar(){},fecha:async f=>{A.fim=conta.valor();await f()}});return T},
+    leFoto:async s=>{L.push('lê '+s.id);await dorme(20);if(quebra.includes(s.id))return false;s.mask=true;if(para===s.id)T.parou=true;return true},montaUma:async(c,p,diz)=>{L.push('monta '+p.nome);diz('x');await dorme(5);L.push('pronta '+p.nome);return {nome:p.nome}},nomeCurto:n=>n,MODOS_FOTO:[1,2],touchProj(){},saveComp(){},clearItems(){},linked:true,abreSemEspera:async(c,r)=>{A.abriu=r.nome},openFolder(){},closeOut(){},openPick(){},overlay:(a,t)=>{A.aviso=t},setStatus:t=>{A.status=t},pausa:dorme,window:{},console:{error(){}},leZoom(){},leRosto(){}};
+  const f=new Function(...Object.keys(amb),pedaco('async function completa','// monta um par e deixa')+';return completa')(...Object.values(amb));await f(c);return {L,A}}
+test('Enquanto uma foto é recortada, as comparações que já têm as duas fotos vão sendo montadas',async()=>{
+  const {L,A}=await monta(),i=x=>L.indexOf(x);assert.ok(i('monta F1')>i('lê D1')&&i('monta F1')<i('lê d1'),L.join(' · '));assert.deepEqual(L.filter(x=>/^pronta/.test(x)),['pronta F1','pronta F12','pronta F2','pronta P1']);assert.equal(A.abriu,'F1');assert.equal(A.status,undefined,'deu tudo certo: sem aviso');
+  assert.ok(i('etapa Montando as comparações 1')>i('lê d1'),'a etapa só muda quando o recorte acaba, com o que ainda falta: '+L.join(' · '));
+});
+test('Uma foto que não recorta tira só as comparações dela; com tudo já recortado, vai direto montar',async()=>{
+  const q=await monta({quebra:['D2']});assert.deepEqual(q.L.filter(x=>/^pronta/.test(x)),['pronta F1','pronta P1']);assert.match(q.A.status,/2 comparações prontas · 1 não saiu/);
+  const j=await monta({prontas:['A1','D1','D2','A2','a1','d1']});assert.ok(!j.L.some(x=>/^lê/.test(x)));assert.ok(j.L.includes('etapa Montando as comparações 4'));assert.equal(j.L.filter(x=>/^pronta/.test(x)).length,4);
+});
+test('Parar no meio termina a foto em curso, guarda o que ficou pronto e abre',async()=>{
+  const {L,A}=await monta({para:'D2'});assert.ok(!L.includes('lê A2'));assert.ok(L.includes('pronta F1'));assert.equal(A.abriu,'F1');assert.match(A.status,/você parou antes do fim/);
+  const n=await monta({para:'A1'});assert.ok(!n.L.some(x=>/^monta/.test(x)));assert.match(n.A.aviso,/parou antes da primeira/);
+});
+
+// ---- o vídeo abre depressa e grava mais rápido, com o mesmo desenho
+test('A luz de cada quadro é a mesma conta, feita na hora ou adiantada',()=>{
+  const c={...X.BASE,...X.CENAS.espectral},NU=1600,pega=(adiante,leve=false)=>{const G=[];const f=Object.assign(Object.create(X.Filme.prototype),{c,NU,P:new Float32Array(NU*X.NV*3),T:new Float32Array(NU*X.NV*3),adiante,gl:{g:{},textura:(n,a,w,h,f,t,q)=>G.push([n,w,h,q.slice()])}});f.luzDo(.9,leve);return G};
+  const hora=pega(null),calc=X.contas.luz({t:.9,c:JSON.parse(JSON.stringify(c)),NU});assert.deepEqual(hora.map(q=>q.slice(0,3)),[['tP',1600,160],['tB',400,120]]);assert.deepEqual(hora[0][3],calc.F);assert.deepEqual(hora[1][3],calc.o);assert.ok(calc.F.some(v=>v>0));
+  const falsa={F:new Float32Array(3).fill(7),o:new Float32Array(3).fill(8)},M=new Map([[.9,falsa]]);assert.equal(pega(M)[0][3][0],7,'usa a que já veio pronta');assert.notEqual(pega(M,true)[0][3][0],7,'ao vivo faz a conta leve');assert.deepEqual(pega(new Map([[.9,null]]))[0][3],calc.F,'se a linha falhou, faz na hora');
+});
+test('Sem linha de trabalho nada espera nem quebra',async()=>{const f=Object.assign(Object.create(X.Filme.prototype),{c:X.CENAS.espectral,t0:.6,fim:2.85,NU:1600});await f.adianta(n=>n/60);assert.equal(f.adiante.size,0);await f.adianta(n=>5+n/60)});
+test('Trocar de modo não refaz o relevo da pele quando a luz vem da mesma direção',()=>{
+  const sobe=[],d=Object.assign(Object.create(X.Desenho.prototype),{g:{},tx:{},textura(n){sobe.push(n);return this.tx[n]||(this.tx[n]={})}}),r={nm:{dir:'1,2,3',w:1,h:1,d:[]}};d.foto('A',r,[1,2,3]);assert.deepEqual(sobe,['cA','mA','nA']);assert.equal(r.nm,null,'a memória volta');d.foto('A',r,[1,2,3]);assert.equal(sobe.length,3);
+  const outra={nm:{dir:'1,2,3',w:1,h:1,d:[]}};d.foto('A',outra,[1,2,3]);assert.equal(sobe.length,6,'foto nova sobe inteira');outra.nm={dir:'0,0,1',w:1,h:1,d:[]};d.foto('A',outra,[0,0,1]);assert.deepEqual(sobe.slice(6),['nA'],'só a direção mudou: só o relevo');
+  const n=['espectral','detalhe','classica','foco','morph','evolucao'].map(k=>X.geometria({...X.BASE,...X.CENAS[k]}).D.join());assert.equal(new Set(n).size,1,'todos os modos da foto têm a luz da mesma direção');
+});
+test('A leitura antecipada só vale para as mesmas fotos, com a tela parada',async()=>{
+  const timers=[];let livre=true,marca='m1',lidas=0,solta=0;const c={setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){},document:{hidden:false,addEventListener(){}},screen:'edit',picking:false,noVideo:()=>!livre,Est:{},Mesa:{},recordingAnim:false,stroke:null,Hist:{dedos:new Set()},parPronto:()=>true,Fx:{},fxMarca:()=>marca,fxFoto:async s=>({copia:s==='A'?{}:null}),freeCanvas:()=>solta++,PrismaFeixe:{Filme:{le:()=>{lidas++;return{A:Promise.resolve(1),D:Promise.resolve(2)}}}}};
+  vm.createContext(c);vm.runInContext(pedaco('const Adiante = {',"document.addEventListener('visibilitychange', () => { if (document.hidden) Adiante.larga(); });")+';this.Q=Adiante',c);const Q=c.Q;Q.agenda();await timers.at(-1)();assert.equal(lidas,1);assert.equal(solta,1);assert.ok(Q.pega()?.pronta);await Q.le();assert.equal(lidas,1,'não lê duas vezes');
+  marca='m2';assert.equal(Q.pega(),null,'foto mudou: não serve');Q.agenda();assert.equal(Q.l,null);await timers.at(-1)();assert.equal(lidas,2);livre=false;marca='m3';Q.agenda();await timers.at(-1)();assert.equal(lidas,2,'no vídeo não lê');livre=true;c.Fx.guarda={marca:'m3'};await Q.le();assert.equal(lidas,2,'com o filme guardado também não');
+});
+test('Uma etapa que ainda vem pode ter o tamanho corrigido, sem a porcentagem voltar',()=>{let t=0;const a=Andamento.novo([{nome:'A',n:2,s:4},{nome:'B',n:15,s:1.6}],()=>t);a.feito();const v=a.valor();a.preve('B',2);assert.ok(a.valor()>=v);a.feito();const w=a.valor();a.etapa('B',2);assert.ok(a.valor()>=w&&w>.6,String(w));a.feito(2);assert.equal(a.valor(),1)});
+test('Selecionar montagens salva o que a miniatura mostra, e o backup leva o que já foi lido das fotos',()=>{
+  assert.match(html,/const ly = a\.mini \? a\.outLy \|\| 'classico' : modoDe\(a\)/);assert.match(html,/r\.out = u; r\.outLy = ly; r\.mini = 1;/);
+  const b=pedaco('async function buildBackup','// backup pronto na tela');for(const q of ['poseManual','focal35','digitalZoom','zoomMetaVersion','eyeOpening','_lum','_nit'])assert.ok(b.includes(q+': s.'+q),q);
+});
+test('Sem montagem nova, abre pela Frontal 1×, seja qual for a ordem em que foram feitas',()=>{
+  const f=new Function('PhotoDates','ORDEM_ANGULOS','baseAngle','ordemDaComparacao','combinacoes',pedaco('const primeiraDe =','const jaTem =')+';return primeiraDe'),o=r=>{const i=['1×','1× → 2×','2×'].indexOf(r);return i<0?9:i},L=['Perfil esquerdo · 1x','Frente · 2x','45° direita · 1x','Frente · 1x'].map(nome=>({nome,base:nome}));
+  assert.equal(f(PhotoDates,['Frente','45° direita','45° esquerda','Perfil direito','Perfil esquerdo'],n=>PhotoDates.angleBase(n),o,()=>L)({}),'Frente · 1x');
+});
