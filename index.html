@@ -3375,7 +3375,7 @@ document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(fals
 let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
 // Versão mostrada na tela inicial: a desta página. node tests/assina.mjs 170 troca aqui e em sw.js
-const VERSAO = 175; $('appVer').textContent = 'Versão ' + VERSAO;
+const VERSAO = 176; $('appVer').textContent = 'Versão ' + VERSAO;
 const Uso = { q: null, le() { if (this.q) return this.q; try { this.q = JSON.parse(localStorage.getItem('prisma.uso') || '{}'); } catch (_) { this.q = {}; } return this.q; },
   soma(k) { const q = this.le(); q[k] = (q[k] || 0) + 1; clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem('prisma.uso', JSON.stringify(q)); } catch (_) {} }, 800); },
   texto() { return Object.entries(this.le()).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · '); } };

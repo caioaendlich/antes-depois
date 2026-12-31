@@ -74,6 +74,15 @@ function ponte(P,w,h,raio){
   for(let y=0;y<h;y++){const v=Math.min(H-1,Math.max(0,(y-1)/k)),j=Math.min(H-2,v|0),fy=v-j;for(let x=0;x<w;x++){const u=Math.min(W-1,Math.max(0,(x-1)/k)),i=Math.min(W-2,u|0),fx=u-i,q=j*W+i;o[y*w+x]=(a[q]*(1-fx)+a[q+1]*fx)*(1-fy)+(a[q+W]*(1-fx)+a[q+W+1]*fx)*fy}}
   return o;
 }
+/* Onde a mandíbula acaba em cada coluna (Caio, 31/12/2026 19:28: de perfil saía uma mordida escura atrás do queixo). A pele embaixo da mandíbula, entre o queixo e o pescoço,
+   fica fora da coluna do pescoço, que é medida no ponto mais estreito; a coluna cortava essa pele rente ao rosto. Devolve, por coluna, a linha da mandíbula e quanto dela é rosto */
+function mandibula(P,w,h,cy,fh){
+  const y0=Math.max(0,Math.floor(cy-.62*fh)),y1=Math.min(h-1,Math.ceil(cy+.12*fh)),v=new Float32Array(w),t=new Float32Array(w),r=Math.max(1,Math.round(.035*fh)),linha=new Float32Array(w),tem=new Float32Array(w);
+  for(let x=0;x<w;x++)for(let y=y1;y>y0;y--)if(P[ROSTO][y*w+x]>.5){v[x]=y;t[x]=1;break}
+  const alta=new Float32Array(w);for(let x=0;x<w;x++)for(let j=Math.max(0,x-r);j<=Math.min(w-1,x+r);j++)if(v[j]>alta[x])alta[x]=v[j];   // na ponta do queixo a coluna vizinha já é a do lábio: vale a mais baixa
+  for(let x=0;x<w;x++){let s=0,n=0,m=0,c=0;for(let j=-r;j<=r;j++){const k=x+j;if(k<0||k>=w)continue;m++;c+=t[k];if(alta[k]){s+=alta[k];n++}}linha[x]=n?s/n:0;tem[x]=liso(m?c/m*1.6:0)}
+  return {linha,tem};
+}
 /* Quanto cada ponto aparece, de 0 a 255. alt: onde o pescoço termina, em rostos abaixo do queixo (.23 é o fim do segundo terço).
    Rosto e cabelo ficam inteiros, roupa não aparece, o pescoço segue na largura dele e se dissolve. */
 function mascara(P,w,h,rosto,colo,alt){
@@ -82,16 +91,22 @@ function mascara(P,w,h,rosto,colo,alt){
   const vira=(rosto.top[0]-rosto.nose[0])*w/fh,sinal=vira<0?-1:1,frente=Math.max(0,.25-Math.abs(vira)*2.2)*fh;   // virado, o pescoço não passa à frente do queixo
   let l=colo?colo.l*w:cx-.25*fh,r=colo?colo.r*w:cx+.25*fh;if(sinal>0)l=Math.max(l,cx-frente);else r=Math.min(r,cx+frente);
   const perfil=.42*liso((Math.abs(vira)-.15)/.08);   // de perfil, a frente do pescoço recua ao descer
+  const virado=liso((Math.abs(vira)-.03)/.05);   // de frente a coluna do pescoço já dá conta sozinha
   const som=.075*fh,y0=Math.max(0,Math.floor(cy-.75*fh)),fim=Math.max(.06,alt)*fh,pano=media(P[ROUPA],w,h,Math.max(2,Math.round(.03*fh))),folga=Math.max(3,Math.round(.03*fh)),mecha=soltas(P,[CABELO],w,h,cy-.18*fh,folga),pele=soltas(P,[CORPO,ROSTO],w,h,cy-.1*fh,Math.max(2,folga>>1));
   const inteira=ponte(P,w,h,.075*fh),tecido=media(P[ROUPA].map(v=>v>.6?v:0),w,h,Math.max(2,Math.round(.03*fh)));
+  const mand=mandibula(P,w,h,cy,fh);
   const perto=media(P[CABELO].map((c,i)=>c*(1-mecha[i])),w,h,Math.max(2,Math.round(.035*fh)));
   for(let y=y0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x;let cab=P[CABELO][i],cor=P[CORPO][i],ros=P[ROSTO][i],rou=P[ROUPA][i],bri=P[OUTRO][i],fun=Math.max(0,1-cab-cor-ros-rou-bri);
     cab*=cab;cor*=cor;ros*=ros;rou*=rou;bri*=bri;fun*=fun;const s=cab+cor+ros+rou+bri+fun||1;   // separa melhor as partes na divisa
-    const nuca=Math.max(0,sinal*(x-cx))*Math.min(1,Math.abs(vira)*5),u=Math.min(1.3,Math.abs(x-(l+r)/2)/((r-l)/2||1)),d=y-cy+.16*nuca+.30*fim*u*u*u*u;   // a linha sobe um pouco para a nuca no perfil e nos cantos, que terminam arredondados
-    const rec=perfil*Math.max(0,y-cy),lado=liso((x-l-(sinal>0?rec:0)+som)/som)*liso((r-(sinal<0?rec:0)+som-x)/som),desce=Math.pow(1-liso((d-.04*fim)/(1.42*fim)),1.7)*lado,pesc=desce*(1-pele[i])*(1-liso((pano[i]-.3)/.25));
+    const nuca=Math.max(0,sinal*(x-cx))*Math.min(1,Math.abs(vira)*5),alto=perfil/.42*(1-liso((y-cy+.12*fh)/(.2*fh))),u=Math.min(1.3,Math.abs(x-(l+r)/2)/((r-l)/2||1)),d=y-cy+.16*nuca+.30*fim*u*u*u*u*(1-alto);   // a linha sobe um pouco para a nuca no perfil e nos cantos, que terminam arredondados
+    // acima do queixo não há ombro: do lado da nuca a pele vai até o cabelo, sem buraco escuro entre os dois
+    const rec=perfil*Math.max(0,y-cy),solto=.35*fh*alto,coluna=liso((x-l-(sinal>0?rec:-solto)+som)/som)*liso((r-(sinal<0?rec:-solto)+som-x)/som),
+      // embaixo da mandíbula: rente na ponta do queixo, mais fundo para trás, onde a pele desce até o pescoço
+      atras=Math.max(0,sinal*(x-cx)),sob=y-mand.linha[x],segue=mand.tem[x]*virado*(perfil/.42+(1-perfil/.42)*liso((atras-.02*fh)/(.08*fh)))*(1-liso((sob-Math.min(.15*fh,(.015+.08*perfil)*fh+.4*atras))/(.04*fh+Math.min(.12*fh,.24*atras))))*Math.pow(1-liso((y-cy+.16*nuca-.04*fim)/(1.42*fim)),1.7),
+      reta=Math.pow(1-liso((d-.04*fim)/(1.42*fim)),1.7)*coluna,desce=Math.max(reta,segue*(1-liso((pano[i]-.12)/.2))),pesc=desce*(1-pele[i])*(1-liso((pano[i]-.3)/.25));
     const fio=(1-liso((y-cy-.02*fh)/((alt+.22)*fh)))*(1-.95*liso((y-cy+.12*fh)/(.12*fh))*liso(pano[i]*2.2-.2))*(1-mecha[i]);
-    const certa=desce*(1-liso((y-cy-.09*fh)/(.09*fh)))*liso((inteira[i]-.5)/.28)*(1-liso((tecido[i]-.3)/.25))*(1-liso((P[ROUPA][i]-.6)/.2))*(1-liso((P[CABELO][i]-.55)/.2));   // só junto do queixo; roupa e cabelo de verdade continuam valendo
+    const certa=Math.max(reta,segue*liso((sob+.07*fh)/(.03*fh))*(1-liso((sob-.08*fh)/(.05*fh)))*liso((P[CORPO][i]+P[ROSTO][i]-.15)/.2))*(1-liso((y-cy-.09*fh)/(.09*fh)))*liso((inteira[i]-.5)/.28)*(1-liso((tecido[i]-.3)/.25))*(1-liso((P[ROUPA][i]-.6)/.2))*(1-liso((P[CABELO][i]-.55)/.2));   // só junto do queixo; roupa e cabelo de verdade continuam valendo
     const v=Math.max(certa,(ros*(1-liso((y-cy-.08*fh)/(.08*fh)))+cor*pesc+cab*fio+bri*(y<cy-.02*fh?1:pesc)+fun*fio*liso(perto[i]*2.5-.25))/s),cedo=liso((y-cy+.62*fh)/(.14*fh));
     vale[i]=1-cedo*(1-Math.max(0,(v-.06)/.94));ha[i]=vale[i]*(cab+cor+ros+bri)/s;
   }
