@@ -1282,16 +1282,27 @@ function withAutoBase(t, auto) {
   if (t && auto) for (const k of ['A', 'D']) if (t[k] && !t[k].b) t[k].b = { s: t[k].s, dx: t[k].dx, dy: t[k].dy };
   return t;
 }
+// Da foto para a montagem, com o encaixe do Anel. Sem ele (medida que ainda não chegou), só o Morph tem um lugar próprio
+function matNoAnel(it, T, E, i) {
+  const P = place(it); let x = E ? E.x[i] : W / 2, y = E ? E.y[i] : P.oy === EYE_Y ? 838 : 405, s = E ? E.s : 1.78;
+  if (!E && noAnel()) { s = 1.62; const k = P.k0 * s, sh = shapeOf(it), topo = new DOMMatrix().translate(x, y).rotate(P.r0).scale(k).translate(-P.ax, -P.ay).transformPoint({ x: sh.neckX, y: sh.top }), f = sh.faceH * k * .4; y += Math.max(0, anelTeto(topo.x - f, topo.x + f) + 26 - topo.y); }
+  return new DOMMatrix().translate(x + T.dx, y + T.dy).rotate(T.r + P.r0).scale(P.k0 * T.s * s).translate(-P.ax, -P.ay);
+}
+// Onde os dois rostos estão na foto de uma montagem, para o vídeo dela sair igual (Caio, 31/12/2026 12:03). De cada um, a matriz que leva um ponto da foto (0 a 1) para a tela
+function lugarDaFoto(k, TF) {
+  const S = [items.A[sel.A], items.D[sel.D]], L = {}, era = opts.layout; if (!S.every(it => it?.cut && it.src)) return null;
+  try { opts.layout = k; const E = k === 'classico' ? null : encaixeDoAnel(S); if (!E && k !== 'morph' && k !== 'classico') return null;
+    for (const [i, s] of ['A', 'D'].entries()) { const it = S[i], v = TF?.[s], t = v && (v.em === k ? v : v.por?.[k]) || T0(); let m;
+      if (k !== 'classico') m = matNoAnel(it, displayTf(t), E, i);
+      else { if (t.b?.v !== ENCAIXE) return null; const P = place(it); m = new DOMMatrix().translate(COL[s] + t.dx, P.oy + t.dy).rotate(t.r + P.r0).scale(P.k0 * t.s).translate(-P.ax, -P.ay); }
+      L[s] = [m.a * it.w, m.b * it.w, m.c * it.h, m.d * it.h, m.e, m.f]; }
+    return L; } finally { opts.layout = era; }
+}
 function drawMorph(g,S) {
   ringHits=[];lupaRects=[];
   const u=PrismaMorph.phase(cleanFrame && !recordingAnim ? 1 : animT);
   const tone=bgTone(), layers=S.map((it,i)=>{
-    const side=i?'D':'A',P=place(it),T=displayTf(tf[side]);
-    const anel=noAnel(),scale=P.k0*T.s*(anel?1.62:1.78),sh=anel&&shapeOf(it); let y0=P.oy===EYE_Y?838:405;
-    if(anel){ const k=P.k0*1.62, topo=new DOMMatrix().translate(W/2,y0).rotate(P.r0).scale(k).translate(-P.ax,-P.ay).transformPoint({x:sh.neckX,y:sh.top}), f=sh.faceH*k*.4; y0+=Math.max(0,anelTeto(topo.x-f,topo.x+f)+26-topo.y); }
-    const E=encaixeDoAnel(S), esc=E?P.k0*T.s*E.s:scale;
-    const mat=new DOMMatrix().translate((E?E.x[i]:W/2)+T.dx,(E?E.y[i]:y0)+T.dy)
-      .rotate(T.r+P.r0).scale(esc).translate(-P.ax,-P.ay);
+    const side=i?'D':'A',P=place(it),mat=matNoAnel(it,displayTf(tf[side]),encaixeDoAnel(S),i),esc=Math.hypot(mat.a,mat.b);
     const pos=p=>mat.transformPoint({x:p.x*it.w,y:p.y*it.h});
     const pts=it.pyr?.pts?.length===4?it.pyr.pts.map(pos):[];
     if(pts.length && it.pyr.oval) pts.push(...it.pyr.oval.filter((_,j)=>j%3===0).map(pos));
@@ -3343,7 +3354,7 @@ document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(fals
 let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
 // Versão mostrada na tela inicial: a desta página. node tests/assina.mjs 170 troca aqui e em sw.js
-const VERSAO = 170; $('appVer').textContent = 'Versão ' + VERSAO;
+const VERSAO = 172; $('appVer').textContent = 'Versão ' + VERSAO;
 const Uso = { q: null, le() { if (this.q) return this.q; try { this.q = JSON.parse(localStorage.getItem('prisma.uso') || '{}'); } catch (_) { this.q = {}; } return this.q; },
   soma(k) { const q = this.le(); q[k] = (q[k] || 0) + 1; clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem('prisma.uso', JSON.stringify(q)); } catch (_) {} }, 800); },
   texto() { return Object.entries(this.le()).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · '); } };
@@ -3576,12 +3587,23 @@ const fxSelo = () => [...($('fxSelo').checked ? [protoTitle(), opts.hand ? opts.
 const FOTO_DO_VIDEO = { classica: 'classico', espectral: 'espectral', detalhe: 'detalhe', morph: 'morph' }, NEUTRO = { s: 1, dx: 0, dy: 0, r: 0 };
 const semAjuste = a => !a || Math.abs(a.s - 1) < .002 && Math.abs(a.dx) < .5 && Math.abs(a.dy) < .5 && Math.abs(a.r) < .05;
 function ajusteDaFoto(TF, k, s) { const t = TF?.[s], v = t && (t.em === k ? t : t.por?.[k]); if (!k || !v || k === 'classico' && v.b?.v !== ENCAIXE) return null; const T = displayTf(v), a = { s: T.s, dx: T.dx, dy: T.dy, r: T.r || 0 }; return semAjuste(a) ? null : a; }
-function fxAjuste(modo) {
-  const k = FOTO_DO_VIDEO[modo], g = k && linked && Mesa.grupo(), outra = g && fonteDoModo(g, k).tf, o = {};
-  for (const s of ['A', 'D']) o[s] = { ...NEUTRO, ...(tf[s].por?.['v_' + modo] || ajusteDaFoto(tf, k, s) || ajusteDaFoto(outra, k, s) || {}) }; return o;
+// o ajuste da foto que vale para este modo, e uma marca dele: por ela se sabe se a foto mudou depois do último ajuste feito no vídeo
+function ajusteDoPar(k) {
+  if (!k) return null; const g = linked && Mesa.grupo(), fonte = g && fonteDoModo(g, k);
+  // a montagem aberta vale como está na tela, não como foi guardada antes
+  for (const T of [tf, fonte && fonte !== Mesa.rec && fonte.tf]) { if (!T) continue; const a = ['A', 'D'].map(s => ajusteDaFoto(T, k, s)); if (a.some(Boolean)) return { T, a }; } return null;
 }
+const marcaDoPar = q => q ? JSON.stringify(q.a.map(a => a && [a.s, a.dx, a.dy, a.r].map(v => Math.round(v * 100) / 100))) : '';
+// Vale o último ajuste feito. Se foi na foto, o vídeo põe os dois rostos onde a foto pôs (Caio, 31/12/2026 12:03); se foi no vídeo, fica o do vídeo
+function fxAjuste(modo) {
+  const k = FOTO_DO_VIDEO[modo], q = ajusteDoPar(k), marca = marcaDoPar(q), v = ['A', 'D'].map(s => tf[s].por?.['v_' + modo]), o = {}, num = a => ({ s: a?.s ?? 1, dx: a?.dx || 0, dy: a?.dy || 0, r: a?.r || 0 });
+  const doVideo = v.some(Boolean) && v.every(a => !a || (a.de || '') === marca), L = !doVideo && q ? lugarDaFoto(k, q.T) : null;
+  ['A', 'D'].forEach((s, i) => { o[s] = doVideo ? num(v[i]) : L ? { ...NEUTRO, lugar: L[s] } : num(q?.a[i]); }); if (q) o.inteiro = true; return o;
+}
+// o ajuste em uso no filme aberto, já em números
+const fxAjusteNoFilme = f => Object.fromEntries(['A', 'D'].map(s => { const { s: z, dx, dy, r } = f.ajuste[s]; return [s, { s: z, dx, dy, r }]; }));
 function fxGuardaAjuste(modo, aj) {   // aj null: volta ao automático também neste vídeo
-  const poe = T => { for (const s of ['A', 'D']) if (T?.[s]) T[s].por = { ...T[s].por, ['v_' + modo]: { ...NEUTRO, ...(aj?.[s] || {}) } }; };
+  const de = marcaDoPar(ajusteDoPar(FOTO_DO_VIDEO[modo])), poe = T => { for (const s of ['A', 'D']) if (T?.[s]) T[s].por = { ...T[s].por, ['v_' + modo]: { ...NEUTRO, ...(aj?.[s] || {}), de } }; };
   poe(tf); if (!linked || !curComp) return; savePair(); const raiz = n => (n || '').replace(MODO_FIM, '');
   for (const a of curComp.angles || []) if (a.selA === curComp.selA && a.selD === curComp.selD && raiz(a.name) === raiz(curComp.angle)) { a.tf = a.tf || { A: T0(), D: T0() }; poe(a.tf); } saveComp();
 }
@@ -3638,6 +3660,7 @@ async function fxAbrir(tocar = true, junto = null) {   // junto: a espera de que
     esp?.texto('Preparando o vídeo'); fxBotoes(); fxAviso(''); if (esp) await quadroPintado(); if (vez !== Fx.abre) return false;
     fotos = {}; for (const s of ['A', 'D']) { fotos[s] = await fxFoto(s); anda(); if (vez !== Fx.abre) return false; } fxLupas(fotos, Fx.modo); Fx.dias = ['A', 'D'].map(s => fxDia(items[s][sel[s]]));
     try { await document.fonts?.load?.('300 46px Figtree'); await document.fonts?.load?.('400 21px Figtree'); } catch (_) {}
+    await anelPronto(); if (vez !== Fx.abre) return false;   // o lugar dos rostos na foto depende do arco
     const f = await PrismaFeixe.Filme.cria({ fotos, lidas: Adiante.pega(), modo: evoCena(Fx.modo), luz: Fx.luz, foco: opts.foco, datas: fxDatasDe(), dias: evoDias(), meio: Fx.modo === 'evolucao' ? evoPoe : null, selo: fxSelo(), olhar: fxOlhar(), ajuste: fxAjuste(Fx.modo), aviso: t => { if (vez !== Fx.abre) return; anda(); esp?.nota(t); } });
     if (vez !== Fx.abre) { f.fecha(); return false; } Fx.f = f; Fx.copias = [fotos.A.copia, fotos.D.copia]; if (!Fx.lote) { $('fxTela').replaceChildren(f.out); fxMostra(0); requestAnimationFrame(() => $('fxTela').classList.add('on')); } fxBotoes(); await esp?.fecha(); if (vez !== Fx.abre) return false; if (tocar) fxToca(); return true;
   } catch (e) { if (vez !== Fx.abre) return false; console.warn('feixe', e); Fx.erro = e; if (!Fx.lote) fxAviso(/^luz:/.test(e.message) ? 'Este aparelho não conseguiu montar a luz.' : e.message); fxBotoes(); return false; }
@@ -3774,7 +3797,7 @@ const fxPeleBase = s => ({ L: { ...Fx.f.fotos[s].lupa }, o: opts.lupa?.[s] ? { .
 const fxTemPele = () => !!(Fx.f?.c.janelas && Fx.f.fotos.A.lupa && Fx.f.fotos.D.lupa);
 function fxAjEntra(k, alvo = 'rosto') {
   const f = Fx.f; if (!f || Fx.gravando || Fx.lote || Fx.aj) return; fxPausa(); cancelAnimationFrame(Fx.assenta); f.trava = null; const tem = fxTemPele();
-  Fx.aj = { k: k || 'D', v: fxAjuste(Fx.modo), alvo: tem ? alvo : 'rosto', ks: { rosto: 'D', pele: 'AD' }, base: tem ? { A: fxPeleBase('A'), D: fxPeleBase('D') } : null }; mountPanel(null); painelTopo('fxAj'); Hist.antes(true); fxAjMostra();
+  Fx.aj = { k: k || 'D', v: fxAjusteNoFilme(f), alvo: tem ? alvo : 'rosto', ks: { rosto: 'D', pele: 'AD' }, base: tem ? { A: fxPeleBase('A'), D: fxPeleBase('D') } : null }; mountPanel(null); painelTopo('fxAj'); Hist.antes(true); fxAjMostra();
 }
 function fxAjAlvo(v, k) { const J = Fx.aj; if (!J || v === J.alvo || v === 'pele' && !J.base) return; J.ks[J.alvo] = J.k; J.alvo = v; J.k = J.ks[v]; if (k && J.k !== 'AD') J.k = k; }
 const fxPeleZoom = s => { const b = Fx.aj.base[s]; return b.z * Fx.f.fotos[s].lupa.s / b.L.s; };
