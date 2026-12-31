@@ -72,7 +72,7 @@ test('camera keeps the pose at shutter time and allows repeated afters for one r
       shotFromCanvas:async(c,extra)=>({id:'new',...extra}),depOf:()=>old,DB:{put:async(k,v)=>saved.push({...v})},
       Pj:{shots:[before,old]},curComp:{A:['a'],D:['old'],selA:'a'},touchProj:async()=>{}});
     elements.camFlash={style:{}};elements.cam={hidden:true};
-    vm.runInContext(source.slice(source.indexOf("$('camShot').onclick ="),source.indexOf('let galFor =')),ctx);
+    vm.runInContext(source.slice(source.indexOf("$('camShot').onclick ="),source.indexOf("$('camGal').onclick")),ctx);
     elements.camShot.onclick();ctx.camPose='Perfil E';await ctx.shotChain;
     assert.equal(ctx.Pj.shots.at(-1).pose,'45° D');
     assert.equal(ctx.curA,0);
@@ -211,7 +211,7 @@ test('importar com duas sessões volta ao projeto já separado; com três, pede 
       DB:{put:async()=>{}},touchProj:async()=>{},saveComp:async()=>{},openFolder:()=>picks++,linked:false,setStatus:()=>{},renderExplorer:async()=>{},trabalho:etapas=>{assert.deepEqual(plain(etapas.map(e=>e.nome)),['Guardando as fotos','Lendo as datas','Preparando as fotos']);importing=true;return{parar(){},async fecha(f){try{await f?.()}finally{importing=false;ctx.keepAwake(false)}}}},
       openExplorer:async()=>{opens++;ctx.explorer={};},keepAwake:on=>awake.push(on),working:false,queue:[],importing:false});
     const awake=[]; let importing=false;
-    vm.runInContext(source.slice(source.indexOf("$('importPool').onclick ="),source.indexOf("$('poolManage').onclick =")),ctx);
+    ctx.gravaFirme=f=>f(); ctx.relataImportacao=async()=>{}; ctx.importPara=()=>{}; vm.runInContext(source.match(/const trabalhoImporta = .*\n/)[0]+source.slice(source.indexOf("$('importPool').onclick ="),source.indexOf("$('poolManage').onclick =")),ctx);
     ctx.window={}; ctx.__plog=()=>{}; ctx.added=added; await vm.runInContext('receivePool(added,null,curComp)',ctx);
     assert.equal(picks,1); assert.equal(opens,count===2&&!existing?0:1);
     if(count===2&&!existing) { assert.deepEqual(plain(ctx.curComp.A),['0']); assert.deepEqual(plain(ctx.curComp.D),['1']); }

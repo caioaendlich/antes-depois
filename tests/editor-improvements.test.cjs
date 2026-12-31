@@ -97,7 +97,7 @@ test('cada toque abre um campo de fotos novo, sem mostrar progresso antes da esc
   const calls=[], made=[], events={}, w={};
   const elements=new Proxy({}, {get:(o,k)=>o[k] ||= {addEventListener:()=>{},showModal:()=>calls.push('waiting'),close:()=>calls.push('closed')}});
   const document={createElement:()=>{const e={style:{},ev:{},setAttribute(){},remove(){calls.push('removed');},click(){calls.push('picker');},addEventListener(n,f){this.ev[n]=f;}};made.push(e);return e;},body:{appendChild:()=>calls.push('attached')}};
-  const ctx=vm.createContext({$:id=>elements[id],document,window:w,__plog:()=>{},setStatus:()=>calls.push('status'),importing:false,curComp:{},Pj:{},Date});
+  const ctx=vm.createContext({$:id=>elements[id],document,window:w,__plog:()=>{},setStatus:()=>calls.push('status'),importing:false,curComp:{},Pj:{},Date,Est:{trabalho:null},setTimeout:()=>1,clearTimeout(){}});
   vm.runInContext(source.slice(source.indexOf('let awaitingPhotoFiles ='),source.indexOf('async function receivePool(')),ctx);
   elements.importMore.onclick(); assert.deepEqual(calls,['attached','picker']); assert.equal(w.__ocupado,true);
   made[0].ev.cancel(); assert.ok(!calls.includes('waiting')); assert.equal(w.__ocupado,false);

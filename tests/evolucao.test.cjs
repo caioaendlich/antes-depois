@@ -16,7 +16,7 @@ test('Arco se fechando: a luz para em cada estrela e a ponta dela dá a volta at
   assert.match(motor,/max\(trecho\(a\),max\(trecho\(a-2\.\),trecho\(a\+2\.\)\)\)/);
 });
 test('Evolução está nos modos, pede as fotos do meio e guarda no caso',()=>{
-  for(const t of ['data-m="evolucao"','id="lyE"','id="fxEvo"','id="fileEvo"',"case 'evolucao': return layout","meio: Fx.modo === 'evolucao' ? evoPoe : null"])assert.ok(html.includes(t),t);
+  for(const t of ['data-m="evolucao"','id="lyE"','id="fxEvo"','escolheFotos(evoImporta)',"case 'evolucao': return layout","meio: Fx.modo === 'evolucao' ? evoPoe : null"])assert.ok(html.includes(t),t);
   assert.match(html,/evo:\{par:null,ids:\(edit\.opts\.evo\.ids\|\|\[\]\)\.map\(m\)/);assert.match(motor,/if\(c\.evo\)this\.fila\(prepara\);else for\(const k of 'AD'\)prepara\(k\)/);
   assert.ok(html.indexOf('evoPronta = new Map')>0&&/function fxSolta\(guarda\) \{[\s\S]{0,420}?\n  evoPronta\.clear\(\)/.test(html)&&/function fxDescarta\(\) \{[^\n]*evoPronta\.clear\(\)/.test(html));
 });

@@ -613,11 +613,9 @@ dialog.sheet{background:#191a1d;color:#eee;border:1px solid var(--line);border-r
 
 <input type="file" id="fileA" accept="image/*" multiple hidden>
 <input type="file" id="fileD" accept="image/*" multiple hidden>
-<input type="file" id="fileCam" accept="image/*" multiple hidden>
 <input type="file" id="fileProj" accept="image/*" multiple hidden>
 <input type="file" id="fileZip" accept=".zip,application/zip" hidden>
 <dialog id="evoDlg" class="sheet" aria-labelledby="evoTit"><h3 id="evoTit">Fotos do meio</h3><p id="evoVazio" hidden>Não há outras fotos deste ângulo neste álbum.</p><div class="evoGrade" id="evoGrade"></div><div class="evoPe"><button class="btn small" id="evoAng" type="button" hidden>Ver todos os ângulos</button><button class="btn" id="evoGal" type="button">Da galeria</button><button class="btn primary" id="evoOk" type="button">Usar</button></div></dialog>
-<input type="file" id="fileEvo" accept="image/*" multiple hidden>
 <div id="cam" hidden>
   <video id="camVid" playsinline muted autoplay></video>
   <img id="camGhost" alt="" hidden>
@@ -3377,7 +3375,7 @@ document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(fals
 let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
 // Versão mostrada na tela inicial: a desta página. node tests/assina.mjs 170 troca aqui e em sw.js
-const VERSAO = 173; $('appVer').textContent = 'Versão ' + VERSAO;
+const VERSAO = 174; $('appVer').textContent = 'Versão ' + VERSAO;
 const Uso = { q: null, le() { if (this.q) return this.q; try { this.q = JSON.parse(localStorage.getItem('prisma.uso') || '{}'); } catch (_) { this.q = {}; } return this.q; },
   soma(k) { const q = this.le(); q[k] = (q[k] || 0) + 1; clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem('prisma.uso', JSON.stringify(q)); } catch (_) {} }, 800); },
   texto() { return Object.entries(this.le()).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · '); } };
@@ -3773,7 +3771,7 @@ function evoTela() {
 async function evoAplica() { evoTela(); if (Fx.f) await fxMuda('evolucao', Fx.luz); }
 function evoTira(id) { if (Fx.gravando) return; if (Pj && curComp) evoGuarda(evoIds().filter(x => x !== id)); else evoSoltas = evoSoltas.filter(e => e.id !== id); evoAplica(); }
 function evoAbre() {
-  if (Fx.gravando) return; const usadas = evoPar().map(it => it?.shot?.id); if (!Pj || !curComp || !Pj.shots.some(s => !usadas.includes(s.id))) { $('fileEvo').click(); return; }
+  if (Fx.gravando) return; const usadas = evoPar().map(it => it?.shot?.id); if (!Pj || !curComp || !Pj.shots.some(s => !usadas.includes(s.id))) { escolheFotos(evoImporta); return; }
   evoMarca = new Set(evoLista().map(e => e.id)); evoTodos = false; evoGrade(); $('evoDlg').showModal();
 }
 function evoGrade() {
@@ -3785,7 +3783,7 @@ function evoGrade() {
 async function evoImporta(fs) {
   if (!fs.length) return; fxPausa();
   try {
-    if (Pj && curComp) { const T = trabalho([{ nome: 'Guardando as fotos', n: fs.length, s: .3 }, { nome: 'Lendo as datas', n: fs.length, s: .03 }, { nome: 'Preparando as fotos', n: fs.length, s: .35 }]); let ad = []; try { ad = await importToProject(fs, 'D', null); } finally { await T.fecha(); } const novas = [...ad, ...(ad.reused || [])]; ad.forEach(r => curComp.D.push(r.id)); await saveComp(); evoGuarda([...evoIds(), ...novas.map(r => r.id)]); if (ad.skipped?.length) Fx.evoErro = 'Não entrou: ' + ad.skipped.join('; '); }
+    if (Pj && curComp) { const T = trabalhoImporta(fs.length); let ad = []; try { ad = await importToProject(fs, 'D', null); } finally { await T.fecha(); } const novas = [...ad, ...(ad.reused || [])]; ad.forEach(r => curComp.D.push(r.id)); await saveComp(); evoGuarda([...evoIds(), ...novas.map(r => r.id)]); if (ad.skipped?.length) Fx.evoErro = 'Não entrou: ' + ad.skipped.join('; '); }
     else for (const f of fs.slice(0, EVO_MAX - evoSoltas.length)) {
       const keep = await durableBlob(f), meta = PhotoDates.readExif(await f.slice(0, 1024 * 1024).arrayBuffer()) || {}, src = await fileToCanvas(keep), reduz = (l, menor) => { const k = l / (menor ? Math.min : Math.max)(src.width, src.height), c = mkCanvas(Math.round(src.width * Math.min(1, k)), Math.round(src.height * Math.min(1, k))); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; }, th = reduz(136, true), it = { id: ++uid, file: keep, w: src.width, h: src.height, prev: reduz(540), src: null, thumbUrl: th.toDataURL('image/jpeg', .8), cut: null, meta: null, status: 'fila' };
       freeCanvas(src); freeCanvas(th); evoSoltas.push({ id: 'solta' + it.id, it, thumb: it.thumbUrl, dia: fxDia({ shot: meta }) });
@@ -3793,8 +3791,7 @@ async function evoImporta(fs) {
   } catch (e) { console.warn('evolução', e); fxAviso('Não consegui guardar as fotos: ' + e.message); return; }
   fxAviso(''); await evoAplica();
 }
-$('fileEvo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; evoImporta(fs); };
-$('evoGal').onclick = () => { if (Pj && curComp) evoGuarda([...evoMarca]); $('evoDlg').close(); $('fileEvo').click(); };
+$('evoGal').onclick = () => { if (Pj && curComp) evoGuarda([...evoMarca]); $('evoDlg').close(); escolheFotos(evoImporta); };
 $('evoAng').onclick = () => { evoTodos = true; evoGrade(); };
 $('evoOk').onclick = () => { $('evoDlg').close(); evoGuarda([...evoMarca]); evoAplica(); };
 document.querySelectorAll('#evoArco button').forEach(b => b.onclick = () => { if (Fx.gravando || b.dataset.a === evoArco()) return; opts.evoArco = b.dataset.a; savePair(); evoAplica(); });
@@ -3951,7 +3948,7 @@ const DB = (() => {
       if (!d.objectStoreNames.contains('shots')) d.createObjectStore('shots', { keyPath: 'id' }).createIndex('pid', 'pid');
       if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs', { keyPath: 'id' });
     };
-    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); op = null; }; res(d); };
+    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); op = null; }; d.onclose = () => { op = null; }; res(d); };
     r.onerror = () => { op = null; rej(r.error); };
   }));
   // transação em várias lojas; fn(t, set) pode devolver um pedido (resultado padrão) ou chamar set(valor)
@@ -4010,6 +4007,8 @@ const DB = (() => {
     await refresh(list.filter((v, i) => parts[i].blob));
   }
   return {
+    // o iPhone às vezes deixa a conexão muda depois de o app sair da tela: larga essa e a próxima chamada abre outra
+    reabre() { const o = op; op = null; o?.then(d => d.close()).catch(() => {}); },
     put: (st, v) => st === 'shots' ? putShots([v]) : run(st, 'readwrite', t => t.objectStore(st).put(v)),
     get: (st, k) => st === 'shots' ? readShots(s => s.get(k)) : run(st, 'readonly', t => t.objectStore(st).get(k)),
     del: (st, k) => run(st === 'shots' ? ['shots', 'blobs'] : st, 'readwrite', t => { t.objectStore(st).delete(k); if (st === 'shots') t.objectStore('blobs').delete(k); }),
@@ -4451,19 +4450,17 @@ $('camShot').onclick = () => {
     if (!$('cam').hidden && camMode === mode) camUI();
   }).catch(e => { if (a) pendingDone.delete(a.id); $('camMsg').textContent = 'Não consegui guardar a foto (' + e.message + '). Tente de novo.'; });
 };
-let galFor = null;
-$('camGal').onclick = () => { galFor = null; $('fileCam').click(); };
-$('peekGal').onclick = () => { galFor = camA()[camSelA] || null; $('fileCam').click(); };
+$('camGal').onclick = () => escolheFotos(fs => camRecebe(fs, null));
+$('peekGal').onclick = () => { const a = camA()[camSelA] || null; escolheFotos(fs => camRecebe(fs, a)); };
 $('peekCam').onclick = () => { const i = camSelA; if (i < 0) return; camMode = 'D'; curA = i; camPose = camA()[i]?.pose || 'Frente'; camSelA = -1; lastDone = -1; camUI(); };
 $('peekBack').onclick = () => { camSelA = -1; camUI(); };
-$('fileCam').onchange = async e => {
-  const fs = [...e.target.files]; e.target.value = ''; const gf = galFor; galFor = null; if (!fs.length) return;
+async function camRecebe(fs, gf) {
   if (camMode === 'free') { await addFiles(camTarget, fs); camUI(); return; }
   const side = gf || camMode === 'D' ? 'D' : 'A';
-  await importToComp(fs, side);
+  const T = trabalhoImporta(fs.length); let ad = null; try { ad = await importToComp(fs, side); } catch (e) { setStatus('Não foi possível concluir a importação: ' + e.message, false); } finally { await T.fecha(); }
   if (gf && curComp) curComp.selA = gf.id;
-  camClose(true); openPick(curComp);
-};
+  camClose(true); openPick(curComp); await relataImportacao(ad, fs.length);
+}
 
 // ---------- projetos ----------
 function detachShot(s) {
@@ -4491,7 +4488,7 @@ async function importToComp(fs, side) {
   const ad = await importToProject(fs, side, null);
   ad.forEach(r => curComp[side].push(r.id));
   if (ad[0]) { if (side === 'A') curComp.selA = ad[0].id; else curComp.selD = ad[0].id; }
-  await saveComp(); return ad;
+  await gravaFirme(() => saveComp()); return ad;
 }
 const depList = () => Pj ? Pj.shots.filter(s => s.kind === 'D').sort(PhotoDates.compare) : [];
 const loose = () => depList().filter(d => !d.of || !Pj.shots.some(a => a.id === d.of));
@@ -4506,7 +4503,22 @@ function touchProj(noDirty) {
 // (ele faz isso quando o app vai para segundo plano ou a tela apaga); (2) cada etapa tem tempo limite: foto que trava é pulada
 // e anotada, sem parar as outras; (3) o botão Parar encerra e fica com o que já entrou; (4) o resumo e o registro mostram o motivo.
 let importStop = false;
-const withTimeout = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + ' passou de ' + Math.round(ms / 1000) + ' s')), ms); })]).finally(() => clearTimeout(t)); };
+let importPara = () => { importStop = true; };
+const passoSolto = ImportTools.vigia({ oculto: () => document.hidden }).passo;
+// grava no banco; se a conexão estiver muda, reabre e tenta mais uma vez antes de desistir
+async function gravaFirme(fn, quem, passo = passoSolto) {
+  try { return await passo(fn(), 12000, 'Gravação no aparelho', quem); }
+  catch (e) { if (!e.travou) throw e; __plog('importação: o banco não respondeu, reabrindo'); DB.reabre(); return passo(fn(), 12000, 'Gravação no aparelho', quem); }
+}
+const trabalhoImporta = n => { const T = trabalho([{ nome: 'Guardando as fotos', n, s: .3 }, { nome: 'Lendo as datas', n, s: .03 }, { nome: 'Preparando as fotos', n, s: .35 }]); T.parar(() => importPara()); return T; };
+// o que não entrou aparece com nome e motivo
+async function relataImportacao(ad, n) {
+  if (!ad) return; if (ad.full) return fullNotice(ad.length, n); const L = ad.skipped || []; if (!L.length && !ad.travou) return;
+  const ok = ad.length + (ad.reused?.length || 0), t = (ok ? (ok === 1 ? 'Entrou 1 de ' : 'Entraram ' + ok + ' de ') + n + ' fotos' : 'Nenhuma foto entrou')
+    + (ad.travou ? '\n\nO iPhone parou de responder e a importação foi encerrada. Feche o Prisma, abra de novo e escolha as que faltam. As que entraram não repetem.' : '')
+    + (L.length ? '\n\n' + (L.length === 1 ? 'Ficou de fora:' : 'Ficaram de fora:') + '\n' + L.slice(0, 12).map(x => '• ' + x).join('\n') + (L.length > 12 ? '\n• e mais ' + (L.length - 12) : '') + '\n\nPara achar a foto no app Fotos, abra as informações dela: o nome é o mesmo.' : '');
+  $('outNote').style.whiteSpace = 'pre-line'; await new Promise(res => overlay(null, t, [['Entendi', () => res(), 'primary']])); closeOut(); $('outNote').style.whiteSpace = '';
+}
 function importLog(entry) { try { const L = JSON.parse(localStorage.getItem('prisma.importLog') || '[]'); L.unshift({ t: new Date().toISOString(), ...entry }); localStorage.setItem('prisma.importLog', JSON.stringify(L.slice(0, 20))); } catch (_) {} }
 // v109 (Caio 23/12/2026 20:13): celular cheio. Antes, cada foto esperava 45 s e no fim saía como "corrompida"; agora para na primeira e diz o que é.
 const isFull = e => !!e && (e.name === 'QuotaExceededError' || /quota|sem espa|not enough (space|storage)|(disk|storage|database)( or disk)? is full|^Grava[çc][ãa]o no aparelho passou/i.test(String(e.message || e)));
@@ -4548,42 +4560,45 @@ async function mergeDupes() {
   await commitProject(removed); return removed.length;
 }
 async function importToProject(files, kind, startA) {
-  const pool = kind === 'D' && !startA, added = [], reused = [], skipped = [], N = files.length, t0 = Date.now(); let full = false;
+  const pool = kind === 'D' && !startA, added = [], reused = [], skipped = [], N = files.length, t0 = Date.now(); let full = false, travou = false, seguidas = 0;
   importStop = false; const T = Est.trabalho;   // quem chama abre a espera; aqui só anda a porcentagem
-  const skip = (name, err) => { skipped.push((name || 'foto') + ': ' + ((err && err.message) || err)); console.warn('importação', name, err); };
+  const V = ImportTools.vigia({ oculto: () => document.hidden, nota: (quem, falta) => T?.nota(falta ? quem + ' está demorando · pulo em ' + falta + ' s' : '') }); importPara = () => { importStop = true; V.para(); };
+  const skip = (name, err) => { skipped.push((name || 'foto') + ': ' + ImportTools.motivo(err)); __plog('importação: fora ' + (name || 'foto') + ' · ' + ((err && err.message) || err)); console.warn('importação', name, err);
+    seguidas = err && err.travou ? seguidas + 1 : 0; if (seguidas >= 3) { travou = true; __plog('importação: três seguidas sem resposta, encerrada'); } };   // três seguidas mudas: o problema é o aparelho, não a foto
   // 1) originais para o banco do aparelho (a foto deixa de depender do seletor do iPhone)
   const saved = [];
   T?.etapa('Guardando as fotos', N);
-  for (let i = 0; i < N && !importStop && !full; i++) {
+  for (let i = 0; i < N && !importStop && !full && !travou; i++) {
     const f = files[i], id = newId('s');
     await new Promise(resolve => setTimeout(resolve, 0));
     try {
-      const bytes = await withTimeout(f.arrayBuffer(), 45000, 'Leitura da foto');
-      await withTimeout(DB.put('blobs', { id, blob: new File([bytes], f.name || (id + '.jpg'), { type: f.type || 'image/jpeg', lastModified: f.lastModified || Date.now() }) }), 45000, 'Gravação no aparelho');
-      const back = await withTimeout(DB.get('blobs', id), 20000, 'Releitura');
+      const quem = f.name || 'Foto ' + (i + 1), bytes = await V.passo(f.arrayBuffer(), 15000, 'Leitura da foto', quem);
+      await gravaFirme(() => DB.put('blobs', { id, blob: new File([bytes], f.name || (id + '.jpg'), { type: f.type || 'image/jpeg', lastModified: f.lastModified || Date.now() }) }), quem, V.passo);
+      const back = await V.passo(DB.get('blobs', id), 12000, 'Leitura da foto', quem);
       if (!back || !(back.blob instanceof Blob)) throw new Error('a foto não ficou gravada');
-      saved.push({ id, blob: back.blob, name: f.name, type: f.type });
-    } catch (e) { skip(f.name, e); if (isFull(e)) full = true; DB.del('blobs', id).catch(() => {}); }
+      saved.push({ id, blob: back.blob, name: f.name, type: f.type }); seguidas = 0;
+    } catch (e) { if (e.parou) { DB.del('blobs', id).catch(() => {}); break; } skip(f.name, e); if (isFull(e)) full = true; DB.del('blobs', id).catch(() => {}); }
     T?.feito();
   }
   // 2) datas de captura lidas da cópia guardada
   const byBlob = new Map(saved.map(x => [x.blob, x]));
   T?.etapa('Lendo as datas', saved.length); let datas = 0;
-  const ordered = importStop ? [] : await ImportTools.readMetadata(saved.map(x => x.blob), done => { T?.feito(done - datas); datas = done; });
+  const semData = () => saved.map(x => ({ file: x.blob, name: x.name }));   // sem resposta, a foto entra assim mesmo, sem a data
+  const ordered = importStop ? [] : await V.passo(ImportTools.readMetadata(saved.map(x => x.blob), done => { T?.feito(done - datas); datas = done; }), 20000 + 500 * saved.length, 'Leitura das datas', 'A leitura das datas').catch(e => { __plog('importação: ' + e.message); return e.parou ? [] : semData(); });
   ordered.sort(PhotoDates.compare);
   // 3) prévia e registro de cada foto
-  let a = startA, n = 0; T?.etapa('Preparando as fotos', ordered.length);
+  if (travou) seguidas = 0; let a = startA, n = 0; T?.etapa('Preparando as fotos', ordered.length);
   for (const entry of ordered) {
     const sv = byBlob.get(entry.file); if (!sv) continue;
-    if (importStop) break;
+    if (importStop || (travou && seguidas >= 3)) break;
     n++;
     await new Promise(resolve => setTimeout(resolve, 0));
     if (kind === 'D' && !a && !pool) break;
     const url = URL.createObjectURL(sv.blob); let img = null, pv = null;
     try {
-      img = await withTimeout(loadImg(url), 60000, 'Abrir a foto');
+      img = await V.passo(loadImg(url), 20000, 'Abrir a foto', sv.name || 'Foto ' + n);
       const w = img.naturalWidth, h = img.naturalHeight;
-      pv = await withTimeout(ImportTools.previews(img, w, h, mkCanvas, freeCanvas), 60000, 'Prévia');
+      pv = await V.passo(ImportTools.previews(img, w, h, mkCanvas, freeCanvas), 20000, 'Prévia', sv.name || 'Foto ' + n);
       freeCanvas(pv.canvas);
       const { file: unusedFile, name: unusedName, ...capture } = entry;
       const rec = { id: sv.id, pid: Pj.rec.id, kind, blob: sv.blob, w, h, ...capture, originalName: sv.name, prev: pv.prev, thumb: pv.thumb, t: Date.now() + n, yaw: null };
@@ -4591,21 +4606,21 @@ async function importToProject(files, kind, startA) {
       { const dup = Pj.shots.find(x => sameShot(x, rec)) || added.find(x => sameShot(x, rec)); if (dup) { if (!reused.includes(dup)) reused.push(dup); continue; } }
       if (kind === 'A') rec.pose = poseOf(rec.yaw);
       else if (pool) { rec.pose = poseOf(rec.yaw); rec.of = null; }
-      else { rec.pose = a.pose; rec.of = a.id; const old = depOf(a); if (old) { old.of = null; await DB.put('shots', old); } }
-      await withTimeout(DB.put('shots', rec), 60000, 'Gravação no aparelho');
-      Pj.shots.push(rec); added.push(rec);
+      else { rec.pose = a.pose; rec.of = a.id; const old = depOf(a); if (old) { old.of = null; await gravaFirme(() => DB.put('shots', old), sv.name, V.passo); } }
+      await gravaFirme(() => DB.put('shots', rec), sv.name, V.passo);
+      Pj.shots.push(rec); added.push(rec); seguidas = 0;
       if (kind === 'D' && !pool) { const L = antesList(); a = L.find((x, j) => j > L.indexOf(a) && !depOf(x)) || null; }
-    } catch (e) { skip(sv.name, e); DB.del('blobs', sv.id).catch(() => {}); if (isFull(e)) { full = true; break; } }
+    } catch (e) { if (e.parou) break; skip(sv.name, e); DB.del('shots', sv.id).catch(() => {}); if (isFull(e)) { full = true; break; } }
     finally { URL.revokeObjectURL(url); if (img) img.src = ''; T?.feito(); }
   }
   // originais guardados que não viraram foto (Parar ou fim antecipado) saem do aparelho
-  const used = new Set(added.map(r => r.id)); for (const sv of saved) if (!used.has(sv.id)) DB.del('blobs', sv.id).catch(() => {});
-  const stopped = importStop; importStop = false;
-  try { await touchProj(); } catch (e) { if (!isFull(e)) throw e; full = true; }
+  const used = new Set(added.map(r => r.id)); for (const sv of saved) if (!used.has(sv.id)) DB.del('shots', sv.id).catch(() => {});
+  const stopped = importStop; importStop = false; importPara = () => { importStop = true; };
+  try { await gravaFirme(() => touchProj()); } catch (e) { if (!isFull(e)) throw e; full = true; }
   const space = skipped.length ? await storageNote() : '';
-  importLog({ pedidas: N, importadas: added.length, puladas: skipped, parou: stopped, cheio: full, segundos: Math.round((Date.now() - t0) / 1000), espaco: space, ua: navigator.userAgent });
-  __plog('importação: ' + added.length + ' novas, ' + reused.length + ' já no álbum, ' + skipped.length + ' fora de ' + N + (full ? ' · sem espaço' : ''));
-  added.full = full; added.skipped = skipped; added.stopped = stopped; added.space = space; added.reused = reused;
+  importLog({ pedidas: N, importadas: added.length, puladas: skipped, parou: stopped, cheio: full, travou, segundos: Math.round((Date.now() - t0) / 1000), espaco: space, ua: navigator.userAgent });
+  __plog('importação: ' + added.length + ' novas, ' + reused.length + ' já no álbum, ' + skipped.length + ' fora de ' + N + (full ? ' · sem espaço' : '') + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
+  added.full = full; added.travou = travou; added.skipped = skipped; added.stopped = stopped; added.space = space; added.reused = reused;
   detectLater(added);
   return added;
 }
@@ -5606,23 +5621,41 @@ async function selectAngle(name) {
 }
 $('workflow').querySelectorAll('button').forEach(b => { b.onclick = () => selectAngle(b.dataset.angle); });
 let awaitingPhotoFiles = false;
-let pickerAt = 0, poolInput = null;
-function cancelImportWait() { if (!awaitingPhotoFiles) return; awaitingPhotoFiles = false; window.__ocupado = importing;
-  if (Date.now() - pickerAt > 5000) setStatus('Nenhuma foto chegou ao Prisma. Se você escolheu fotos, tente com 1 ou 2, e espere o iPhone baixar do iCloud antes de fechar o seletor.', false); }
+let poolInput = null, cartao = null;
+function cancelImportWait() { awaitingPhotoFiles = false; window.__ocupado = importing || !!Est.trabalho; }
 // v110 (Caio 23/12/2026 20:20, com 18 GB livres): cada toque usa um campo de fotos novo, preso à página e guardado até a resposta.
 // Campo antigo reaproveitado pode perder a escolha no iPhone. O destino fica preso ao campo, e a foto entra mesmo que o aviso de "cancelado" chegue antes.
-function openPool(target) {
-  if (poolInput) poolInput.remove();
-  const el = poolInput = document.createElement('input'), comp = curComp, pj = Pj, t0 = Date.now(), seg = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+// v174 (Caio 31/12/2026 18:49): o iPhone prepara as fotos uma por uma, sem limite de tempo, e só entrega quando a última fica pronta; se uma der erro, devolve
+// zero sem avisar (WKFileUploadPanel.mm, no código do Safari). Com a galeria aberta nada do Prisma aparece por cima. O que dá para fazer: contar o tempo
+// embaixo dela, para quem voltar ao app antes da entrega, e dizer o que houve quando ela volta vazia.
+function cartaoEntrega(titulo, texto, botoes) {
+  cartao?.remove(); const d = cartao = document.createElement('div'); d.className = 'entrega'; d.setAttribute('role', 'status');
+  const h = document.createElement('b'), p = document.createElement('p'), r = document.createElement('div'); h.textContent = titulo; p.textContent = texto; d.append(h, p, r);
+  botoes.forEach(([t, fn, cls]) => { const q = document.createElement('button'); q.type = 'button'; q.className = 'btn' + (cls ? ' ' + cls : ''); q.textContent = t; q.onclick = () => { d.remove(); if (cartao === d) cartao = null; fn?.(); }; r.append(q); });
+  document.body.append(d); return { el: d, texto: q => { if (p.textContent !== q) p.textContent = q; }, some() { d.remove(); if (cartao === d) cartao = null; } };
+}
+const relogio = s => Math.floor(s / 60) + ':' + pad2(Math.floor(s % 60));
+function escolheFotos(recebe) {
+  if (poolInput) poolInput.remove(); cartao?.remove();
+  const el = poolInput = document.createElement('input'), t0 = Date.now(), s = () => (Date.now() - t0) / 1000, seg = () => s().toFixed(1) + ' s';
+  let E = null, acabou = false, desistiu = false; const fim = () => { acabou = true; clearTimeout(id); E?.some(); };
+  const anda = () => { if (acabou) return;
+    E ||= cartaoEntrega('Esperando as fotos do iPhone', '', [['Cancelar', () => { desistiu = true; fim(); __plog('seletor: cancelado no Prisma em ' + seg()); if (poolInput === el) cancelImportWait(); }]]);
+    E.texto('A galeria abriu há ' + relogio(s()) + '.' + (s() > 30 ? ' O iPhone prepara uma foto de cada vez e só entrega quando a última fica pronta. Se parecer travado, cancele e escolha metade.' : '')); id = setTimeout(anda, 500); };
+  let id = setTimeout(anda, 1500);
   el.type = 'file'; el.accept = 'image/*'; el.multiple = true; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true');
   el.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
-  el.addEventListener('cancel', () => { __plog('seletor: fechou sem fotos em ' + seg()); if (poolInput === el) cancelImportWait(); });
-  el.addEventListener('change', () => { const n = el.files ? el.files.length : 0; __plog('seletor: entregou ' + n + ' em ' + seg());
-    if (Pj !== pj) { __plog('seletor: paciente mudou, fotos ignoradas'); return; }
-    receivePool([...(el.files || [])], target, comp); });
+  const vazio = () => { fim(); if (poolInput === el) cancelImportWait(); if (s() < 6 || desistiu || poolInput !== el) return;   // fechou logo: só desistiu
+    const c = cartaoEntrega('Nenhuma foto chegou ao Prisma', 'Se você desistiu, pode fechar. Se tinha escolhido fotos, uma delas está presa no iPhone e segurou todas, quase sempre porque o original está só no iCloud. Escolha metade: se entrar, a presa está na outra metade. As que já entraram não repetem.', [['Escolher de novo', () => escolheFotos(recebe), 'primary'], ['Fechar']]); };
+  el.addEventListener('cancel', () => { __plog('seletor: fechou sem fotos em ' + seg()); vazio(); });
+  el.addEventListener('change', () => { const fs = [...(el.files || [])]; __plog('seletor: entregou ' + fs.length + ' em ' + seg() + (desistiu ? ', depois de cancelado' : '')); if (desistiu) return; if (!fs.length) return vazio(); fim(); awaitingPhotoFiles = false; if (!importing) window.__ocupado = !!Est.trabalho; recebe(fs); });
   document.body.appendChild(el);
-  awaitingPhotoFiles = true; pickerAt = t0; window.__ocupado = true; __plog('seletor: abriu');
+  awaitingPhotoFiles = true; window.__ocupado = true; __plog('seletor: abriu');
   el.click();   // dentro do toque, sem espera antes
+}
+function openPool(target) {
+  const comp = curComp, pj = Pj;
+  escolheFotos(fs => { if (Pj !== pj) { __plog('seletor: paciente mudou, fotos ignoradas'); setStatus('As fotos chegaram depois que você trocou de paciente e não entraram. Escolha de novo.', false); return; } receivePool(fs, target, comp); });
 }
 // Caio 06/12/2026 04:29: Adicionar fotos em todas as telas. Na tela do paciente (e nas fotos do paciente) as fotos entram no
 // álbum do paciente; no projeto, nas fotos do projeto e na montagem, entram no projeto (e ficam também no paciente).
@@ -5646,7 +5679,7 @@ async function receivePool(files, tgt, comp) {
   if (!files.length || !Pj || (!c && tgt !== 'patient')) { __plog('importação: nada a fazer (' + files.length + ' fotos, projeto ' + (c ? 'sim' : 'não') + ')'); cancelImportWait(); return; }
   awaitingPhotoFiles=false; const n = files.length;
   $('importPool').disabled = $('importMore').disabled = true;
-  const T = trabalho([{ nome: 'Guardando as fotos', n, s: .3 }, { nome: 'Lendo as datas', n, s: .03 }, { nome: 'Preparando as fotos', n, s: .35 }]); T.parar(() => { importStop = true; });
+  const T = trabalhoImporta(n);
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   importing = true; keepAwake(true); let added = null, classificar = null, aviso = '';
   try {
@@ -5655,8 +5688,8 @@ async function receivePool(files, tgt, comp) {
     added = await importToProject(files, 'A', null);
     const reused = added.reused || [], ja = reused.length ? ` · ${reused.length} já ${reused.length === 1 ? 'estava' : 'estavam'} no álbum` : '', parou = added.stopped ? ' · você parou antes do fim' : '', fora = added.skipped?.length || 0;
     if (!c) {   // só no álbum do paciente
-      for (const s of added) { s.kind = 'U'; s.of = null; await DB.put('shots', s); }
-      await touchProj(); aviso = (added.length === n ? n + (n === 1 ? ' foto nova' : ' fotos novas') : `${added.length} de ${n} fotos novas`) + ' no álbum' + ja + parou;
+      for (const s of added) { s.kind = 'U'; s.of = null; await gravaFirme(() => DB.put('shots', s)); }
+      await gravaFirme(() => touchProj()); aviso = (added.length === n ? n + (n === 1 ? ' foto nova' : ' fotos novas') : `${added.length} de ${n} fotos novas`) + ' no álbum' + ja + parou;
       if (explorer) explorer.notice = added.length + ' fotos novas no álbum' + ja + '. Os projetos usam as fotos daqui: abra o projeto e marque Antes ou Depois.';
     } else {
       // dentro do projeto: a foto entra no álbum e o projeto passa a usá-la; a que já estava no álbum só é ligada ao projeto
@@ -5664,9 +5697,9 @@ async function receivePool(files, tgt, comp) {
       const assignments = hadPhotos ? novas.map(s => ({id:s.id,side:ladoDoDia(c, s)})) : PhotoDates.split(novas);
       c.U ||= [];
       for (const a of assignments) {
-        const s = shotById(a.id); if (!reused.includes(s)) { s.kind = a.side; s.of = null; } if (!c[a.side].includes(a.id)) c[a.side].push(a.id); await DB.put('shots', s);
+        const s = shotById(a.id); if (!reused.includes(s)) { s.kind = a.side; s.of = null; } if (!c[a.side].includes(a.id)) c[a.side].push(a.id); await gravaFirme(() => DB.put('shots', s));
       }
-      await touchProj(); await saveComp(); const sem = assignments.filter(x => x.side === 'U').map(x => x.id), missing = sem.length, lados = new Set(assignments.map(x => x.side)); if (missing) classificar = novas.filter(s => sem.includes(s.id));
+      await gravaFirme(() => touchProj()); await gravaFirme(() => saveComp()); const sem = assignments.filter(x => x.side === 'U').map(x => x.id), missing = sem.length, lados = new Set(assignments.map(x => x.side)); if (missing) classificar = novas.filter(s => sem.includes(s.id));
       aviso = (added.length === n ? n + (n === 1 ? ' foto nova' : ' fotos novas') : `${added.length} de ${n} fotos novas`) + (missing || !assignments.length ? '' : hadPhotos && lados.size === 1 ? (lados.has('A') ? ' no Antes' : ' no Depois') : added.length < 2 ? '' : ', separadas pela data') + ja + parou + (fora ? ` · ${fora} não ${fora === 1 ? 'entrou' : 'entraram'}` : '');
     }
   } catch (err) { console.error(err); aviso = 'Não foi possível concluir a importação: ' + (isFull(err) ? 'falta espaço no celular' : err.message); if (isFull(err)) added = Object.assign(added || [], { full: true }); }
@@ -5678,12 +5711,7 @@ async function receivePool(files, tgt, comp) {
     else openFolder(c);
   });
   setStatus(aviso, false);
-  if (added?.full) await fullNotice(added.length, n);
-  else if (added?.skipped?.length) {
-    $('outNote').style.whiteSpace = 'pre-line'; const L = added.skipped;
-    await new Promise(res => overlay(null, (L.length === 1 ? 'Este arquivo não entrou e foi deixado de fora' : 'Estes ' + L.length + ' arquivos não entraram e foram deixados de fora') + ' (corrompido ou travou ao abrir). As outras ' + added.length + ' fotos entraram.\n\n' + L.map(x => '• ' + x).join('\n'), [['Ok', () => res(), 'primary']]));
-    closeOut(); $('outNote').style.whiteSpace = '';
-  }
+  await relataImportacao(added, n);
   if (classificar) {
     if (!explorer || explorer.comp !== c) await openExplorer('photos', c, {view:'auto',scope:'patient',onlyIds:classificar.map(s=>s.id)});
     explorer.scope = 'patient';
