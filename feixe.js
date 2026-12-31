@@ -114,6 +114,11 @@ const solta=c=>{if(c){c.width=c.height=0}};
 function pontos(im,w,h,esp){const c=tela(w,h),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';if(esp){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0,w,h);let d;try{d=g.getImageData(0,0,w,h,{colorSpace:'srgb'}).data}catch(_){d=g.getImageData(0,0,w,h).data}solta(c);return d}
 const respira=()=>new Promise(r=>setTimeout(r,0));
 function giroDe(lm){return Math.atan2(lm[454][2]-lm[234][2],lm[454][0]-lm[234][0])/RAD}   // rotação da cabeça: zero de frente
+const vistaDe=giro=>Math.abs(giro)<15?'frente':Math.abs(giro)<50?'45':'perfil';
+// nível pela cruz do rosto (glabela ao queixo): de frente os dois vão à vertical; virado, o Depois acompanha o Antes
+const niveis=(a,d,vista)=>{const m=vista==='frente'?0:CLR(a,-4,4);return {A:a-m,D:d-m}};
+// o mesmo nível para a foto do Morph (Caio, 31/12/2026 12:57). De cada foto: lmf (468 pontos em fila, x, y e z de 0 a 1), w e h. Em graus, no sentido da tela
+function nivelDoPar(A,D){const p=(q,i)=>[q.lmf[3*i],q.lmf[3*i+1],q.lmf[3*i+2]],giro=q=>{const a=p(q,234),b=p(q,454);return Math.atan2(b[2]-a[2],b[0]-a[0])/RAD},eixo=q=>{const a=p(q,168),b=p(q,152);return Math.atan2((b[0]-a[0])*q.w,(b[1]-a[1])*q.h)/RAD};return niveis(eixo(A),eixo(D),vistaDe((giro(A)+giro(D))/2))}
 function vizinho(cr,ok,w,h,H0){   // cor média do que vale em volta: perto quando há, mais longe quando não há
   const m=new Float32Array(w*h);let n=0,md=[0,0,0];for(let i=0;i<m.length;i++)if(ok(i)){m[i]=1;n++;for(let c=0;c<3;c++)md[c]+=cr[c][i]}
   const s1=7*H0/1867,q1=gauss(m,w,h,s1),q2=gauss(m,w,h,s1*5);return cr.map((c,k)=>{const v=c.map((x,i)=>x*m[i]),a=gauss(v,w,h,s1),b=gauss(v,w,h,s1*5),f=md[k]/Math.max(n,1);return a.map((x,i)=>{const t=Math.min(1,q1[i]*25),l=q2[i]>2e-3?b[i]/q2[i]:f;return q1[i]>1e-4?x/q1[i]*t+l*(1-t):l})})}
@@ -462,13 +467,12 @@ const COST=[120,330];   // a borda da costura vai à frente da lâmina, senão o
 class Filme{
   /* fotos: {A, D} como em cabeca(). modo: transversal | classica | espectral | detalhe | morph | foco. foco: {x, y, r} ou {lista, i, modo}. luz: lado | cima. datas: ['AAAA-MM-DD', ...] */
   // começa a ler as duas fotos e devolve já. Quem tem as fotos paradas na tela pode chamar antes, e entregar o resultado em lidas quando o vídeo for pedido
-  static le(fotos,calma=false){const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),giro=(ga+gd)/2,vista=Math.abs(giro)<15?'frente':Math.abs(giro)<50?'45':'perfil',esp=vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;
+  static le(fotos,calma=false){const ga=giroDe(fotos.A.lm),gd=giroDe(fotos.D.lm),giro=(ga+gd)/2,vista=vistaDe(giro),esp=vista!=='frente'&&fotos.A.lm[1][0]>(fotos.A.lm[234][0]+fotos.A.lm[454][0])/2;
     const A=leCabeca(fotos.A,esp),D=(async()=>{if(calma||!Obra.L)await A.catch(()=>{});await respira();return leCabeca(fotos.D,esp)})();for(const p of [A,D])p.catch(()=>{});return {giro,vista,esp,A,D}}
   static async cria({fotos,lidas=null,meio=null,dias=[],foco=null,modo='transversal',luz='lado',datas=[],selo=[],olhar=false,ajuste=null,aviso=()=>{}}){
     const f=new Filme();f.fotos=fotos;f.foco=foco;f.R={};
     try{const L=lidas||Filme.le(fotos);f.giro=L.giro;f.vista=L.vista;f.esp=L.esp;aviso('Lendo as fotos');for(const k of 'AD'){f.R[k]=await L[k];aviso('Lendo as fotos')}
-      // nível pela cruz do rosto (glabela ao queixo): de frente os dois vão à vertical; virado, o Depois acompanha o Antes
-      const e={A:f.R.A.eixo,D:f.R.D.eixo},med=f.vista==='frente'?0:CLR(e.A,-4,4);f.nivel={A:e.A-med,D:e.D-med};f.sil={A:new Sil(f.R.A,f.nivel.A),D:new Sil(f.R.D,f.nivel.D)};
+      f.nivel=niveis(f.R.A.eixo,f.R.D.eixo,f.vista);f.sil={A:new Sil(f.R.A,f.nivel.A),D:new Sil(f.R.D,f.nivel.D)};
       f.gl=new Desenho();f.gl.perdeu=()=>{f.perdida=true};f.out=tela(W,H);f.o2=f.out.getContext('2d');f.datas=datas;f.selo=selo;f.dias=dias;f.olhar=olhar;f.guarda();if(typeof meio==='function')await meio(f,aviso);else if(meio?.length){f.meio=[];for(const q of meio)f.meio.push(await f.cabecaMeio(q))}aviso('Montando a luz');await respira();f.monta(modo,luz,ajuste||{})}catch(x){f.fecha();throw x}
     return f}
   /* Evolução: fotos do meio, na ordem das datas. Cada uma no formato de cabeca() */
@@ -671,6 +675,6 @@ class Filme{
   fecha(){solta(this.costurado);this.costurado=null;this.adiante=null;if(this.par)this.desfila();Object.values(this.pele||{}).forEach(solta);this.pele=null;this.gl?.fecha();this.gl=null;solta(this.out);this.R=null;this.sil=null;this.P=this.T=null}
 }
 function gauss1(a,w,h,sg){let r=(Math.sqrt(4*sg*sg+1)-1)/2;let o=a;for(const q of [Math.floor(r),Math.round(r),Math.ceil(r)]){if(q<1)continue;const t=new Float32Array(w*h);for(let y=0;y<h;y++){let s=0;const k=y*w,n=2*q+1;for(let x=-q;x<w;x++){if(x+q<w)s+=o[k+x+q];if(x-q-1>=0)s-=o[k+x-q-1];if(x>=0)t[k+x]=s/n}}o=t}return o}
-const api={Filme,Desenho,contas,memoria,W,H,BASE,CENAS,OLHA,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,dataDe,NV,Foco,golpe,bate,seda};
+const api={Filme,Desenho,contas,memoria,W,H,BASE,CENAS,OLHA,estado,geometria,lente,relevo,enquadra,Sil,media,gauss,distancia,poligono,casco,giroDe,nivelDoPar,dataDe,NV,Foco,golpe,bate,seda};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrismaFeixe=api;
 })(typeof self!=='undefined'?self:globalThis);

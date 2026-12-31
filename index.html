@@ -1279,21 +1279,43 @@ function drawPortal(g, x, y, r, tone, half) {
 // Espectral, Galeria e Detalhe têm o próprio lugar de cada cabeça e usam só o ajuste que a pessoa fez por cima dela (b = base automática).
 function displayTf(T) { const b = T && T.b; return b ? { s: T.s / (b.s || 1), dx: T.dx - b.dx, dy: T.dy - b.dy, r: T.r } : T; }
 function withAutoBase(t, auto) {
-  if (t && auto) for (const k of ['A', 'D']) if (t[k] && !t[k].b) t[k].b = { s: t[k].s, dx: t[k].dx, dy: t[k].dy };
+  if (!t || !auto) return t;
+  for (const k of ['A', 'D']) if (t[k] && !t[k].b && (!t[k].em || t[k].em === 'classico')) t[k].b = { s: t[k].s, dx: t[k].dx, dy: t[k].dy };
+  return devolveAjuste(t);
+}
+// Da 170 à 172, reabrir a montagem tomava o ajuste à mão de um modo do Anel por posição automática, e o rosto voltava para o lugar de antes (31/12/2026).
+// Fora da Clássica não existe posição automática guardada: se a base é igual ao ajuste nos dois lados, ninguém mexeu depois, e o ajuste volta. A posição calibrada antiga (mesmo tamanho e altura nos dois, sem giro) fica como está
+function devolveAjuste(t) {
+  const de = (s, m) => t[s] && (t[s].em === m ? t[s] : t[s].por?.[m]);
+  for (const m of ['espectral', 'detalhe', 'galeria', 'foco', 'morph']) {
+    const v = [de('A', m), de('D', m)]; if (!v.every(q => q?.b && !q.b.v && q.s === q.b.s && q.dx === q.b.dx && q.dy === q.b.dy)) continue;
+    if (v[0].s === v[1].s && v[0].dy === v[1].dy && !v[0].r && !v[1].r || ['A', 'D'].some(s => Object.entries(t[s].por || {}).some(([n, q]) => FOTO_DO_VIDEO[n.slice(2)] === m && n.startsWith('v_') && q?.de != null))) continue;
+    for (const q of v) delete q.b;
+  }
   return t;
 }
 // Da foto para a montagem, com o encaixe do Anel. Sem ele (medida que ainda não chegou), só o Morph tem um lugar próprio
-function matNoAnel(it, T, E, i) {
-  const P = place(it); let x = E ? E.x[i] : W / 2, y = E ? E.y[i] : P.oy === EYE_Y ? 838 : 405, s = E ? E.s : 1.78;
-  if (!E && noAnel()) { s = 1.62; const k = P.k0 * s, sh = shapeOf(it), topo = new DOMMatrix().translate(x, y).rotate(P.r0).scale(k).translate(-P.ax, -P.ay).transformPoint({ x: sh.neckX, y: sh.top }), f = sh.faceH * k * .4; y += Math.max(0, anelTeto(topo.x - f, topo.x + f) + 26 - topo.y); }
-  return new DOMMatrix().translate(x + T.dx, y + T.dy).rotate(T.r + P.r0).scale(P.k0 * T.s * s).translate(-P.ax, -P.ay);
+function matNoAnel(it, T, E, i, giro = 0) {
+  const P = place(it), r0 = P.r0 + giro; let x = E ? E.x[i] : W / 2, y = E ? E.y[i] : P.oy === EYE_Y ? 838 : 405, s = E ? E.s : 1.78;
+  if (!E && noAnel()) { s = 1.62; const k = P.k0 * s, sh = shapeOf(it), topo = new DOMMatrix().translate(x, y).rotate(r0).scale(k).translate(-P.ax, -P.ay).transformPoint({ x: sh.neckX, y: sh.top }), f = sh.faceH * k * .4; y += Math.max(0, anelTeto(topo.x - f, topo.x + f) + 26 - topo.y); }
+  return new DOMMatrix().translate(x + T.dx, y + T.dy).rotate(T.r + r0).scale(P.k0 * T.s * s).translate(-P.ax, -P.ay);
+}
+// A foto do Morph já abre com as duas cabeças no mesmo nível, com a conta do vídeo (Caio, 31/12/2026 12:57).
+// Quem foi ajustado à mão antes disso fica como estava: só recebe o nível quem está no automático, e nv marca o ajuste feito por cima dele
+const doMorph = t => t && (!t.em || t.em === 'morph' ? t : t.por?.morph) || null;
+function nivelDoMorph(S, TF) {
+  const t = ['A', 'D'].map(s => doMorph(TF?.[s])); if (!t.some(q => q?.nv) && !t.every(q => !q || semAjuste(displayTf(q)))) return null;
+  const L = S.map(it => it.shot?.lmf || it._lmf);
+  if (!L.every(Boolean)) { for (const it of S) if (!it._malha && it.src?.width) { it._malha = 1; malhaDe(it).then(() => { if (opts.layout === 'morph') render(); }).catch(() => {}); } return null; }
+  const n = PrismaFeixe.nivelDoPar(...S.map((it, i) => ({ lmf: L[i], w: it.w, h: it.h }))); if (![n.A, n.D].every(v => Math.abs(v) <= 15)) return null;   // leitura ruim do rosto: melhor não girar
+  return [n.A - place(S[0]).r0, n.D - place(S[1]).r0];
 }
 // Onde os dois rostos estão na foto de uma montagem, para o vídeo dela sair igual (Caio, 31/12/2026 12:03). De cada um, a matriz que leva um ponto da foto (0 a 1) para a tela
 function lugarDaFoto(k, TF) {
   const S = [items.A[sel.A], items.D[sel.D]], L = {}, era = opts.layout; if (!S.every(it => it?.cut && it.src)) return null;
-  try { opts.layout = k; const E = k === 'classico' ? null : encaixeDoAnel(S); if (!E && k !== 'morph' && k !== 'classico') return null;
+  try { opts.layout = k; const G = k === 'morph' ? nivelDoMorph(S, TF) : null, E = k === 'classico' ? null : encaixeDoAnel(S, G); if (!E && k !== 'morph' && k !== 'classico') return null;
     for (const [i, s] of ['A', 'D'].entries()) { const it = S[i], v = TF?.[s], t = v && (v.em === k ? v : v.por?.[k]) || T0(); let m;
-      if (k !== 'classico') m = matNoAnel(it, displayTf(t), E, i);
+      if (k !== 'classico') m = matNoAnel(it, displayTf(t), E, i, G?.[i]);
       else { if (t.b?.v !== ENCAIXE) return null; const P = place(it); m = new DOMMatrix().translate(COL[s] + t.dx, P.oy + t.dy).rotate(t.r + P.r0).scale(P.k0 * t.s).translate(-P.ax, -P.ay); }
       L[s] = [m.a * it.w, m.b * it.w, m.c * it.h, m.d * it.h, m.e, m.f]; }
     return L; } finally { opts.layout = era; }
@@ -1301,8 +1323,9 @@ function lugarDaFoto(k, TF) {
 function drawMorph(g,S) {
   ringHits=[];lupaRects=[];
   const u=PrismaMorph.phase(cleanFrame && !recordingAnim ? 1 : animT);
+  const G=nivelDoMorph(S,tf), E=encaixeDoAnel(S,G); if(G) for(const s of 'AD') if(tf[s].em==='morph') tf[s].nv=1;
   const tone=bgTone(), layers=S.map((it,i)=>{
-    const side=i?'D':'A',P=place(it),mat=matNoAnel(it,displayTf(tf[side]),encaixeDoAnel(S),i),esc=Math.hypot(mat.a,mat.b);
+    const side=i?'D':'A',P=place(it),mat=matNoAnel(it,displayTf(tf[side]),E,i,G?.[i]),esc=Math.hypot(mat.a,mat.b);
     const pos=p=>mat.transformPoint({x:p.x*it.w,y:p.y*it.h});
     const pts=it.pyr?.pts?.length===4?it.pyr.pts.map(pos):[];
     if(pts.length && it.pyr.oval) pts.push(...it.pyr.oval.filter((_,j)=>j%3===0).map(pos));
@@ -2499,11 +2522,11 @@ function drawPending(g, side, it) {
 // Regras dele: mesma escala, olhos na mesma linha, o maior zoom que cabe entre o nome e os rótulos, pele inteira e nunca coberta.
 // De frente, corte seco no cabelo entre os dois; virados, degradê. O que ele ajustar na mão continua mandando.
 const ENCAIXE = 3, meio01 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
-function medeRosto(it, side) {   // medidas a partir dos olhos, em pixels da montagem com zoom 1, já com o rosto endireitado
+function medeRosto(it, side, giro = 0) {   // medidas a partir dos olhos, em pixels da montagem com zoom 1, já com o rosto endireitado
   const P = place(it), f = faceOf(it), pts = it.pyr?.pts; if (P.oy !== EYE_Y || !f || !it.partes || !it.cut) return null;
-  const chave = [it._cutVer, P.k0.toFixed(4), P.r0.toFixed(2)].join('|'); if (it._mede?.k === chave && it._mede.p === it.partes) return it._mede.v;
+  const r0 = P.r0 + giro, onde = giro ? '_medeNivel' : '_mede', chave = [it._cutVer, P.k0.toFixed(4), r0.toFixed(2)].join('|'); if (it[onde]?.k === chave && it[onde].p === it.partes) return it[onde].v;
   const b = bustSource(it, side), w = 360, h = Math.round(w * it.h / it.w), c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, w, h);
-  const d = g.getImageData(0, 0, w, h).data; freeCanvas(c); const N = PrismaPartes.N, q = PrismaPartes.quadro(it.w, it.h), e = it.w / w * P.k0, cs = Math.cos(P.r0 * Math.PI / 180), sn = Math.sin(P.r0 * Math.PI / 180);
+  const d = g.getImageData(0, 0, w, h).data; freeCanvas(c); const N = PrismaPartes.N, q = PrismaPartes.quadro(it.w, it.h), e = it.w / w * P.k0, cs = Math.cos(r0 * Math.PI / 180), sn = Math.sin(r0 * Math.PI / 180);
   const gira = (px, py) => { const x = (px - P.ax) * P.k0, y = (py - P.ay) * P.k0; return [x * cs - y * sn, x * sn + y * cs]; };
   const queixo = gira(f.chin[0] * it.w, f.chin[1] * it.h)[1], testa = gira(f.top[0] * it.w, f.top[1] * it.h)[1], col = new Map(), lin = new Map(), cab = new Map(), cima = new Map();
   const soma = (m, k) => m.set(k, (m.get(k) || 0) + 1), passo = Math.max(2, e);
@@ -2513,13 +2536,13 @@ function medeRosto(it, side) {   // medidas a partir dos olhos, em pixels da mon
   const faixa = (m, min) => { const k = [...m].filter(([, n]) => n >= min).map(([i]) => i); return k.length ? [Math.min(...k) * passo, Math.max(...k) * passo] : null; };
   const alt = queixo - testa, pele = faixa(col, Math.max(3, alt * .09 / passo)), ovo = (it.pyr.oval || []).map(p => gira(p.x * it.w, p.y * it.h)[0]);
   const v = pele && { pele: [Math.min(pele[0], ...ovo), Math.max(pele[1], ...ovo)], cab: faixa(cab, 3), topo: faixa(lin, Math.max(4, alt * .12 / passo))[0], queixo, cima: [...cima].map(([c, v]) => [c * passo, v]) };
-  it._mede = { k: chave, p: it.partes, v }; return v;
+  it[onde] = { k: chave, p: it.partes, v }; return v;
 }
 // a altura mínima dos olhos para o cabelo não encostar no arco, medida coluna por coluna
 function abaixoDoArco(m, x, s) { let y = -Infinity; for (const [u, v] of m.cima || [[(m.cab[0] + m.cab[1]) / 2, m.topo]]) { const X = x + u * s; if (X < 0 || X > W) continue; y = Math.max(y, anelTeto(X, X) + 26 - v * s); } return y; }
 // Onde fica cada cabeça no Anel: mesma escala nas duas, olhos na mesma linha, cabelo abaixo do arco, queixo acima da pele ampliada, sobras iguais dos lados
-function encaixeDoAnel(S) {
-  const q = REGUA[opts.layout]; if (!q || !noAnel()) return null; const m = S.map((it, i) => medeRosto(it, i ? 'D' : 'A')); if (!m.every(v => v && v.cab && Number.isFinite(v.topo))) return null;
+function encaixeDoAnel(S, G) {   // G: quanto cada cabeça gira além do nível dos olhos
+  const q = REGUA[opts.layout]; if (!q || !noAnel()) return null; const m = S.map((it, i) => medeRosto(it, i ? 'D' : 'A', G?.[i])); if (!m.every(v => v && v.cab && Number.isFinite(v.topo))) return null;
   const [a, d] = m, lar = v => v.cab[1] - v.cab[0], alt = Math.max(a.queixo - a.topo, d.queixo - d.topo), baixo = Math.max(a.queixo, d.queixo), desce = protoTitle() ? 48 : 0, chave = [opts.layout, desce, +opts.headY || 0, !!anelImgs[anelDaMontagem().v]?.ok].join('|');
   const g = encaixeDoAnel.g; if (g && g.k === chave && g.a === a && g.d === d) return g.v; let v = null;
   for (let s = q.max; s >= .5; s -= .02) {
@@ -3354,7 +3377,7 @@ document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(fals
 let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
 // Versão mostrada na tela inicial: a desta página. node tests/assina.mjs 170 troca aqui e em sw.js
-const VERSAO = 172; $('appVer').textContent = 'Versão ' + VERSAO;
+const VERSAO = 173; $('appVer').textContent = 'Versão ' + VERSAO;
 const Uso = { q: null, le() { if (this.q) return this.q; try { this.q = JSON.parse(localStorage.getItem('prisma.uso') || '{}'); } catch (_) { this.q = {}; } return this.q; },
   soma(k) { const q = this.le(); q[k] = (q[k] || 0) + 1; clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem('prisma.uso', JSON.stringify(q)); } catch (_) {} }, 800); },
   texto() { return Object.entries(this.le()).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · '); } };
@@ -4861,7 +4884,7 @@ const Mesa = {
   },
   async apronta(it) {
     if (!it.raw && !await recortaItem(it)) return false;
-    for (let k = 0; k < 4 && !it.cut && it.status !== 'erro'; k++) await ensureLive(it); if (!it.cut) return false; await comPartes(it);
+    for (let k = 0; k < 4 && !it.cut && it.status !== 'erro'; k++) await ensureLive(it); if (!it.cut) return false; await comPartes(it); await malhaDe(it).catch(() => {});   // os pontos do rosto dão o nível do Morph, e o vídeo já os encontra prontos
     if (it.recolor) { applyRecolor(it); if (it.fin) composeCut(it); }
     if (it.headwear) { if (!it._hwLayer && !it._hwBusy) applyHeadwear(it); for (let k = 0; k < 120 && (it._hwBusy || !it._hwLayer) && !it._hwFail; k++) await pausa(150); if (it.fin) composeCut(it); }
     return true;
