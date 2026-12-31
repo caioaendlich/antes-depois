@@ -3375,7 +3375,7 @@ document.querySelectorAll('.desf').forEach(b => b.onclick = () => Hist.anda(fals
 let saveQ = false;
 function saveTick() { if (saveQ) return; saveQ = true; queueMicrotask(() => { saveQ = false; updateSave(); }); }
 // Versão mostrada na tela inicial: a desta página. node tests/assina.mjs 170 troca aqui e em sw.js
-const VERSAO = 174; $('appVer').textContent = 'Versão ' + VERSAO;
+const VERSAO = 175; $('appVer').textContent = 'Versão ' + VERSAO;
 const Uso = { q: null, le() { if (this.q) return this.q; try { this.q = JSON.parse(localStorage.getItem('prisma.uso') || '{}'); } catch (_) { this.q = {}; } return this.q; },
   soma(k) { const q = this.le(); q[k] = (q[k] || 0) + 1; clearTimeout(this.t); this.t = setTimeout(() => { try { localStorage.setItem('prisma.uso', JSON.stringify(q)); } catch (_) {} }, 800); },
   texto() { return Object.entries(this.le()).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · '); } };
@@ -3903,7 +3903,7 @@ $('fxDatas').onchange = () => { if (!Fx.f) return; Fx.f.datas = fxDatasDe(); fxM
 $('fxSelo').onchange = () => { try { localStorage.setItem('prisma.fxSelo', $('fxSelo').checked ? '1' : '0'); } catch (_) {} if (Fx.f) { Fx.f.selo = fxSelo(); fxMostra(Fx.t); } };
 try { $('fxSelo').checked = localStorage.getItem('prisma.fxSelo') !== '0'; } catch (_) {}
 // No fim da animação o Antes recua por um instante e o Depois fica intacto; depois os dois voltam iguais à foto (Caio, 29/12/2026 03:45: mostrar como o depois está bonito)
-const COM_OLHAR = ['espectral', 'detalhe', 'classica'], fxOlhar = () => $('fxOlhar').checked;
+const COM_OLHAR = ['espectral', 'detalhe'], fxOlhar = () => $('fxOlhar').checked;
 try { $('fxOlhar').checked = localStorage.getItem('prisma.fxOlhar') !== '0'; } catch (_) {}
 $('fxOlhar').onchange = () => { try { localStorage.setItem('prisma.fxOlhar', $('fxOlhar').checked ? '1' : '0'); } catch (_) {} };
 const fxNome = ext => { const d = new Date(), pad = x => String(x).padStart(2, '0'); return (Pj ? slug(Pj.rec.name) + '_' : '') + (curComp?.angle ? slug(curComp.angle) + '_' : '') + 'feixe-' + Fx.modo + '-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.' + ext; };

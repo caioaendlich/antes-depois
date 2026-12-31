@@ -11,7 +11,7 @@ const PERTO={esc:620,faixa:{A:[893,965],D:[925,1045]},t0:3.9,dura:1.2};
 const JAN={t0:1.75,dura:.75,pele:[280,352,425]};
 // Olhar no Depois (Caio, 29/12/2026 03:45: mostrar como o depois está bonito). Tudo já parou: o Antes recua até a metade da luz, o Depois fica um segundo sozinho, intacto, e os dois voltam iguais à foto.
 // Só nas composições lado a lado: no Morph, no Foco e na Evolução o filme já termina no Depois, e a Transversal fica com o movimento dela
-const OLHA={espectral:[3.42,3.84,4.86,5.38],detalhe:[3.42,3.84,4.86,5.38],classica:[3.24,3.66,4.68,5.20]};
+const OLHA={espectral:[3.42,3.84,4.86,5.38],detalhe:[3.42,3.84,4.86,5.38]};   // na Clássica não: Caio não gosta de um lado apagar enquanto o outro fica (31/12/2026 19:01)
 const CENAS={
   'A-45':{olho:{A:[326,486],D:[468,1276]},esc:394,lado:42,alto:.42,rot:[[858,656],[76,1426]],ida:[-600,1130],fundo:114,perto:{...PERTO,olho:{A:[462,262],D:[458,1222]}}},
   'A-frontal':{olho:{A:[420,512],D:[656,1262]},esc:380,lado:30,alto:.45,rot:[[852,694],[64,1372]],ida:[-600,1130],fundo:204,perto:{...PERTO,olho:{A:[540,262],D:[540,1222]}}},

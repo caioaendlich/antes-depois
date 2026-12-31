@@ -62,7 +62,7 @@ test('No retoque, o toque escolhe a foto; perto do meio vale a que está marcada
 // ---- o Depois em destaque no fim
 const cena=(nome,olhar=true)=>{const c={...X.BASE,...JSON.parse(JSON.stringify(X.CENAS[nome]))},f=Object.create(X.Filme.prototype);if(olhar&&X.OLHA[nome]){c.tempo.olha=X.OLHA[nome];c.dura=X.OLHA[nome][3]+1}return Object.assign(f,{c,olhar,t0:.65,dura:c.dura||(c.perto&&!c.foto?6.4:5.2)})};
 test('O Antes recua depois que tudo parou, o Depois fica sozinho perto de um segundo e o último quadro é a foto',()=>{
-  assert.deepEqual(Object.keys(X.OLHA).sort(),['classica','detalhe','espectral']);
+  assert.deepEqual(Object.keys(X.OLHA).sort(),['detalhe','espectral']);assert.match(html,/COM_OLHAR = \['espectral', 'detalhe'\]/);
   for(const n of Object.keys(X.OLHA)){const f=cena(n),[a,b,c,d]=X.OLHA[n],mov=Math.max(...Object.entries(X.CENAS[n].tempo).flatMap(q=>q[1]));assert.ok(a>=mov+.2,n+' espera tudo parar');assert.equal(f.recuado(a),0);assert.equal(f.recuado((b+c)/2),1);assert.ok(c-b>=.9&&c-b<=1.2,n);assert.equal(f.recuado(d),0);assert.equal(f.recuado(f.dura),0);assert.ok(f.dura-d>=.9,n+' termina parado, igual à foto')}
 });
 test('No vídeo contínuo só a última animação faz o destaque; as do meio terminam como antes',()=>{for(const n of Object.keys(X.OLHA)){const f=cena(n),s=cena(n,false);assert.ok(Math.abs(f.fimContinuo(false)-s.fimContinuo(false))<1e-9,n);assert.equal(f.fimContinuo(true),f.dura);f.segue=true;assert.equal(f.recuado((X.OLHA[n][1]+X.OLHA[n][2])/2),0)}assert.match(html,/f\.segue = !ultima;/)});

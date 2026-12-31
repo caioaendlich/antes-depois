@@ -35,13 +35,22 @@ function amplia(partes,cinza,w,h){
 function pescoco(partes,w,h,rosto){
   const q=quadro(w,h),fh=Math.abs(rosto.chin[1]-rosto.top[1]);if(!(fh>0))return null;
   const gx=x=>(q.x+x*q.w)*N,gy=y=>(q.y+y*q.h)*N,dx=x=>(x/N-q.x)/q.w;
-  const vira=(rosto.top[0]-rosto.nose[0])*w/(fh*h),centro=gx(rosto.chin[0]+vira*.9*fh*h/w);let melhor=null;
-  for(let y=Math.round(gy(rosto.chin[1]-.12*fh));y<=Math.round(gy(rosto.chin[1]+.10*fh))&&y<N;y++){
-    let run=null;
-    for(let x=0;x<=N;x++){const o=(y*N+Math.min(x,N-1))*6,s=x<N&&partes[o+CORPO]+partes[o+ROSTO]*.6>120;
-      if(s&&!run)run={a:x,b:x};else if(s)run.b=x;else if(run){run.d=run.a>centro?run.a-centro:run.b<centro?centro-run.b:0;const lar=run.b-run.a+1;
-        if(lar>fh*q.h*N*.2&&run.d<fh*q.h*N*.3&&(!melhor||lar<melhor.b-melhor.a+1))melhor={a:run.a,b:run.b,y};run=null}}
-  }
+  const vira=(rosto.top[0]-rosto.nose[0])*w/(fh*h),centro=gx(rosto.chin[0]+vira*.9*fh*h/w);
+  const pele=(x,y)=>{const o=(y*N+x)*6;return partes[o+CORPO]+partes[o+ROSTO]*.6>120};
+  const procura=vale=>{let melhor=null;
+    for(let y=Math.round(gy(rosto.chin[1]-.12*fh));y<=Math.round(gy(rosto.chin[1]+.10*fh))&&y<N;y++){
+      let run=null;
+      for(let x=0;x<=N;x++){const s=x<N&&vale(x,y);
+        if(s&&!run)run={a:x,b:x};else if(s)run.b=x;else if(run){run.d=run.a>centro?run.a-centro:run.b<centro?centro-run.b:0;const lar=run.b-run.a+1;
+          if(lar>fh*q.h*N*.2&&run.d<fh*q.h*N*.3&&(!melhor||lar<melhor.b-melhor.a+1))melhor={a:run.a,b:run.b,y};run=null}}
+    }
+    return melhor};
+  let melhor=procura(pele);
+  // na sombra do queixo a leitura hesita e o pescoço saía com metade da largura, com um vão escuro ao lado. Ponto com algum sinal de pele, entre pele em cima
+  // e pele embaixo, conta como pele. Só entra quando faz muita diferença: medida que já estava boa não muda
+  {const vao=Math.max(2,Math.round(.13*fh*q.h*N)),cheia=new Uint8Array(N*N),y0=Math.max(1,Math.round(gy(rosto.chin[1]-.3*fh))),y1=Math.min(N-1,Math.round(gy(rosto.chin[1]+.25*fh))),sinal=(x,y)=>partes[(y*N+x)*6+CORPO]+partes[(y*N+x)*6+ROSTO]>40;
+    for(let x=0;x<N;x++)for(let y=y0;y<y1;y++){if(pele(x,y)||!pele(x,y-1))continue;let f=y;while(f<y1&&f-y<=vao&&!pele(x,f)&&sinal(x,f))f++;if(f-y<=vao&&pele(x,f))for(let j=y;j<f;j++)cheia[j*N+x]=1}
+    const outro=procura((x,y)=>pele(x,y)||cheia[y*N+x]===1);if(outro&&(!melhor||outro.b-outro.a>1.2*(melhor.b-melhor.a)))melhor=outro}
   if(!melhor)return null;
   return {l:dx(melhor.a),r:dx(melhor.b+1),y:(melhor.y/N-q.y)/q.h};
 }
@@ -53,6 +62,18 @@ function soltas(P,ks,w,h,linha,folga,corte=.3){
   const m=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)m[y*w+x]=v[(y/k|0)*W+(x/k|0)]===1?1:0;
   const o=media(m,w,h,folga);for(let i=0;i<o.length;i++)o[i]=liso(o[i]*5);return o;
 }
+// Pele com pele dos dois lados é pele (Caio, 31/12/2026 18:56: uma sombra colada na mandíbula da paciente). Na sombra embaixo do queixo a leitura hesita, chama um pedaço
+// de fundo, roupa ou cabelo, e a pele ficava meio transparente: aparecia o escuro do fundo numa faixa que seguia o contorno. Fecha vão de pele mais estreito que 2 raios
+function ponte(P,w,h,raio){
+  const k=4,W=Math.ceil(w/k),H=Math.ceil(h/k),R=Math.max(1,Math.round(raio/k));let a=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=Math.min(h-1,y*k+1)*w+Math.min(w-1,x*k+1);a[y*W+x]=Math.min(1,P[CORPO][i]+P[ROSTO][i])}
+  const passa=(a,maior)=>{const t=new Float32Array(W*H),o=new Float32Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=a[y*W+x];for(let j=Math.max(0,x-R);j<=Math.min(W-1,x+R);j++){const u=a[y*W+j];if(maior?u>v:u<v)v=u}t[y*W+x]=v}
+    for(let x=0;x<W;x++)for(let y=0;y<H;y++){let v=t[y*W+x];for(let j=Math.max(0,y-R);j<=Math.min(H-1,y+R);j++){const u=t[j*W+x];if(maior?u>v:u<v)v=u}o[y*W+x]=v}return o};
+  a=passa(passa(a,true),false);const o=new Float32Array(w*h);
+  for(let y=0;y<h;y++){const v=Math.min(H-1,Math.max(0,(y-1)/k)),j=Math.min(H-2,v|0),fy=v-j;for(let x=0;x<w;x++){const u=Math.min(W-1,Math.max(0,(x-1)/k)),i=Math.min(W-2,u|0),fx=u-i,q=j*W+i;o[y*w+x]=(a[q]*(1-fx)+a[q+1]*fx)*(1-fy)+(a[q+W]*(1-fx)+a[q+W+1]*fx)*fy}}
+  return o;
+}
 /* Quanto cada ponto aparece, de 0 a 255. alt: onde o pescoço termina, em rostos abaixo do queixo (.23 é o fim do segundo terço).
    Rosto e cabelo ficam inteiros, roupa não aparece, o pescoço segue na largura dele e se dissolve. */
 function mascara(P,w,h,rosto,colo,alt){
@@ -62,14 +83,16 @@ function mascara(P,w,h,rosto,colo,alt){
   let l=colo?colo.l*w:cx-.25*fh,r=colo?colo.r*w:cx+.25*fh;if(sinal>0)l=Math.max(l,cx-frente);else r=Math.min(r,cx+frente);
   const perfil=.42*liso((Math.abs(vira)-.15)/.08);   // de perfil, a frente do pescoço recua ao descer
   const som=.075*fh,y0=Math.max(0,Math.floor(cy-.75*fh)),fim=Math.max(.06,alt)*fh,pano=media(P[ROUPA],w,h,Math.max(2,Math.round(.03*fh))),folga=Math.max(3,Math.round(.03*fh)),mecha=soltas(P,[CABELO],w,h,cy-.18*fh,folga),pele=soltas(P,[CORPO,ROSTO],w,h,cy-.1*fh,Math.max(2,folga>>1));
+  const inteira=ponte(P,w,h,.075*fh),tecido=media(P[ROUPA].map(v=>v>.6?v:0),w,h,Math.max(2,Math.round(.03*fh)));
   const perto=media(P[CABELO].map((c,i)=>c*(1-mecha[i])),w,h,Math.max(2,Math.round(.035*fh)));
   for(let y=y0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x;let cab=P[CABELO][i],cor=P[CORPO][i],ros=P[ROSTO][i],rou=P[ROUPA][i],bri=P[OUTRO][i],fun=Math.max(0,1-cab-cor-ros-rou-bri);
     cab*=cab;cor*=cor;ros*=ros;rou*=rou;bri*=bri;fun*=fun;const s=cab+cor+ros+rou+bri+fun||1;   // separa melhor as partes na divisa
     const nuca=Math.max(0,sinal*(x-cx))*Math.min(1,Math.abs(vira)*5),u=Math.min(1.3,Math.abs(x-(l+r)/2)/((r-l)/2||1)),d=y-cy+.16*nuca+.30*fim*u*u*u*u;   // a linha sobe um pouco para a nuca no perfil e nos cantos, que terminam arredondados
-    const rec=perfil*Math.max(0,y-cy),lado=liso((x-l-(sinal>0?rec:0)+som)/som)*liso((r-(sinal<0?rec:0)+som-x)/som),pesc=Math.pow(1-liso((d-.04*fim)/(1.42*fim)),1.7)*lado*(1-pele[i])*(1-liso((pano[i]-.3)/.25));
+    const rec=perfil*Math.max(0,y-cy),lado=liso((x-l-(sinal>0?rec:0)+som)/som)*liso((r-(sinal<0?rec:0)+som-x)/som),desce=Math.pow(1-liso((d-.04*fim)/(1.42*fim)),1.7)*lado,pesc=desce*(1-pele[i])*(1-liso((pano[i]-.3)/.25));
     const fio=(1-liso((y-cy-.02*fh)/((alt+.22)*fh)))*(1-.95*liso((y-cy+.12*fh)/(.12*fh))*liso(pano[i]*2.2-.2))*(1-mecha[i]);
-    const v=(ros*(1-liso((y-cy-.08*fh)/(.08*fh)))+cor*pesc+cab*fio+bri*(y<cy-.02*fh?1:pesc)+fun*fio*liso(perto[i]*2.5-.25))/s,cedo=liso((y-cy+.62*fh)/(.14*fh));
+    const certa=desce*(1-liso((y-cy-.09*fh)/(.09*fh)))*liso((inteira[i]-.5)/.28)*(1-liso((tecido[i]-.3)/.25))*(1-liso((P[ROUPA][i]-.6)/.2))*(1-liso((P[CABELO][i]-.55)/.2));   // só junto do queixo; roupa e cabelo de verdade continuam valendo
+    const v=Math.max(certa,(ros*(1-liso((y-cy-.08*fh)/(.08*fh)))+cor*pesc+cab*fio+bri*(y<cy-.02*fh?1:pesc)+fun*fio*liso(perto[i]*2.5-.25))/s),cedo=liso((y-cy+.62*fh)/(.14*fh));
     vale[i]=1-cedo*(1-Math.max(0,(v-.06)/.94));ha[i]=vale[i]*(cab+cor+ros+bri)/s;
   }
   const ar=soltas([ha],[0],w,h,cy-.1*fh,folga,.12);   // fiapo no ar, sem ligação com a cabeça
